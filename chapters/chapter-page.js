@@ -9,7 +9,7 @@
   const license = credit.licenseUrl
     ? '<a href="' + credit.licenseUrl + '">' + credit.license + '</a>'
     : credit.license;
-  const PRESIDENTS = {"harvard": {"name": "Daniel Adibi", "url": "https://www.linkedin.com/in/daniel-adibi-05885a239/", "photo": "/media/people/daniel-adibi.jpg"}, "princeton": {"name": "Luke Pierce", "url": "https://www.linkedin.com/in/luke-w-pierce/", "photo": "/media/people/luke-pierce.jpg"}, "penn": {"name": "Ethan Wind", "url": "https://www.linkedin.com/in/ethanwind/", "photo": "/media/people/ethan-wind.jpg"}, "cornell": {"name": "Sisi Xu", "url": "https://www.linkedin.com/in/sisixu08/", "photo": "/media/people/sisi-xu.jpg"}, "dartmouth": {"name": "Karen Park", "url": "https://www.linkedin.com/in/jiminkarenpark/", "photo": "/media/people/karen-park.jpg"}, "columbia": {"name": "Lela DiCrescenzo", "url": "https://www.linkedin.com/in/lela-dicrescenzo-b72959371/", "photo": "/media/people/lela-dicrescenzo.jpg"}};
+  const PRESIDENTS = {"yale": {"name": "Mikaela Gee", "url": "https://www.linkedin.com/in/mikaela-gee-6885b628a/", "photo": "/media/people/mikaela-gee.jpg"}, "harvard": {"name": "Daniel Adibi", "url": "https://www.linkedin.com/in/daniel-adibi-05885a239/", "photo": "/media/people/daniel-adibi.jpg"}, "princeton": {"name": "Luke Pierce", "url": "https://www.linkedin.com/in/luke-w-pierce/", "photo": "/media/people/luke-pierce.jpg"}, "penn": {"name": "Ethan Wind", "url": "https://www.linkedin.com/in/ethanwind/", "photo": "/media/people/ethan-wind.jpg"}, "cornell": {"name": "Sisi Xu", "url": "https://www.linkedin.com/in/sisixu08/", "photo": "/media/people/sisi-xu.jpg"}, "dartmouth": {"name": "Karen Park", "url": "https://www.linkedin.com/in/jiminkarenpark/", "photo": "/media/people/karen-park.jpg"}, "columbia": {"name": "Lela DiCrescenzo", "url": "https://www.linkedin.com/in/lela-dicrescenzo-b72959371/", "photo": "/media/people/lela-dicrescenzo.jpg"}};
   const pres = PRESIDENTS[key];
   const presCard = pres
     ? '<a class="pc" href="' + pres.url + '" target="_blank" rel="noopener"><h3>' + pres.name + '</h3><p class="pt">Campus President</p>' + (pres.photo ? '<div class="ph pic"><img src="' + pres.photo + '" alt="' + pres.name + '" loading="lazy"></div>' : '<div class="ph"><span></span></div>') + '</a>'
@@ -22,6 +22,7 @@
   };
   const VP_ROLES = ['Vice President of Internal Affairs', 'Vice President of External Affairs', 'Vice President of Community Outreach'];
   const OFFICERS = {
+    yale: { 'Vice President of Internal Affairs': { name: 'Alana Gould', url: 'https://www.linkedin.com/in/alana-gould-86bb57343/', photo: '/media/people/alana-gould.jpg' } },
     penn: { 'Vice President of External Affairs': { name: 'James Horangic', url: 'https://www.linkedin.com/in/james-horangic-314026364/', photo: '/media/people/james-horangic.jpg' } },
     columbia: { 'Vice President of Community Outreach': { name: 'Hugo Eechaute', url: 'https://www.linkedin.com/in/hugoeechaute/', photo: '/media/people/hugo-eechaute.jpg' }, 'Vice President of Internal Affairs': { name: 'Sophia Kalochoritis', url: 'https://www.linkedin.com/in/skalochoritis/', photo: '/media/people/sophia-kalochoritis.jpg' }, 'Vice President of External Affairs': { name: 'Fateh Arif Kerimli', url: 'https://www.linkedin.com/in/fateh-arif-kerimli/', photo: '/media/people/fateh-arif-kerimli.jpg', suffix: ' &amp; Co-Founder' } }
   };
