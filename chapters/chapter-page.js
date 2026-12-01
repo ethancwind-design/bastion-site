@@ -28,6 +28,9 @@
   const officers = presCard + VP_ROLES.map((role) => { const o = (OFFICERS[key] || {})[role]; return o ? card(Object.assign({}, o, { role: role + (o.suffix || '') })) : ''; }).join('');
   const interviewing = key !== 'penn' && key !== 'columbia';
   const MEMBERS = {
+    dartmouth: [
+      { name: 'Vaibhav Rastogi', role: 'Member', photo: '/media/people/vaibhav-rastogi.jpg' }
+    ],
     yale: [
       { name: 'Johnny Guo', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/johnny-guo-212bb22a5/', photo: '/media/people/johnny-guo.jpg' },
     ],
