@@ -8,7 +8,9 @@
       }).then(config => {
         const validScript = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(config.endpoint || '');
         const validPortal = /^https:\/\/[a-z0-9-]+\.vercel\.app\/api\/portal$/i.test(config.endpoint || '');
-        if (!validScript && !validPortal) {
+        const localAddress = ['localhost', '127.0.0.1'].includes(location.hostname);
+        const validLocal = localAddress && config.endpoint === '/api/portal';
+        if (!validScript && !validPortal && !validLocal) {
           throw new Error('The student portal is not configured yet.');
         }
         return config.endpoint;
