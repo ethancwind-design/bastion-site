@@ -29,10 +29,16 @@
   const officers = presCard + VP_ROLES.map((role) => { const o = (OFFICERS[key] || {})[role]; return o ? card(Object.assign({}, o, { role: role + (o.suffix || '') })) : ''; }).join('');
   const interviewing = key !== 'penn' && key !== 'columbia';
   const MEMBERS = {
+    cornell: [
+      { name: 'Yuvan de Chassey', role: 'Member, Equities: Industrials', url: 'https://www.linkedin.com/in/yuvan-de-buretel-de-chassey/', photo: '/media/people/yuvan-de-chassey.jpg' }
+    ],
     dartmouth: [
+      { name: 'Maura O&rsquo;Scannlain', role: 'Associate Portfolio Manager, Equities: Retail', url: 'https://www.linkedin.com/in/maura-o-scannlain-110106396/', photo: '/media/people/maura-oscannlain.jpg' },
       { name: 'Vaibhav Rastogi', role: 'Member, Energy &amp; Infrastructure', photo: '/media/people/vaibhav-rastogi.jpg' }
     ],
     yale: [
+      { name: 'Joshua King', role: 'Member, Equities: Financials', url: 'https://www.linkedin.com/in/joshuaking8/', photo: '/media/people/joshua-king.jpg' },
+      { name: 'Kristin Chen', role: 'Member, Real Estate', url: 'https://www.linkedin.com/in/kristin-chen-b797a840b/', photo: '/media/people/kristin-chen.jpg' },
       { name: 'Johnny Guo', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/johnny-guo-212bb22a5/', photo: '/media/people/johnny-guo.jpg' },
     ],
     princeton: [
@@ -43,6 +49,8 @@
       { name: 'Buhlebenkosi Mhlongo', role: 'Associate Portfolio Manager, Equities: Retail', url: 'https://www.linkedin.com/in/buhlebenkosi-mhlongo-895285361/', photo: '/media/people/buhlebenkosi-mhlongo.jpg' }
     ],
     penn: [
+      { name: 'Nathan Lee', role: 'Associate Portfolio Manager, Venture Capital', url: 'https://www.linkedin.com/in/nathan-lee-161259394/', photo: '/media/people/nathan-lee.jpg' },
+      { name: 'Alessandro Cecchini', role: 'Associate Portfolio Manager, Equities: Tech', url: 'https://www.linkedin.com/in/a-cecchini/', photo: '/media/people/alessandro-cecchini.jpg' },
       { name: 'Albert Armin', role: 'Head of Risk', url: 'https://www.linkedin.com/in/albert-armin-07110026b/', photo: '/media/people/albert-armin.jpg' },
       { name: 'Ryan Watach', role: 'Portfolio Manager, Venture Capital', url: 'https://www.linkedin.com/in/ryan-watach/', photo: '/media/people/ryan-watach.jpg' },
       { name: 'Asher Wan', role: 'Portfolio Manager, Equities: Financials', url: 'https://www.linkedin.com/in/asherwan/', photo: '/media/people/asher-wan.jpg' },
@@ -56,6 +64,7 @@
       { name: 'Stanley Yang', role: 'Associate Portfolio Manager, Venture Capital', url: 'https://www.linkedin.com/in/stanley-yang-933652369/', photo: '/media/people/stanley-yang.jpg' }
     ],
     columbia: [
+      { name: 'Paul du Pontavice', role: 'Associate Portfolio Manager, Energy &amp; Infrastructure', url: 'https://www.linkedin.com/in/paul-du-pontavice/', photo: '/media/people/paul-du-pontavice.jpg' },
       { name: 'Andrew Watcharananan', role: 'Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/andrew-watcharananan-627aa9348/', photo: '/media/people/andrew-watcharananan.jpg' },
       { name: 'Dean Karuhadej', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/varis-karuhadej-542616330/', photo: '/media/people/dean-karuhadej.jpg' },
       { name: 'Aituar Kurmambay', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/aituar-kurmambay-4238bb3a1/', photo: '/media/people/aituar-kurmambay.jpg' },
