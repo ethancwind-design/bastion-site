@@ -35,38 +35,59 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
   if(location.pathname.replace(/\/$/,'')==='/admin')a.classList.add('on');
   n.appendChild(a);
 })();
-// Client Login pop-up.
+// Client Login pop-up. Administrators continue to use the existing sign-in.
 (function(){
   const m=document.createElement('div');m.className='modal';m.id='loginModal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','loginTitle');
   m.innerHTML=`<div class="modal-card"><button class="modal-x" id="loginX" aria-label="Close"></button>
-    <h2 id="loginTitle">Login</h2>
-    <p class="terms">By logging in, you agree to the <a href="#">Terms of Use</a></p>
-    <form id="loginForm" autocomplete="off" novalidate>
-      <input type="text" name="u" id="loginUser" placeholder="Username" aria-label="Username" autocomplete="off">
-      <input type="password" name="p" placeholder="Password" aria-label="Password" autocomplete="off">
-      <button class="enter" type="submit">ENTER</button>
-      <label class="remember"><input type="checkbox" name="r"> Remember Me</label>
+    <p class="login-kicker">BASTION INVESTMENT SOCIETY</p>
+    <h2 id="loginTitle">Client Login</h2>
+    <p class="login-intro">Sign in to your student portal.</p>
+    <form id="loginForm">
+      <label for="loginUser" id="loginUserLabel">Student Name</label>
+      <input type="text" name="u" id="loginUser" autocomplete="username" required>
+      <label for="loginPassword" id="loginPasswordLabel">Student Password</label>
+      <input type="password" name="p" id="loginPassword" autocomplete="current-password" required>
+      <button class="enter" type="submit">Sign in</button>
       <div class="login-err" id="loginErr" role="alert"></div>
-    </form></div>`;
+    </form>
+    <button class="login-switch" type="button">Administrator sign in</button></div>`;
   document.body.appendChild(m);
+  let admin=false, apiPromise;
+  const loadApi=()=>apiPromise||(apiPromise=new Promise((resolve,reject)=>{
+    if(window.portalApi){resolve(window.portalApi);return}
+    const script=document.createElement('script');script.src='/portal/api.js';script.onload=()=>resolve(window.portalApi);script.onerror=()=>{apiPromise=null;reject(new Error('Could not load the student portal.'))};document.head.appendChild(script);
+  }));
   const open=()=>{m.classList.add('open');document.getElementById('loginErr').textContent='';setTimeout(()=>document.getElementById('loginUser').focus(),30)};
   const close=()=>m.classList.remove('open');
   document.querySelectorAll('#loginBtn').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();open()}));
   document.getElementById('loginX').onclick=close;
   m.addEventListener('mousedown',e=>{if(e.target===m)close()});
   addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-  m.querySelector('.terms a').addEventListener('click',e=>e.preventDefault());
+  m.querySelector('.login-switch').onclick=()=>{
+    admin=!admin;
+    document.getElementById('loginTitle').textContent=admin?'Admin Login':'Client Login';
+    m.querySelector('.login-intro').textContent=admin?'Sign in to manage Bastion.':'Sign in to your student portal.';
+    document.getElementById('loginUserLabel').textContent=admin?'Username':'Student Name';
+    document.getElementById('loginPasswordLabel').textContent=admin?'Password':'Student Password';
+    m.querySelector('.login-switch').textContent=admin?'Student sign in':'Administrator sign in';
+    document.getElementById('loginErr').textContent='';
+  };
   document.getElementById('loginForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const f=e.target,err=document.getElementById('loginErr'),btn=f.querySelector('.enter');
     const user=f.u.value.trim(),pass=f.p.value;
-    if(!user||!pass){err.textContent='Enter your username and password.';return}
+    if(!user||!pass){err.textContent='Enter your name and password.';return}
     btn.disabled=true;err.textContent='Signing in...';
     try{
-      const d=await bastionAdminFetch(user,pass);
-      if(d.ok){try{sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}))}catch(x){}location.href='/admin/'}
-      else err.textContent=d.error==='locked'?'Too many attempts. Try again in 10 minutes.':'We could not sign you in.';
-    }catch(x){err.textContent='We could not reach the server. Try again.'}
+      if(admin){
+        const d=await bastionAdminFetch(user,pass);
+        if(d.ok){sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}));location.href='/admin/';return}
+        err.textContent=d.error==='locked'?'Too many attempts. Try again in 10 minutes.':'We could not sign you in.';
+      }else{
+        const api=await loadApi();const d=await api.request('studentLogin',{username:user,password:pass});
+        api.setToken(d.token);location.href='/portal/';return;
+      }
+    }catch(x){err.textContent=x.message||'We could not reach the server. Try again.'}
     btn.disabled=false;
   });
 })();
