@@ -1,0 +1,152 @@
+(function () {
+  const api = window.portalApi;
+  const token = api.token();
+  const $ = id => document.getElementById(id);
+  const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  let data;
+  const courses = [
+    ['Accounting Crash Course', 'Learn the fundamentals of financial statements and how they fit together.'],
+    ['Advanced Accounting', 'Explore accounting topics and the questions they raise for investors.'],
+    ['Buy Side Financial Modeling and Stock Analysis', 'Develop a framework for modeling businesses and evaluating investment ideas.'],
+    ['Debt Capital Markets Primer', 'Explore debt markets, financing instruments, and the role of capital markets.'],
+    ['Sell Side Equity Research', 'Learn how analysts research companies and communicate investment views.'],
+    ['LBO Modeling', 'Explore leveraged buyout modeling and the drivers of investment returns.'],
+    ['REIT Modeling', 'Learn the foundations of analyzing and modeling real estate investment trusts.'],
+    ['Private Equity Deal Process', 'Follow the stages of a private equity transaction.'],
+    ['BC Sourcing and Structuring Deals', 'Explore sourcing opportunities and structuring investment transactions.'],
+    ['Books', 'Explore books, visual primers, and additional reading selected for members.']
+  ];
+  function initials(name) {
+    return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || 'B';
+  }
+  function avatar(name, photo) {
+    return photo && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) ? '<img src="' + escape(photo) + '" alt="">' : escape(initials(name));
+  }
+  function showTab(tab) {
+    const curriculum = tab === 'curriculum';
+    $('profileView').hidden = curriculum;
+    $('curriculumView').hidden = !curriculum;
+    $('pageLabel').textContent = curriculum ? 'CURRICULUM' : 'PROFILE';
+    document.querySelectorAll('[data-tab]').forEach(button => {
+      const active = button.dataset.tab === tab;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => showTab(button.dataset.tab)));
+  function selectCourse(index) {
+    document.querySelectorAll('.course-button').forEach((button, i) => {
+      button.classList.toggle('active', i === index);
+      button.setAttribute('aria-pressed', String(i === index));
+    });
+    $('courseDetail').innerHTML = '<p class="eyebrow">CURRICULUM</p><h2>' + escape(courses[index][0]) + '</h2><p>' + escape(courses[index][1]) + '</p><p class="detail-note">Learning materials will be added here.</p>';
+  }
+  $('courseList').innerHTML = courses.map((course, i) => '<button type="button" class="course-button" data-course="' + i + '"><span class="course-icon" aria-hidden="true">▤</span><span>' + escape(course[0]) + '</span><span class="arrow" aria-hidden="true">↗</span></button>').join('');
+  $('courseList').addEventListener('click', event => { const button = event.target.closest('[data-course]'); if (button) selectCourse(Number(button.dataset.course)); });
+  selectCourse(0);
+  document.querySelectorAll('[data-meeting-offset]').forEach(element => {
+    const date = new Date();
+    date.setDate(date.getDate() + Number(element.dataset.meetingOffset));
+    element.textContent = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  });
+  function formatDate(value) {
+    if (!value) return 'No deadline';
+    const date = new Date(value + 'T12:00:00');
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function render(result) {
+    data = result;
+    const p = data.profile;
+    $('profileName').textContent = p.name;
+    $('profileSubtitle').textContent = [p.school, p.classYear ? 'Class of ' + p.classYear : ''].filter(Boolean).join('  ·  ');
+    $('profileAvatar').innerHTML = avatar(p.name, p.photo);
+    $('committeeName').textContent = p.committee || 'Committee to be assigned';
+    $('roleName').textContent = p.role || 'Role to be assigned';
+    $('responsibilities').textContent = p.responsibilities || 'Your responsibilities will be added by an administrator.';
+    $('manageLink').hidden = !p.isAdmin;
+    $('teamList').innerHTML = data.team.length ? data.team.map(member => '<article class="team-member"><div class="avatar team-avatar">' + avatar(member.name, member.photo) + '</div><div><h3>' + escape(member.name) + '</h3><p class="member-role">' + escape(member.role || 'Member') + '</p>' + (member.email ? '<a href="mailto:' + encodeURIComponent(member.email) + '">' + escape(member.email) + '</a>' : '<p>Email not provided</p>') + (member.phone ? '<a href="tel:' + encodeURIComponent(member.phone) + '">' + escape(member.phone) + '</a>' : '<p>Phone not provided</p>') + '</div></article>').join('') : '<p class="empty">Your committee members will appear here once assigned.</p>';
+    $('professionalProfile').innerHTML = p.setupDone ? '<dl class="profile-fields"><div><dt>Industry focus</dt><dd>' + escape(p.industry) + '</dd></div><div><dt>Target firms</dt><dd><ol><li>' + escape(p.target1) + '</li><li>' + escape(p.target2) + '</li><li>' + escape(p.target3) + '</li></ol></dd></div></dl>' : '<p class="empty" style="margin-top:18px">Complete your professional profile to add your industry focus and target firms.</p>';
+    $('deliverableCount').textContent = data.deliverables.length + (data.deliverables.length === 1 ? ' deliverable' : ' deliverables');
+    $('deliverableList').innerHTML = data.deliverables.length ? data.deliverables.map(task => {
+      const complete = task.status !== 'Open';
+      return '<div class="deliverable"><input type="checkbox" data-task="' + escape(task.id) + '" aria-label="Mark ' + escape(task.title) + ' complete" ' + (complete ? 'checked disabled' : '') + '><div class="deliverable-main"><h3>' + escape(task.title) + '</h3><p>Due ' + escape(formatDate(task.deadline)) + ' · ' + (task.assignee ? 'Assigned to you' : 'Committee') + '</p></div><span class="task-status ' + escape(task.status.toLowerCase()) + '">' + escape(task.status === 'Submitted' ? 'In review' : task.status) + '</span></div>';
+    }).join('') : '<p class="empty">No deliverables assigned yet.</p>';
+    if (!p.setupDone && !$('setupDialog').open) $('setupDialog').showModal();
+  }
+  $('deliverableList').addEventListener('change', async event => {
+    const checkbox = event.target.closest('[data-task]');
+    if (!checkbox) return;
+    checkbox.disabled = true;
+    $('deliverableMessage').textContent = '';
+    try {
+      render(await api.request('completeDeliverable', { token: token, id: checkbox.dataset.task }));
+      $('deliverableMessage').textContent = 'Submitted for administrator review.';
+    } catch (error) {
+      checkbox.checked = false; checkbox.disabled = false;
+      $('deliverableMessage').textContent = error.message;
+    }
+  });
+  $('setupDialog').addEventListener('cancel', event => event.preventDefault());
+  $('setupForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget, message = form.querySelector('.form-message'), button = form.querySelector('button[type=submit]');
+    const values = Object.fromEntries(new FormData(form));
+    button.disabled = true; message.textContent = '';
+    try {
+      const result = await api.request('setupProfile', Object.assign({ token: token }, values));
+      $('setupDialog').close(); render(result);
+    } catch (error) { message.textContent = error.message; }
+    button.disabled = false;
+  });
+  $('editProfile').addEventListener('click', () => {
+    $('editForm').reset(); $('editForm').elements.name.value = data.profile.name;
+    $('editForm').querySelector('.form-message').textContent = '';
+    $('editDialog').showModal();
+  });
+  document.querySelectorAll('.close-dialog,.close-edit').forEach(button => button.addEventListener('click', () => $('editDialog').close()));
+  function readPhoto(file) {
+    return new Promise((resolve, reject) => {
+      if (!file.type.match(/^image\/(jpeg|png|webp)$/) || file.size > 10 * 1024 * 1024) { reject(new Error('Choose a JPEG, PNG or WebP image under 10 MB.')); return; }
+      const url = URL.createObjectURL(file), image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        const canvas = document.createElement('canvas'); canvas.width = 180; canvas.height = 180;
+        const context = canvas.getContext('2d');
+        const side = Math.min(image.width, image.height);
+        context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 180, 180);
+        let photo = canvas.toDataURL('image/jpeg', .75);
+        if (photo.length > 45000) photo = canvas.toDataURL('image/jpeg', .45);
+        if (photo.length > 45000) reject(new Error('Please choose a smaller image.')); else resolve(photo);
+      };
+      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+      image.src = url;
+    });
+  }
+  $('editForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget, message = form.querySelector('.form-message'), button = form.querySelector('button[type=submit]');
+    button.disabled = true; message.textContent = '';
+    try {
+      const payload = { token: token, name: form.elements.name.value };
+      if (form.elements.photo.files[0]) payload.photo = await readPhoto(form.elements.photo.files[0]);
+      const result = await api.request('updateProfile', payload);
+      $('editDialog').close(); render(result);
+    } catch (error) { message.textContent = error.message; }
+    button.disabled = false;
+  });
+  $('signOut').addEventListener('click', async () => {
+    await api.signOutAll(); location.href = '/';
+  });
+  async function load() {
+    if (!token) { $('loading').hidden = true; $('error').hidden = false; $('error').innerHTML = 'Please <a href="/">sign in with Client Login</a> to open your student portal.'; return; }
+    try {
+      render(await api.request('dashboard', { token: token }));
+      $('loading').hidden = true; $('portal').hidden = false;
+    } catch (error) {
+      $('loading').hidden = true; $('error').hidden = false;
+      $('error').innerHTML = escape(error.message) + ' <a href="/">Return to the website</a>.';
+    }
+  }
+  load();
+})();

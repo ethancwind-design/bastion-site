@@ -30,6 +30,9 @@
   <p class="admin-count" id="adminCount"></p>
   <div class="admin-wrap"><table class="admin-table" id="adminTable"><thead></thead><tbody></tbody></table></div>
   <p class="admin-msg" id="adminMsg">Loading...</p>
+  <h2 class="admin-sub">Student Portal</h2>
+  <p class="admin-count">Manage student accounts, assignments and completed deliverables.</p>
+  <p style="margin-top:22px"><a href="/portal/admin.html" class="portal-admin-link">Manage student portal &rarr;</a></p>
   <h2 class="admin-sub">Partner Inquiries</h2>
   <p class="admin-count" id="inqCount"></p>
   <div class="admin-wrap"><table class="admin-table" id="inqTable"><thead></thead><tbody></tbody></table></div>
@@ -44,6 +47,7 @@
   <p style="margin-top:14px">Please contact <a href="mailto:bastioninvestmentsociety@gmail.com">bastioninvestmentsociety@gmail.com</a> for more information.</p>
 </footer>
 
+<script src="/portal/api.js"></script>
 <script src="/site.js"></script>
 <script>
 (function(){
@@ -66,7 +70,7 @@
   }
   async function load(){
     const s=bastionAdminSession();
-    if(!s){msg.textContent='Sign in with Client Login to view this page.';const b=document.getElementById('loginBtn');if(b)b.click();return}
+    if(!s){msg.textContent='Sign in with Client Login to view this page.';const b=document.getElementById('loginBtn');if(b){b.click();const switcher=document.querySelector('.login-switch');if(switcher&&switcher.textContent==='Administrator sign in')switcher.click()}return}
     msg.textContent='Loading...';
     try{const d=await bastionAdminFetch(s.user,s.pass);
       if(!d.ok){try{sessionStorage.removeItem('bastionAdmin')}catch(e){}msg.textContent='Your session has ended. Sign in again with Client Login.';return}
@@ -75,7 +79,7 @@
   }
   q.addEventListener('input',render);
   document.getElementById('adminRefresh').onclick=load;
-  document.getElementById('adminLogout').onclick=()=>{try{sessionStorage.removeItem('bastionAdmin')}catch(e){}location.href='/'};
+  document.getElementById('adminLogout').onclick=async()=>{await portalApi.signOutAll();location.href='/'};
   load();
 })();
 </script>

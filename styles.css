@@ -449,3 +449,14 @@ footer a{color:#c3cffa}
 .apply-band-btn{display:inline-block;padding:18px 46px;border:2px solid var(--navy);color:var(--navy);text-decoration:none;font-family:"Albert Sans","Helvetica Neue",Arial,sans-serif;font-size:14px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;transition:background .25s ease,color .25s ease}
 .apply-band-btn:hover{background:var(--navy);color:#fff}
 @media(max-width:560px){.apply-band{padding:64px var(--pad)}}
+
+/* Client sign-in */
+.modal-card .login-kicker{color:#5c6f9d;font-size:11px;font-weight:700;letter-spacing:.14em;margin-bottom:15px}
+.modal-card h2{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:42px;letter-spacing:0;text-transform:none}
+.modal-card .login-intro{margin:12px 0 28px;color:var(--mute);font-size:15px}
+.modal-card form{text-align:left}
+.modal-card form label{display:block;margin:0 0 7px;color:var(--ink);font-size:13px;font-weight:700}
+.modal-card input[type=text],.modal-card input[type=password]{height:52px;border:1px solid #cbd3e2;border-radius:3px;font-size:16px;margin-bottom:18px}
+.modal-card .enter{width:100%;height:52px;margin-top:25px;background:var(--navy);font-size:15px;letter-spacing:0;text-transform:none}
+.modal-card .enter:disabled{opacity:.65;cursor:wait}
+.login-switch{border:0;background:none;color:var(--navy);font:600 13px "Albert Sans",sans-serif;text-decoration:underline;cursor:pointer}

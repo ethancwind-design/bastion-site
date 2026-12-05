@@ -571,3 +571,4 @@ html{scroll-behavior:smooth}
 .tl-slide.on .tl-tools img{animation:tlWipeIn .8s cubic-bezier(.65,0,.35,1) both}
 .tl-slide.on .tl-tools .t1{animation-delay:.3s}.tl-slide.on .tl-tools .t2{animation-delay:.38s}.tl-slide.on .tl-tools .t3{animation-delay:.46s}.tl-slide.on .tl-tools .t4{animation-delay:.54s}.tl-slide.on .tl-tools .t5{animation-delay:.62s}.tl-slide.on .tl-tools .t6{animation-delay:.7s}
 @media(max-width:700px){.tl-tools{gap:10px}}
+.portal-admin-link{display:inline-block;padding:12px 20px;background:var(--navy);color:#fff;text-decoration:none;font-size:14px;font-weight:600}.portal-admin-link:hover{background:var(--blue)}

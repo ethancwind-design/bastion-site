@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Student Portal | Bastion Investment Society</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="portal-brand" href="/"><img src="/media/logo-white.png" alt=""><span>BASTION<small>INVESTMENT SOCIETY</small></span></a>
+    <p class="side-caption">MEMBER PORTAL</p>
+    <nav class="portal-nav" aria-label="Portal navigation">
+      <button type="button" data-tab="profile" class="active" aria-current="page"><span class="nav-symbol">◈</span> Profile</button>
+      <button type="button" data-tab="curriculum"><span class="nav-symbol">▤</span> Curriculum</button>
+    </nav>
+    <div class="sidebar-bottom"><a id="manageLink" href="/portal/admin.html" hidden>Manage portal <span>↗</span></a><a href="/">Back to website <span>↗</span></a><button type="button" id="signOut">Sign out <span>↗</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topline"><span>BASTION <span class="slash">/</span> <span id="pageLabel">PROFILE</span></span><span>MEMBER PORTAL</span></div>
+    <div id="loading" class="loading" role="status">Loading your portal…</div>
+    <div id="error" class="load-error" role="alert" hidden></div>
+    <div id="portal" hidden>
+      <section id="profileView" class="view">
+        <div class="profile-head">
+          <div class="profile-intro"><div id="profileAvatar" class="avatar avatar-large"></div><div><p class="eyebrow">YOUR BASTION PROFILE</p><h1 id="profileName"></h1><p class="profile-subtitle" id="profileSubtitle"></p></div></div>
+          <button type="button" class="outline-button" id="editProfile">Edit profile <span>↗</span></button>
+        </div>
+        <section class="card team-card" aria-labelledby="teamHeading">
+          <div class="section-heading"><div><p class="eyebrow">THE PEOPLE YOU WORK WITH</p><h2 id="teamHeading">Your Committee</h2></div><span class="committee-pill" id="committeeName"></span></div>
+          <div id="teamList" class="team-list"></div>
+        </section>
+        <div class="two-column">
+          <section class="card" aria-labelledby="roleHeading"><p class="eyebrow">YOUR CONTRIBUTION</p><h2 id="roleHeading">Role</h2><p id="roleName" class="role-name"></p><div class="card-divider"></div><h3>Responsibilities</h3><p id="responsibilities" class="body-copy"></p></section>
+          <section class="card professional-card" aria-labelledby="professionalHeading"><div class="section-heading"><div><p class="eyebrow">YOUR AMBITIONS</p><h2 id="professionalHeading">Professional Profile</h2></div></div><div id="professionalProfile"></div></section>
+        </div>
+        <section class="goals-section" aria-labelledby="goalsHeading"><div class="section-heading section-heading-outside"><div><p class="eyebrow">WHAT WE'RE WORKING TOWARD</p><h2 id="goalsHeading">Team-wide Goals</h2></div></div><div class="goals-grid">
+          <article class="goal-card"><span class="goal-mark">✳</span><h3>Build a connected national network</h3><p>Build strong chapters across the Ivy League, connected to alumni and industry through networking events, speaker series, and investment conferences.</p></article>
+          <article class="goal-card"><span class="goal-mark">✳</span><h3>Make Bastion a recognized investment organization</h3><p>Build relationships with firms and professionals, increase our visibility through stock pitch competitions, and earn a reputation for strong analysts and high-quality research.</p></article>
+          <article class="goal-card goal-practices"><span class="goal-mark">✳</span><h3>Build strong chapters</h3><ul><li>One general chapter meeting every week with consistent participation and attendance</li><li>A social networking event every semester</li><li>A mentorship system</li><li>A qualified recruitment system</li></ul></article>
+        </div></section>
+        <div class="two-column lower-grid">
+          <section class="card deliverables-card" aria-labelledby="deliverablesHeading"><div class="section-heading"><div><p class="eyebrow">YOUR WORK</p><h2 id="deliverablesHeading">Deliverables</h2></div><span id="deliverableCount" class="muted-label"></span></div><p class="card-note">Mark work complete to send it to an administrator for review.</p><div id="deliverableList" class="deliverable-list"></div><p id="deliverableMessage" class="form-message" role="status"></p></section>
+          <section class="card meetings-card" aria-labelledby="meetingsHeading"><div class="section-heading"><div><p class="eyebrow">LOOKING AHEAD</p><h2 id="meetingsHeading">Planned Meetings</h2></div></div><p class="card-note">Example schedule · dates shown for illustration</p><div class="meeting-list"><div><span class="meeting-icon">◷</span><div><h3>Weekly chapter meeting</h3><p>Chapter updates and discussion</p></div><span class="meeting-date" data-meeting-offset="7"></span></div><div><span class="meeting-icon">◷</span><div><h3>Committee research discussion</h3><p>Research updates and next steps</p></div><span class="meeting-date" data-meeting-offset="14"></span></div><div><span class="meeting-icon">◷</span><div><h3>Stock pitch review</h3><p>Share and discuss investment ideas</p></div><span class="meeting-date" data-meeting-offset="21"></span></div></div></section>
+        </div>
+      </section>
+      <section id="curriculumView" class="view" hidden>
+        <div class="curriculum-head"><p class="eyebrow">LEARN WITH BASTION</p><h1>Curriculum</h1><p>Build the foundation for thoughtful investment research.</p></div>
+        <div class="curriculum-layout"><div><div class="curriculum-heading"><div><p class="eyebrow">YOUR LEARNING</p><h2>Explore the curriculum</h2></div><span class="muted-label">10 topics</span></div><div id="courseList" class="course-list" aria-label="Curriculum topics"></div></div><aside id="courseDetail" class="card course-detail" aria-live="polite"></aside></div>
+      </section>
+    </div>
+  </main>
+</div>
+<dialog id="setupDialog" class="portal-dialog"><form id="setupForm"><p class="eyebrow">WELCOME TO BASTION</p><h2>Complete your profile</h2><p class="dialog-intro">Tell us where you want to go. Your industry and target firms can be set once, so include the full firm name and the team or program you have in mind.</p><label>Industry focus<input name="industry" maxlength="160" required placeholder="e.g. Investment Banking — Mergers & Acquisitions"></label><label>Target firm 1<input name="target1" maxlength="200" required placeholder="Full firm name, team or program"></label><label>Target firm 2<input name="target2" maxlength="200" required placeholder="Full firm name, team or program"></label><label>Target firm 3<input name="target3" maxlength="200" required placeholder="Full firm name, team or program"></label><p class="dialog-help">Contact an administrator if these details need to be updated later.</p><p class="form-message" role="alert"></p><button class="primary-button" type="submit">Save professional profile</button></form></dialog>
+<dialog id="editDialog" class="portal-dialog"><form id="editForm"><div class="dialog-top"><div><p class="eyebrow">YOUR PROFILE</p><h2>Edit profile</h2></div><button type="button" class="close-dialog" aria-label="Close">×</button></div><p class="dialog-intro">Update your display name and photo.</p><label>Display name<input name="name" maxlength="120" required></label><label>Profile photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="dialog-help">Your school, class, committee and role are managed by an administrator.</p><p class="form-message" role="alert"></p><div class="dialog-actions"><button class="primary-button" type="submit">Save changes</button><button class="text-button close-edit" type="button">Cancel</button></div></form></dialog>
+<script src="/portal/api.js"></script>
+<script src="/portal/portal.js"></script>
+</body>
+</html>
