@@ -70,6 +70,26 @@ for (const person of people.people) {
   credentials.push({ username, password, person });
 }
 
+// The eight shared chapter logins. Demo passwords only: the real ones are
+// created by tools/seed-admins.mjs and never live in this repository.
+const chapterLogins = [];
+for (const school of roles.SCHOOLS) {
+  const username = (school.value === 'penn' ? 'Penn' : school.value[0].toUpperCase() + school.value.slice(1)) + 'Admin';
+  const password = 'demo-' + school.value + '-chapter-login';
+  const salt = randomBytes(32).toString('hex');
+  state.users.push({
+    id: randomUUID(), username, name: school.label + ' Chapter Login', active: true,
+    school: school.value, committee: roles.COMMITTEES[0].value,
+    chapterRole: 'president', investorRole: 'member',
+    responsibilities: roles.responsibilitiesFor('president', 'member').join('\n'),
+    email: '', phone: '', classYear: '-',
+    isAdmin: false, setupDone: true, mustChangePassword: false, serviceAccount: true,
+    industry: '', target1: '', target2: '', target3: '',
+    photo: '', salt, passwordHash: passwordHash(password, salt)
+  });
+  chapterLogins.push({ username, password, label: school.label });
+}
+
 // A couple of deliverables per committee so the admin view is not empty.
 for (const committee of people.committees) {
   for (const [i, title] of ['Produce a research outline', 'Prepare a stock pitch'].entries()) {
@@ -202,6 +222,9 @@ server.listen(PORT, () => {
       console.log('     ' + c.username.padEnd(16) + c.password + flag);
     }
   }
+  console.log('\n  Shared chapter logins (demo passwords; the real ones come from');
+  console.log('  tools/seed-admins.mjs). These stay off the public team pages:\n');
+  for (const c of chapterLogins) console.log('     ' + c.username.padEnd(16) + c.password);
   console.log('\n  Every other member signs in through "Student login" (pick the crest');
   console.log('  for their chapter first) with the same');
   console.log('  pattern: first initial + surname, password is their school.');

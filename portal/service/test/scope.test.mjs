@@ -314,6 +314,39 @@ test('an inactive student is left off the website', () => {
   const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope({ kind: 'admin' }));
   assert(out.people.length === 0 && added.length === 0, 'an inactive student reached the website');
 });
+// Shared chapter logins (ColumbiaAdmin and the like). They sign in and
+// administer, but they are not members and must never reach the website.
+test('a service account is left off the website', () => {
+  const state = world();
+  asAdmin(state, { ...valid, name: 'Columbia Admin', username: 'ColumbiaAdmin', school: 'columbia', chapterRole: 'president', serviceAccount: true, password: 'Nimbus-Pinnacle-0000#' });
+  const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope({ kind: 'admin' }));
+  assert(!added.includes('Columbia Admin'), 'the service account was published as a person');
+  assert(!out.people.some(p => p.slug === 'columbia-admin'), 'the service account reached the roster');
+});
+test('a service account is not forced to change its password', () => {
+  const state = world();
+  asAdmin(state, { ...valid, username: 'ColumbiaAdmin', school: 'columbia', serviceAccount: true, password: 'Nimbus-Pinnacle-0000#' });
+  const added = state.users.find(u => u.username === 'ColumbiaAdmin');
+  assert(added.serviceAccount === true, 'the flag was not stored');
+  assert(added.mustChangePassword === false, 'a shared login was flagged for a forced change');
+});
+test('a service account administers its chapter straight away', () => {
+  const state = world();
+  asAdmin(state, { ...valid, username: 'ColumbiaAdmin', school: 'columbia', chapterRole: 'president', serviceAccount: true, password: 'Nimbus-Pinnacle-0000#' });
+  planted(state, state.users.find(u => u.username === 'ColumbiaAdmin').id);
+  const result = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
+  assert(!result.error, 'expected no gate, got ' + JSON.stringify(result.error));
+  assert(result.data.scope.schools.join() === 'columbia', 'wrong scope: ' + JSON.stringify(result.data.scope));
+});
+test('a chapter officer cannot create a service account', () => {
+  const state = world();
+  throws(() => asUser(state, 'cp', { ...valid, serviceAccount: true }), 'Only a Society administrator');
+});
+test('a chapter officer cannot turn an existing student into one', () => {
+  const state = world();
+  asUser(state, 'cp', { ...valid, id: 'cp', username: 'ldicrescenzo', name: 'Lela DiCrescenzo' });
+  assert(state.users.find(u => u.id === 'cp').serviceAccount !== true, 'an officer flagged their own account');
+});
 test('publishing with nothing to change reports no difference', () => {
   const state = world();
   state.users[0].name = 'Lela DiCrescenzo';
