@@ -196,7 +196,11 @@ function saveUser(state, input, scope) {
   const knownCommittee = state.users.some(item => item.id !== input.id && committeeKey(item.committee) === committeeKey(committee));
 
   for (const [key, length] of Object.entries({ name: 120, classYear: 30, email: 200, phone: 60 })) {
-    user[key] = clean(input[key], key, length, ['name', 'classYear'].includes(key));
+    // Only the name is required. A class year is often not known when an
+    // account is created, and it is published back to the public team pages,
+    // so demanding one here would only invite a made-up value. The admin form
+    // still marks it required for a person filling it in by hand.
+    user[key] = clean(input[key], key, length, key === 'name');
   }
   user.school = school; user.chapterRole = chapterRole; user.committee = committee; user.investorRole = investorRole;
   // Derived from the role rather than typed in, so the same role reads the

@@ -338,6 +338,25 @@ test('a service account administers its chapter straight away', () => {
   assert(!result.error, 'expected no gate, got ' + JSON.stringify(result.error));
   assert(result.data.scope.schools.join() === 'columbia', 'wrong scope: ' + JSON.stringify(result.data.scope));
 });
+// A class year publishes back to the public team pages, so an account may be
+// created without one rather than carrying a made-up value.
+test('an account may be created with no class year', () => {
+  const state = world();
+  asAdmin(state, { ...valid, username: 'noyear', classYear: '' });
+  const added = state.users.find(u => u.username === 'noyear');
+  assert(added && added.classYear === '', 'a blank class year was refused or filled in');
+});
+test('a blank class year does not reach the website as a value', () => {
+  const state = world();
+  // A distinct name: the fixture's users otherwise share one, so they collapse
+  // onto a single slug and the last one written would be the one found.
+  state.users[0].name = 'Yearless Person';
+  state.users[0].classYear = '';
+  const { roster: out } = portal.mergeRoster(roster(), state, portal.adminScope({ kind: 'admin' }));
+  const person = out.people.find(p => p.slug === 'yearless-person');
+  assert(person, 'the account did not reach the roster at all');
+  assert(person.classYear === '', 'expected a blank class year, got ' + JSON.stringify(person.classYear));
+});
 test('a chapter officer cannot create a service account', () => {
   const state = world();
   throws(() => asUser(state, 'cp', { ...valid, serviceAccount: true }), 'Only a Society administrator');

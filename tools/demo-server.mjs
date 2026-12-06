@@ -51,8 +51,13 @@ function login(name) {
 }
 
 const state = { users: [], deliverables: [], sessions: {}, attempts: {} };
+// DEMO_EMPTY=1 starts with no accounts at all, which is what production looks
+// like before anyone has been seeded. Use it to exercise tools/seed-portal.mjs
+// end to end.
+const EMPTY = process.env.DEMO_EMPTY === '1';
 const credentials = [];
 for (const person of people.people) {
+  if (EMPTY) break;
   if (!person.school) continue;
   const username = login(person.name);
   const password = roles.schoolLabel(person.school);
@@ -73,7 +78,7 @@ for (const person of people.people) {
 // The eight shared chapter logins. Demo passwords only: the real ones are
 // created by tools/seed-admins.mjs and never live in this repository.
 const chapterLogins = [];
-for (const school of roles.SCHOOLS) {
+for (const school of EMPTY ? [] : roles.SCHOOLS) {
   const username = (school.value === 'penn' ? 'Penn' : school.value[0].toUpperCase() + school.value.slice(1)) + 'Admin';
   const password = 'demo-' + school.value + '-chapter-login';
   const salt = randomBytes(32).toString('hex');
