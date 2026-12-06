@@ -39,7 +39,8 @@
     $('reviewList').innerHTML = reviews.length ? reviews.map(task => '<div class="review-item"><div><h3>' + escape(task.title) + '</h3><p>' + escape(studentName(task.completedBy)) + ' · ' + escape(assignedTo(task)) + ' · submitted ' + escape(task.completedAt ? new Date(task.completedAt).toLocaleDateString() : '') + '</p></div><div class="review-actions"><button type="button" data-review="' + escape(task.id) + '" data-status="Approved">Approve</button><button type="button" data-review="' + escape(task.id) + '" data-status="Open">Return to student</button></div></div>').join('') : '<p class="empty">No deliverables are waiting for review.</p>';
     $('taskCount').textContent = data.deliverables.length + ' total';
     $('taskList').innerHTML = data.deliverables.length ? data.deliverables.map(task => '<tr><td>' + escape(task.title) + '</td><td>' + escape(assignedTo(task)) + '</td><td>' + escape(task.deadline) + '</td><td>' + escape(task.status === 'Submitted' ? 'In review' : task.status) + '</td><td><div class="table-actions"><button type="button" data-edit-task="' + escape(task.id) + '">Edit</button></div></td></tr>').join('') : '<tr><td colspan="5">No deliverables yet.</td></tr>';
-    $('taskForm').elements.assignee.innerHTML = '<option value="">Select a student</option>' + data.users.filter(user => user.active).map(user => '<option value="' + escape(user.id) + '">' + escape(user.name + ' · ' + user.committee) + '</option>').join('');
+    $('taskForm').elements.assignee.innerHTML = '<option value="">Select a student</option>' + data.users.filter(user => user.active).map(user => '<option value="' + escape(user.id) + '">' + escape(user.name + ' · ' + R.committeeLabel(user.committee)) + '</option>').join('');
+    renderPublishes();
   }
   // The login is proposed from the full name and only kept in step while the
   // administrator has not typed one of their own, so an edit never silently
@@ -163,6 +164,41 @@
     try { render(await api.request('reviewDeliverable', { token: token, id: button.dataset.review, status: button.dataset.status })); }
     catch (error) { alert(error.message); button.disabled = false; }
   });
+  // Publishing commits data/people.json on the website. A workflow there
+  // regenerates the pages that follow from it, so nothing here has to know
+  // anything about the site's markup.
+  function renderPublishes() {
+    const log = data.publishes || [];
+    $('publishCount').textContent = log.length ? 'last ' + log.length : 'none yet';
+    $('publishList').innerHTML = log.length ? log.map(entry => {
+      const when = new Date(entry.at);
+      const counts = [entry.added ? entry.added + ' added' : '', entry.updated ? entry.updated + ' updated' : ''].filter(Boolean).join(', ') || 'no change';
+      return '<div class="review-item"><div><h3>' + escape(counts) + '</h3><p>' + escape(entry.by) + ' · ' + escape(entry.scope) + ' · ' + escape(isNaN(when) ? entry.at : when.toLocaleString()) + (entry.names && entry.names.length ? ' · ' + escape(entry.names.join(', ')) : '') + '</p></div></div>';
+    }).join('') : '<p class="empty">Nothing has been published to the website from here yet.</p>';
+  }
+  $('publishSite').addEventListener('click', async () => {
+    const button = $('publishSite'), status = $('publishStatus');
+    if (!confirm('Publish the current roster to bastioninvestmentsociety.org? This changes the live website.')) return;
+    button.disabled = true;
+    status.textContent = 'Publishing…'; status.className = 'publish-status';
+    try {
+      const result = await api.request('publish', { token: token });
+      if (result.published) {
+        status.textContent = 'Published. The website rebuilds in about a minute.'
+          + (result.added ? ' ' + result.added + ' added.' : '')
+          + (result.updated ? ' ' + result.updated + ' updated.' : '');
+      } else {
+        status.textContent = result.message || 'The website already matches the portal.';
+      }
+      data.publishes = result.log || data.publishes;
+      renderPublishes();
+    } catch (error) {
+      status.textContent = error.message;
+      status.className = 'publish-status publish-error';
+    }
+    button.disabled = false;
+  });
+
   $('adminSignOut').addEventListener('click', async () => {
     await api.signOutAll(); location.href = '/';
   });

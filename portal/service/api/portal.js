@@ -111,13 +111,13 @@ function dashboard(state, user) {
 // Rows outside the caller's scope never leave the server, so a chapter
 // officer's browser is not trusted to hide another school's students.
 function adminData(state, scope) {
-  if (scope.society) return { users: state.users.map(safeUser), deliverables: state.deliverables, scope };
+  if (scope.society) return { users: state.users.map(safeUser), deliverables: state.deliverables, scope, publishes: publishLog(state, scope) };
   const visible = state.users.filter(user => scope.schools.includes(user.school));
   const ids = new Set(visible.map(user => user.id));
   const committees = new Set(visible.map(user => committeeKey(user.committee)).filter(Boolean));
   const deliverables = state.deliverables.filter(task =>
     task.assignee ? ids.has(task.assignee) : committees.has(committeeKey(task.committee)));
-  return { users: visible.map(safeUser), deliverables, scope };
+  return { users: visible.map(safeUser), deliverables, scope, publishes: publishLog(state, scope) };
 }
 function seedExamples(state, committee) {
   ['Produce an investment research outline (Example)', 'Develop an investment thesis (Example)', 'Prepare a stock pitch (Example)'].forEach((title, index) => {
@@ -362,12 +362,134 @@ async function readState() {
   }
   return { state: migrate(JSON.parse(await new Response(blob.stream).text())), etag: blob.blob.etag.replace(/^W\//, '') };
 }
+// ---------------------------------------------------------------- publishing
+// The website's roster lives in data/people.json. The portal owns only part
+// of each entry: a person's LinkedIn URL, photograph, co-founder suffix,
+// Society title and position in their committee grid are set on the site and
+// are not in the portal at all. Publishing therefore merges rather than
+// overwrites, or it would wipe 41 LinkedIn URLs and 41 photographs the first
+// time anybody pressed the button.
+const REPO = process.env.PUBLISH_REPO || 'ethancwind-design/bastion-site';
+const PUBLISH_BRANCH = process.env.PUBLISH_BRANCH || 'main';
+const PUBLISH_PATH = 'data/people.json';
+const PORTAL_OWNED = ['name', 'school', 'committee', 'chapterRole', 'investorRole', 'email', 'phone', 'classYear'];
+
+function slugify(name) {
+  return String(name || '').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+// Returns the merged roster and a plain summary of what changed. Only people
+// inside the caller's scope are touched, so a chapter officer's publish
+// cannot alter another chapter's entries even if the portal disagreed
+// with the site about them.
+function mergeRoster(current, state, scope) {
+  const bySlug = new Map((current.people || []).map(person => [person.slug, person]));
+  const added = [], updated = [];
+
+  for (const user of state.users) {
+    if (!user.active || !scope.schools.includes(user.school)) continue;
+    const slug = slugify(user.name);
+    if (!slug) continue;
+    const existing = bySlug.get(slug);
+    const merged = Object.assign(
+      { slug, suffix: '', societyRole: '', linkedin: '', photo: '', committeeOrder: 0 },
+      existing || {},
+      Object.fromEntries(PORTAL_OWNED.map(field => [field, user[field] ?? '']))
+    );
+    if (!existing) added.push(user.name);
+    else if (PORTAL_OWNED.some(field => (existing[field] ?? '') !== merged[field])) updated.push(user.name);
+    bySlug.set(slug, merged);
+  }
+
+  const people = [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return { roster: { ...current, people }, added, updated };
+}
+
+async function github(path, options = {}) {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) fail('Publishing to the website is not set up yet. A repository token has to be added to this service first.');
+  const response = await fetch('https://api.github.com/repos/' + REPO + '/' + path, {
+    ...options,
+    headers: {
+      authorization: 'Bearer ' + token,
+      accept: 'application/vnd.github+json',
+      'user-agent': 'bastion-portal',
+      ...(options.body ? { 'content-type': 'application/json' } : {})
+    },
+    signal: AbortSignal.timeout(20000)
+  });
+  return response;
+}
+
+async function publish(state, scope, session) {
+  const read = await github('contents/' + PUBLISH_PATH + '?ref=' + encodeURIComponent(PUBLISH_BRANCH));
+  if (!read.ok) fail(read.status === 404 ? 'The website roster could not be found.' : 'The website could not be reached just now. Try again.');
+  const file = await read.json();
+  const current = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+
+  const { roster, added, updated } = mergeRoster(current, state, scope);
+  if (!added.length && !updated.length) return { data: { published: false, message: 'The website already matches the portal.', log: publishLog(state, scope) } };
+
+  const who = session.kind === 'admin' ? 'the Society administrator' : (session.user.name || session.user.username);
+  const chapters = scope.society ? 'the Society' : scope.schools.join(', ');
+  const message = 'Update roster from the student portal\n\n'
+    + (added.length ? 'Added: ' + added.join(', ') + '\n' : '')
+    + (updated.length ? 'Updated: ' + updated.join(', ') + '\n' : '')
+    + '\nPublished by ' + who + ' for ' + chapters + '.\n';
+
+  const write = await github('contents/' + PUBLISH_PATH, {
+    method: 'PUT',
+    body: JSON.stringify({
+      message,
+      content: Buffer.from(JSON.stringify(roster, null, 2) + '\n', 'utf8').toString('base64'),
+      sha: file.sha,
+      branch: PUBLISH_BRANCH
+    })
+  });
+  if (write.status === 409) fail('The website changed while you were publishing. Try again.');
+  if (!write.ok) fail('The website refused the update. Nothing was changed.');
+
+  state.publishes = state.publishes || [];
+  state.publishes.unshift({
+    at: new Date().toISOString(), by: who, scope: chapters,
+    added: added.length, updated: updated.length,
+    names: [...added, ...updated].slice(0, 40)
+  });
+  state.publishes = state.publishes.slice(0, 200);
+
+  return { data: { published: true, added: added.length, updated: updated.length, log: publishLog(state, scope) } };
+}
+
+// Officers see their own chapter's history; the Society administrator sees all.
+function publishLog(state, scope) {
+  const all = state.publishes || [];
+  return (scope.society ? all : all.filter(entry => scope.schools.some(school => entry.scope.includes(school)))).slice(0, 20);
+}
+
 async function verifyAdmin(input) {
   const response = await fetch(ADMIN_ENDPOINT, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'list', user: input.username, pass: input.password }), signal: AbortSignal.timeout(15000) });
   if (!response.ok || !(await response.json()).ok) fail('Administrator sign-in failed.');
 }
 async function perform(input, ip) {
   if (input.action === 'adminLogin') await verifyAdmin(input);
+
+  // Publishing talks to GitHub, so it sits outside the retry loop: the commit
+  // must not be attempted twice because a concurrent write lost a race.
+  if (input.action === 'publish') {
+    const { state, etag } = await readState();
+    const session = requireSession(state, input.token);
+    if (session.kind === 'student' && session.user.mustChangePassword) return { error: 'password-change-required' };
+    const scope = requireAdmin(session);
+    const result = await publish(state, scope, session);
+    if (result.data.published) {
+      await put(DATA_PATH, JSON.stringify(state), { access: 'private', addRandomSuffix: false, allowOverwrite: true, ifMatch: etag, contentType: 'application/json' });
+    }
+    return result;
+  }
   for (let attempt = 0; attempt < 5; attempt++) {
     const { state, etag } = await readState();
     const result = action(state, input, ip);

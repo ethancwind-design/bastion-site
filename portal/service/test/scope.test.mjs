@@ -17,7 +17,7 @@ const SOURCE = join(HERE, '../api/portal.js');
 const src = readFileSync(SOURCE, 'utf8')
   .replace(/^import \{[^}]*\} from '@vercel\/blob';$/m,
     'const get = null, put = null; class BlobPreconditionFailedError extends Error {}')
-  + '\nexport { action, adminScope, adminData, migrate, responsibilitiesFor, PortalError };\n';
+  + '\nexport { action, adminScope, adminData, migrate, responsibilitiesFor, mergeRoster, slugify, PortalError };\n';
 
 const dir = mkdtempSync(join(tmpdir(), 'portal-test-'));
 const file = join(dir, 'portal.mjs');
@@ -247,6 +247,89 @@ test('the Society administrator is not gated', () => {
   state.sessions = { [require_hash('t')]: { kind: 'admin', userId: '', expires: Date.now() + 1e6 } };
   const result = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
   assert(!result.error, 'the applications administrator was gated');
+});
+
+console.log('\npublishing the roster');
+// The site holds things the portal has never heard of. Publishing must carry
+// them through untouched.
+const siteEntry = (over = {}) => ({
+  slug: 'lela-dicrescenzo', name: 'Lela DiCrescenzo', school: 'columbia',
+  committee: 'equities-retail', investorRole: 'member', suffix: '',
+  chapterRole: 'president', societyRole: '',
+  linkedin: 'https://www.linkedin.com/in/lela-dicrescenzo-b72959371/',
+  photo: '/media/people/lela-dicrescenzo.jpg', committeeOrder: 5,
+  email: '', phone: '', classYear: '', ...over
+});
+const roster = (...entries) => ({ committees: [], schools: {}, people: entries });
+
+test('a LinkedIn URL and photograph survive a publish', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  state.users[0].email = 'lela@example.edu';
+  const { roster: out } = portal.mergeRoster(roster(siteEntry()), state, portal.adminScope(session(state, 'cp')));
+  const lela = out.people.find(p => p.slug === 'lela-dicrescenzo');
+  assert(lela.linkedin.includes('lela-dicrescenzo'), 'LinkedIn URL was lost');
+  assert(lela.photo === '/media/people/lela-dicrescenzo.jpg', 'photograph was lost');
+  assert(lela.committeeOrder === 5, 'grid position was lost');
+  assert(lela.email === 'lela@example.edu', 'the portal edit did not land');
+});
+test('a co-founder suffix and Society title survive a publish', () => {
+  const state = world();
+  state.users[0].name = 'Fateh Arif Kerimli';
+  const entry = siteEntry({ slug: 'fateh-arif-kerimli', name: 'Fateh Arif Kerimli', suffix: '&amp; Co-Founder', societyRole: 'Head of Risk' });
+  const { roster: out } = portal.mergeRoster(roster(entry), state, portal.adminScope(session(state, 'cp')));
+  const person = out.people.find(p => p.slug === 'fateh-arif-kerimli');
+  assert(person.suffix === '&amp; Co-Founder', 'suffix was lost');
+  assert(person.societyRole === 'Head of Risk', 'Society title was lost');
+});
+test('a chapter officer cannot publish over another chapter', () => {
+  const state = world();
+  state.users[2].name = 'Daniel Adibi';          // Harvard president
+  state.users[2].email = 'changed@example.edu';
+  const harvard = siteEntry({ slug: 'daniel-adibi', name: 'Daniel Adibi', school: 'harvard', email: 'original@example.edu' });
+  const { roster: out, updated } = portal.mergeRoster(roster(harvard), state, portal.adminScope(session(state, 'cp')));
+  const person = out.people.find(p => p.slug === 'daniel-adibi');
+  assert(person.email === 'original@example.edu', 'a Columbia officer rewrote a Harvard entry');
+  assert(!updated.includes('Daniel Adibi'), 'Harvard was reported as changed');
+});
+test('the Society administrator may publish every chapter', () => {
+  const state = world();
+  state.users[2].name = 'Daniel Adibi';
+  state.users[2].email = 'changed@example.edu';
+  const harvard = siteEntry({ slug: 'daniel-adibi', name: 'Daniel Adibi', school: 'harvard', email: 'original@example.edu' });
+  const { roster: out } = portal.mergeRoster(roster(harvard), state, portal.adminScope({ kind: 'admin' }));
+  assert(out.people.find(p => p.slug === 'daniel-adibi').email === 'changed@example.edu', 'the Society publish did not land');
+});
+test('a student with no website entry is added', () => {
+  const state = world();
+  state.users[0].name = 'Brand New';
+  const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope(session(state, 'cp')));
+  assert(added.includes('Brand New'), 'the new student was not reported as added');
+  const person = out.people.find(p => p.slug === 'brand-new');
+  assert(person && person.linkedin === '' && person.photo === '', 'the new entry should start with no site fields');
+});
+test('an inactive student is left off the website', () => {
+  const state = world();
+  state.users.forEach(u => { u.active = false; });
+  const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope({ kind: 'admin' }));
+  assert(out.people.length === 0 && added.length === 0, 'an inactive student reached the website');
+});
+test('publishing with nothing to change reports no difference', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  // Both Columbia students need an entry, or the other one counts as new.
+  const entries = state.users.filter(u => u.school === 'columbia').map(u => siteEntry({
+    slug: portal.slugify(u.name), name: u.name, school: u.school, committee: u.committee,
+    chapterRole: u.chapterRole, investorRole: u.investorRole,
+    email: u.email, phone: u.phone, classYear: u.classYear
+  }));
+  const { added, updated } = portal.mergeRoster(roster(...entries), state, portal.adminScope(session(state, 'cp')));
+  assert(added.length === 0, 'reported an addition: ' + added.join(', '));
+  assert(updated.length === 0, 'reported a change: ' + updated.join(', '));
+});
+test('names with accents and apostrophes make stable keys', () => {
+  assert(portal.slugify('José Galindo') === 'jose-galindo', portal.slugify('José Galindo'));
+  assert(portal.slugify('Maura O’Scannlain') === 'maura-oscannlain', portal.slugify('Maura O’Scannlain'));
 });
 
 console.log('\nmigrate');

@@ -106,6 +106,17 @@
     ];
   }
 
+  // "Lela DiCrescenzo" -> "lela-dicrescenzo". The key that ties a portal
+  // account to its entry in data/people.json, so publishing can update the
+  // fields the portal owns and leave the rest of the entry alone.
+  function slugify(name) {
+    return String(name || '').toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/['’]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+  }
+
   // "Lela DiCrescenzo" -> "ldicrescenzo". Used to propose a login, never to
   // guarantee one: the caller still has to check it is free.
   function proposeUsername(fullName) {
@@ -123,7 +134,7 @@
   return {
     CHAPTER_ROLES, INVESTOR_ROLES, SCHOOLS, COMMITTEES,
     RESPONSIBILITIES, INVESTOR_RESPONSIBILITIES,
-    byValue, label, responsibilitiesFor, proposeUsername,
+    byValue, label, responsibilitiesFor, proposeUsername, slugify,
     isChapterAdmin: role => !!(byValue(CHAPTER_ROLES, role) || {}).admin,
     schoolLabel: value => label(SCHOOLS, value),
     committeeLabel: value => label(COMMITTEES, value),

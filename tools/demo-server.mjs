@@ -27,11 +27,11 @@ const PORT = Number(argv[argv.indexOf('--port') + 1]) || 8000;
 const source = readFileSync(join(ROOT, 'portal/service/api/portal.js'), 'utf8')
   .replace(/^import \{[^}]*\} from '@vercel\/blob';$/m,
     'const get = null, put = null; class BlobPreconditionFailedError extends Error {}')
-  + '\nexport { action, PortalError };\n';
+  + '\nexport { action, mergeRoster, adminScope, requireSession, PortalError };\n';
 const dir = await mkdtemp(join(tmpdir(), 'bastion-demo-'));
 const modulePath = join(dir, 'portal.mjs');
 await writeFile(modulePath, source);
-const { action, PortalError } = await import(pathToFileURL(modulePath).href);
+const { action, mergeRoster, adminScope, requireSession, PortalError } = await import(pathToFileURL(modulePath).href);
 
 // ---- seed ------------------------------------------------------------------
 const roles = createRequire(import.meta.url)(join(ROOT, 'portal/roles.js'));
@@ -115,9 +115,24 @@ const server = createServer(async (req, res) => {
     let body;
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
     catch { return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: false, error: 'Invalid request.' })); }
-    // The demo signs the Society administrator in without a password, since
-    // those credentials live in the Apps Script and are not available here.
     try {
+      // Publishing commits to GitHub, which the demo must never do. It is
+      // answered here as a dry run instead: the same merge the real publish
+      // would perform, reported but not written anywhere.
+      if (body.action === 'publish') {
+        const session = requireSession(state, body.token);
+        const scope = adminScope(session);
+        if (!scope) throw new PortalError('Administrator access required.');
+        const current = JSON.parse(readFileSync(join(ROOT, 'data/people.json'), 'utf8'));
+        const { added, updated } = mergeRoster(current, state, scope);
+        const counts = [added.length ? added.length + ' added' : '', updated.length ? updated.length + ' updated' : ''].filter(Boolean).join(', ') || 'no change';
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        return res.end(JSON.stringify({ ok: true, data: {
+          published: false,
+          message: 'Demo: nothing was published. A real publish would make ' + counts + '.',
+          log: []
+        } }));
+      }
       const result = action(state, body, '127.0.0.1');
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify(result.error ? { ok: false, error: result.error } : { ok: true, data: result.data }));

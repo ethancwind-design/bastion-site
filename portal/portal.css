@@ -16,3 +16,10 @@
 .derived-resp ul{margin:8px 0 10px;padding-left:18px}
 .derived-resp li{font-size:12px;color:var(--ink);margin-bottom:4px}
 .derived-resp .eyebrow{font-size:10px;letter-spacing:.08em;color:#8490a4}
+.heading-actions{display:flex;align-items:center;gap:18px}
+.publish-status{font-size:12px;color:var(--muted);min-height:16px;margin-top:-14px;padding-bottom:6px}
+.publish-status.publish-error{color:#b3261e}
+.publish-list{margin-top:14px}
+.publish-list .review-item{border-top:1px solid var(--line);padding:14px 0}
+.publish-list .review-item h3{font-size:12px}
+.publish-list .empty{color:var(--muted);font-size:12px;padding-top:14px}
