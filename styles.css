@@ -460,3 +460,21 @@ footer a{color:#c3cffa}
 .modal-card .enter{width:100%;height:52px;margin-top:25px;background:var(--navy);font-size:15px;letter-spacing:0;text-transform:none}
 .modal-card .enter:disabled{opacity:.65;cursor:wait}
 .login-switch{border:0;background:none;color:var(--navy);font:600 13px "Albert Sans",sans-serif;text-decoration:underline;cursor:pointer}
+/* Chapter picker on the administrator sign-in. Choosing a crest says which
+   chapter is being signed in to; the server still decides what the account
+   may administer. */
+/* Eight crests sit on one row inside the 440px card, so this stays nowrap
+   and the crests are sized to fit rather than wrapping one onto its own line. */
+.login-schools{display:flex;justify-content:center;gap:3px;margin:0 0 24px}
+/* display:flex above would otherwise beat the hidden attribute's UA rule. */
+.login-schools[hidden]{display:none}
+.login-crest{flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;padding:4px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;opacity:.4;filter:grayscale(1);transition:opacity .22s,filter .22s,border-color .22s,transform .22s}
+.login-crest img{width:28px;height:28px;object-fit:contain;display:block}
+.login-crest:hover{opacity:.85;filter:grayscale(.25)}
+.login-crest:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.login-crest.on{opacity:1;filter:none;border-color:var(--school-accent,#cbd3e2);transform:translateY(-2px)}
+.modal-card .login-kicker{transition:opacity .18s ease}
+.modal-card .login-kicker.fading{opacity:0}
+.modal-card .enter{background:var(--school-accent,var(--navy))}
+.login-err{color:#b3261e;font-size:13px;margin-top:10px;min-height:18px}
+@media(prefers-reduced-motion:reduce){.login-crest,.modal-card .login-kicker{transition:none}}
