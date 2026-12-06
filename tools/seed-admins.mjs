@@ -40,9 +40,13 @@ const passwords = new Map();
 for (const [index, line] of readFileSync(passwordFile, 'utf8').split('\n').entries()) {
   const text = line.trim();
   if (!text || text.startsWith('#')) continue;
-  const [login, ...rest] = text.split(/\s+/);
-  const password = rest.join(' ');
-  if (!password) die('Line ' + (index + 1) + ' of the password file has a login but no password.');
+  // Split once, on the first run of whitespace. Anything after it is the
+  // password exactly as written: splitting on every run and rejoining would
+  // quietly rewrite a password that contained a space.
+  const match = /^(\S+)\s+(\S.*)$/.exec(text);
+  if (!match) die('Line ' + (index + 1) + ' of the password file is not "Login Password".');
+  const [, login, password] = match;
+  if (password !== password.trim()) die('The password for ' + login + ' has trailing whitespace. Remove it, or it will not be the password you think.');
   passwords.set(login, password);
 }
 const missing = wanted.filter(entry => !passwords.has(entry.username)).map(entry => entry.username);
