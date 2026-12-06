@@ -4,7 +4,8 @@ import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from
 const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf8S6YmUPRGSe6agOHyMK9cB9wwMdCgqHth16wcEjSkdfMlWqdK8SwA/exec';
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
-const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable']);
+const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'updateChapterRole', 'saveChapterEvent', 'deleteChapterEvent', 'sendMessage']);
+const PORTAL_TYPES = ['chapter_member', 'chapter_leadership', 'chapter_president', 'national_leadership', 'admin'];
 const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'role', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'industry', 'target1', 'target2', 'target3', 'photo'];
 
 class PortalError extends Error {}
@@ -22,7 +23,14 @@ function matchesPassword(password, user) {
   return candidate.length === saved.length && timingSafeEqual(candidate, saved);
 }
 function committeeKey(value) { return String(value || '').trim().toLowerCase(); }
-function safeUser(user) { return Object.fromEntries(USER_FIELDS.map(key => [key, user[key] ?? ''])); }
+function schoolKey(value) {
+  const school = committeeKey(value).replace(/^university of\s+/, '').replace(/\s+(university|college)$/, '');
+  return ['penn', 'upenn', 'pennsylvania'].includes(school) ? 'penn' : school;
+}
+function portalType(user) { return PORTAL_TYPES.includes(user.portalType) ? user.portalType : user.isAdmin ? 'admin' : 'chapter_member'; }
+function safeUser(user) {
+  return { ...Object.fromEntries(USER_FIELDS.map(key => [key, user[key] ?? ''])), portalType: portalType(user), isAdmin: portalType(user) === 'admin' };
+}
 function tokenHash(value) { return hash(String(value || '')); }
 function requireSession(state, token) {
   const session = state.sessions[tokenHash(token)];
@@ -39,7 +47,33 @@ function requireStudent(session) {
   return session.user;
 }
 function requireAdmin(session) {
-  if (session.kind !== 'admin' && !session.user?.isAdmin) fail('Administrator access required.');
+  if (session.kind !== 'admin' && (!session.user || portalType(session.user) !== 'admin')) fail('Administrator access required.');
+}
+function requirePresident(session) {
+  const user = requireStudent(session);
+  if (portalType(user) !== 'chapter_president' || !schoolKey(user.school)) fail('Chapter president access required.');
+  return user;
+}
+function sameChapter(a, b) { return !!schoolKey(a.school) && schoolKey(a.school) === schoolKey(b.school); }
+function canMessage(a, b) {
+  if (!b || !b.active || a.id === b.id) return false;
+  return (portalType(a) === 'chapter_president' && (sameChapter(a, b) || portalType(b) === 'national_leadership')) ||
+    (portalType(b) === 'chapter_president' && (sameChapter(a, b) || portalType(a) === 'national_leadership'));
+}
+function contact(user) { return { id: user.id, name: user.name, school: user.school, role: user.role, photo: user.photo, portalType: portalType(user) }; }
+function chapterEvents(state, user) {
+  return state.events.filter(event => schoolKey(event.school) === schoolKey(user.school)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+function chapterData(state, user) {
+  const members = state.users.filter(member => member.active && sameChapter(user, member)).map(member => {
+    const profile = safeUser(member);
+    delete profile.username;
+    return profile;
+  });
+  return { members, events: chapterEvents(state, user) };
+}
+function inbox(state, user) {
+  return { contacts: state.users.filter(member => canMessage(user, member)).map(contact), messages: state.messages.filter(message => message.senderId === user.id || message.recipientId === user.id) };
 }
 function newSession(state, kind, userId = '') {
   for (const [key, session] of Object.entries(state.sessions)) if (session.expires < Date.now()) delete state.sessions[key];
@@ -50,7 +84,7 @@ function newSession(state, kind, userId = '') {
 function dashboard(state, user) {
   const team = state.users.filter(item => item.active && item.committee && committeeKey(item.committee) === committeeKey(user.committee));
   const deliverables = state.deliverables.filter(item => item.assignee === user.id || (!item.assignee && item.committee && committeeKey(item.committee) === committeeKey(user.committee)));
-  return { profile: safeUser(user), team: team.map(({ name, role, email, phone, photo }) => ({ name, role, email, phone, photo })), deliverables };
+  return { profile: safeUser(user), team: team.map(({ name, role, email, phone, photo }) => ({ name, role, email, phone, photo })), deliverables, events: chapterEvents(state, user) };
 }
 function adminData(state) { return { users: state.users.map(safeUser), deliverables: state.deliverables }; }
 function seedExamples(state, committee) {
@@ -69,7 +103,11 @@ function saveUser(state, input) {
   for (const [key, length] of Object.entries(fields)) user[key] = clean(input[key], key, length, ['name', 'school', 'classYear', 'committee', 'role'].includes(key));
   const knownCommittee = state.users.find(item => committeeKey(item.committee) === committeeKey(user.committee));
   if (knownCommittee) user.committee = knownCommittee.committee;
-  user.username = username; user.active = input.active === true; user.isAdmin = input.isAdmin === true;
+  let type = input.portalType || (isNew ? (input.isAdmin ? 'admin' : 'chapter_member') : portalType(user));
+  if (!PORTAL_TYPES.includes(type)) fail('Choose a valid portal type.');
+  if (!input.portalType && !isNew && typeof input.isAdmin === 'boolean' && portalType(user) === 'admin' && !input.isAdmin) type = 'chapter_member';
+  if (!input.portalType && input.isAdmin === true) type = 'admin';
+  user.username = username; user.active = input.active === true; user.portalType = type; user.isAdmin = type === 'admin';
   if (input.password) {
     const password = String(input.password);
     if (password.length < 10 || password.length > 200) fail('Passwords must be 10 to 200 characters.');
@@ -142,6 +180,47 @@ function action(state, input, ip) {
     task.status = 'Submitted'; task.completedBy = user.id; task.completedAt = new Date().toISOString(); task.reviewedAt = '';
     return { data: dashboard(state, user) };
   }
+  if (input.action === 'chapterData') return { data: chapterData(state, requirePresident(session)) };
+  if (input.action === 'updateChapterRole') {
+    const president = requirePresident(session);
+    const member = state.users.find(item => item.id === input.id && item.active && sameChapter(president, item));
+    if (!member || !['chapter_member', 'chapter_leadership'].includes(portalType(member))) fail('Member not found or role cannot be changed.');
+    if (!['chapter_member', 'chapter_leadership'].includes(input.portalType)) fail('Choose a valid chapter role.');
+    member.portalType = input.portalType;
+    member.isAdmin = false;
+    return { data: chapterData(state, president) };
+  }
+  if (input.action === 'saveChapterEvent') {
+    const president = requirePresident(session);
+    let event = input.id ? state.events.find(item => item.id === input.id && schoolKey(item.school) === schoolKey(president.school)) : null;
+    if (input.id && !event) fail('Event not found.');
+    const isNew = !event;
+    if (!event) event = { id: randomUUID(), school: president.school };
+    event.title = clean(input.title, 'event title', 200, true);
+    event.location = clean(input.location, 'location', 200);
+    event.description = clean(input.description, 'description', 2000);
+    const start = new Date(input.startsAt);
+    if (!input.startsAt || Number.isNaN(start.getTime())) fail('Enter a valid event date and time.');
+    event.startsAt = start.toISOString();
+    if (isNew) state.events.push(event);
+    return { data: chapterData(state, president) };
+  }
+  if (input.action === 'deleteChapterEvent') {
+    const president = requirePresident(session);
+    const index = state.events.findIndex(item => item.id === input.id && schoolKey(item.school) === schoolKey(president.school));
+    if (index < 0) fail('Event not found.');
+    state.events.splice(index, 1);
+    return { data: chapterData(state, president) };
+  }
+  if (input.action === 'inbox') return { data: inbox(state, requireStudent(session)) };
+  if (input.action === 'sendMessage') {
+    const user = requireStudent(session);
+    const recipient = state.users.find(item => item.id === input.recipientId);
+    if (!canMessage(user, recipient)) fail('Recipient is not available.');
+    const body = clean(input.body, 'message', 4000, true);
+    state.messages.push({ id: randomUUID(), senderId: user.id, recipientId: recipient.id, body, createdAt: new Date().toISOString() });
+    return { data: inbox(state, user) };
+  }
   requireAdmin(session);
   if (input.action === 'adminData') return { data: adminData(state) };
   if (input.action === 'saveUser') return { data: saveUser(state, input) };
@@ -169,7 +248,10 @@ async function readState() {
     catch (error) { if (!await get(DATA_PATH, { access: 'private', useCache: false })) throw error; }
     return readState();
   }
-  return { state: JSON.parse(await new Response(blob.stream).text()), etag: blob.blob.etag.replace(/^W\//, '') };
+  const state = JSON.parse(await new Response(blob.stream).text());
+  state.events ||= [];
+  state.messages ||= [];
+  return { state, etag: blob.blob.etag.replace(/^W\//, '') };
 }
 async function verifyAdmin(input) {
   const response = await fetch(ADMIN_ENDPOINT, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'list', user: input.username, pass: input.password }), signal: AbortSignal.timeout(15000) });

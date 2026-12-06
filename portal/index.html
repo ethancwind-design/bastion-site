@@ -13,7 +13,7 @@
 <div class="shell">
   <aside class="sidebar">
     <a class="portal-brand" href="/"><img src="/media/logo-white.png" alt=""><span>BASTION<small>INVESTMENT SOCIETY</small></span></a>
-    <p class="side-caption">MEMBER PORTAL</p>
+    <p class="side-caption portal-label">MEMBER PORTAL</p>
     <nav class="portal-nav" aria-label="Portal navigation">
       <button type="button" data-tab="profile" class="active" aria-current="page"><span class="nav-symbol">◈</span> Profile</button>
       <button type="button" data-tab="curriculum"><span class="nav-symbol">▤</span> Curriculum</button>
@@ -21,19 +21,23 @@
     <div class="sidebar-bottom"><a id="manageLink" href="/portal/admin.html" hidden>Manage portal <span>↗</span></a><a href="/">Back to website <span>↗</span></a><button type="button" id="signOut">Sign out <span>↗</span></button></div>
   </aside>
   <main class="main">
-    <div class="topline"><span>BASTION <span class="slash">/</span> <span id="pageLabel">PROFILE</span></span><span>MEMBER PORTAL</span></div>
+    <div class="topline"><span class="portal-label">MEMBER PORTAL</span></div>
     <div id="loading" class="loading" role="status">Loading your portal…</div>
     <div id="error" class="load-error" role="alert" hidden></div>
     <div id="portal" hidden>
       <section id="profileView" class="view">
         <div class="profile-head">
-          <div class="profile-intro"><div id="profileAvatar" class="avatar avatar-large"></div><div><p class="eyebrow">YOUR BASTION PROFILE</p><h1 id="profileName"></h1><p class="profile-subtitle" id="profileSubtitle"></p></div></div>
+          <div class="profile-intro"><div id="profileAvatar" class="avatar avatar-large"></div><div><h1 id="profileName"></h1><p class="profile-subtitle" id="profileSubtitle"></p></div></div>
           <button type="button" class="outline-button" id="editProfile">Edit profile <span>↗</span></button>
         </div>
         <section class="card team-card" aria-labelledby="teamHeading">
-          <div class="section-heading"><div><p class="eyebrow">THE PEOPLE YOU WORK WITH</p><h2 id="teamHeading">Your Committee</h2></div><span class="committee-pill" id="committeeName"></span></div>
+          <div class="section-heading"><div><h2 id="teamHeading">Your Committee</h2></div><span class="committee-pill" id="committeeName"></span></div>
           <div id="teamList" class="team-list"></div>
         </section>
+        <div id="chapterManagement" class="two-column chapter-management" hidden>
+          <section class="card" aria-labelledby="chapterMembersHeading"><div class="section-heading"><div><h2 id="chapterMembersHeading">Chapter Members</h2><p class="card-note">View profiles and manage chapter leadership.</p></div><span id="chapterMemberCount" class="muted-label"></span></div><div id="chapterMembers" class="chapter-members"></div><p id="chapterMessage" class="form-message" role="status"></p></section>
+          <section class="card" aria-labelledby="chapterEventsHeading"><div class="section-heading"><div><h2 id="chapterEventsHeading">Chapter Calendar</h2><p class="card-note">Events appear in your chapter members’ portals.</p></div><button id="addChapterEvent" type="button" class="outline-button">Add event</button></div><div id="chapterEvents" class="chapter-events"></div><p id="eventMessage" class="form-message" role="status"></p></section>
+        </div>
         <div class="two-column">
           <section class="card" aria-labelledby="roleHeading"><p class="eyebrow">YOUR CONTRIBUTION</p><h2 id="roleHeading">Role</h2><p id="roleName" class="role-name"></p><div class="card-divider"></div><h3>Responsibilities</h3><p id="responsibilities" class="body-copy"></p></section>
           <section class="card professional-card" aria-labelledby="professionalHeading"><div class="section-heading"><div><p class="eyebrow">YOUR AMBITIONS</p><h2 id="professionalHeading">Professional Profile</h2></div></div><div id="professionalProfile"></div></section>
@@ -45,8 +49,9 @@
         </div></section>
         <div class="two-column lower-grid">
           <section class="card deliverables-card" aria-labelledby="deliverablesHeading"><div class="section-heading"><div><p class="eyebrow">YOUR WORK</p><h2 id="deliverablesHeading">Deliverables</h2></div><span id="deliverableCount" class="muted-label"></span></div><p class="card-note">Mark work complete to send it to an administrator for review.</p><div id="deliverableList" class="deliverable-list"></div><p id="deliverableMessage" class="form-message" role="status"></p></section>
-          <section class="card meetings-card" aria-labelledby="meetingsHeading"><div class="section-heading"><div><p class="eyebrow">LOOKING AHEAD</p><h2 id="meetingsHeading">Planned Meetings</h2></div></div><p class="card-note">Example schedule · dates shown for illustration</p><div class="meeting-list"><div><span class="meeting-icon">◷</span><div><h3>Weekly chapter meeting</h3><p>Chapter updates and discussion</p></div><span class="meeting-date" data-meeting-offset="7"></span></div><div><span class="meeting-icon">◷</span><div><h3>Committee research discussion</h3><p>Research updates and next steps</p></div><span class="meeting-date" data-meeting-offset="14"></span></div><div><span class="meeting-icon">◷</span><div><h3>Stock pitch review</h3><p>Share and discuss investment ideas</p></div><span class="meeting-date" data-meeting-offset="21"></span></div></div></section>
+          <section class="card meetings-card" aria-labelledby="meetingsHeading"><div class="section-heading"><div><p class="eyebrow">LOOKING AHEAD</p><h2 id="meetingsHeading">Planned Meetings</h2></div></div><p id="meetingNote" class="card-note"></p><div id="meetingList" class="meeting-list"></div></section>
         </div>
+        <section class="card messages-card" aria-labelledby="messagesHeading"><div class="section-heading"><div><h2 id="messagesHeading">Messages</h2><p id="messagesNote" class="card-note"></p></div><button type="button" id="refreshMessages" class="text-button">Refresh</button></div><div class="messages-layout"><div><label for="messageRecipient" class="field-label">Send a message to</label><select id="messageRecipient"></select><div id="messageContacts" class="message-contacts"></div></div><div><div id="messageHistory" class="message-history" aria-live="polite"></div><form id="messageForm"><label for="messageBody" class="field-label">Message</label><textarea id="messageBody" maxlength="4000" rows="3" required></textarea><div class="message-actions"><button class="primary-button" type="submit">Send message</button><p id="messageStatus" class="form-message" role="status"></p></div></form></div></div></section>
       </section>
       <section id="curriculumView" class="view" hidden>
         <div class="curriculum-head"><p class="eyebrow">LEARN WITH BASTION</p><h1>Curriculum</h1><p>Build the foundation for thoughtful investment research.</p></div>
@@ -57,6 +62,8 @@
 </div>
 <dialog id="setupDialog" class="portal-dialog"><form id="setupForm"><p class="eyebrow">WELCOME TO BASTION</p><h2>Complete your profile</h2><p class="dialog-intro">Tell us where you want to go. Your industry and target firms can be set once, so include the full firm name and the team or program you have in mind.</p><label>Industry focus<input name="industry" maxlength="160" required placeholder="e.g. Investment Banking — Mergers & Acquisitions"></label><label>Target firm 1<input name="target1" maxlength="200" required placeholder="Full firm name, team or program"></label><label>Target firm 2<input name="target2" maxlength="200" required placeholder="Full firm name, team or program"></label><label>Target firm 3<input name="target3" maxlength="200" required placeholder="Full firm name, team or program"></label><p class="dialog-help">Contact an administrator if these details need to be updated later.</p><p class="form-message" role="alert"></p><button class="primary-button" type="submit">Save professional profile</button></form></dialog>
 <dialog id="editDialog" class="portal-dialog"><form id="editForm"><div class="dialog-top"><div><p class="eyebrow">YOUR PROFILE</p><h2>Edit profile</h2></div><button type="button" class="close-dialog" aria-label="Close">×</button></div><p class="dialog-intro">Update your display name and photo.</p><label>Display name<input name="name" maxlength="120" required></label><label>Profile photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="dialog-help">Your school, class, committee and role are managed by an administrator.</p><p class="form-message" role="alert"></p><div class="dialog-actions"><button class="primary-button" type="submit">Save changes</button><button class="text-button close-edit" type="button">Cancel</button></div></form></dialog>
+<dialog id="chapterMemberDialog" class="portal-dialog"><div class="dialog-top"><h2 id="chapterMemberName"></h2><button type="button" class="close-dialog" data-close="chapterMemberDialog" aria-label="Close">×</button></div><dl id="chapterMemberDetails" class="profile-fields"></dl></dialog>
+<dialog id="chapterEventDialog" class="portal-dialog"><form id="chapterEventForm" class="admin-form"><div class="dialog-top"><h2 id="chapterEventTitle">Add event</h2><button type="button" class="close-dialog" data-close="chapterEventDialog" aria-label="Close">×</button></div><input name="id" type="hidden"><label>Event name<input name="title" maxlength="200" required></label><label>Date and time<input name="startsAt" type="datetime-local" required></label><label>Location<input name="location" maxlength="200"></label><label>Details<textarea name="description" rows="3" maxlength="2000"></textarea></label><p class="dialog-help">Times are entered in your local time zone.</p><p class="form-message" role="alert"></p><div class="dialog-actions"><button class="primary-button" type="submit">Save event</button><button class="text-button" type="button" data-close="chapterEventDialog">Cancel</button></div></form></dialog>
 <script src="/portal/api.js"></script>
 <script src="/portal/portal.js"></script>
 </body>

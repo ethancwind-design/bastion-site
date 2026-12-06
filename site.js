@@ -57,7 +57,7 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
     if(window.portalApi){resolve(window.portalApi);return}
     const script=document.createElement('script');script.src='/portal/api.js';script.onload=()=>resolve(window.portalApi);script.onerror=()=>{apiPromise=null;reject(new Error('Could not load the student portal.'))};document.head.appendChild(script);
   }));
-  const open=()=>{m.classList.add('open');document.getElementById('loginErr').textContent='';setTimeout(()=>document.getElementById('loginUser').focus(),30)};
+  const open=()=>{m.classList.add('open');document.getElementById('loginErr').textContent='';document.getElementById('loginUser').focus()};
   const close=()=>m.classList.remove('open');
   document.querySelectorAll('#loginBtn').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();open()}));
   document.getElementById('loginX').onclick=close;
