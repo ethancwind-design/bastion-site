@@ -138,12 +138,35 @@
   $('signOut').addEventListener('click', async () => {
     await api.signOutAll(); location.href = '/';
   });
+  // An account still on a password an administrator chose can do nothing but
+  // replace it; the server refuses every other request until it is done.
+  $('passwordDialog').addEventListener('cancel', event => event.preventDefault());
+  $('passwordForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget, message = form.querySelector('.form-message'), button = form.querySelector('button[type=submit]');
+    message.textContent = '';
+    if (form.elements.password.value !== form.elements.confirm.value) { message.textContent = 'Those two passwords are different.'; return; }
+    button.disabled = true;
+    try {
+      const result = await api.request('changePassword', { token: token, password: form.elements.password.value });
+      $('passwordDialog').close();
+      render(result);
+      $('portal').hidden = false;
+    } catch (error) { message.textContent = error.message; }
+    button.disabled = false;
+  });
+
   async function load() {
     if (!token) { $('loading').hidden = true; $('error').hidden = false; $('error').innerHTML = 'Please <a href="/">sign in with Client Login</a> to open your student portal.'; return; }
     try {
       render(await api.request('dashboard', { token: token }));
       $('loading').hidden = true; $('portal').hidden = false;
     } catch (error) {
+      if (error.message === 'password-change-required') {
+        $('loading').hidden = true;
+        $('passwordDialog').showModal();
+        return;
+      }
       $('loading').hidden = true; $('error').hidden = false;
       $('error').innerHTML = escape(error.message) + ' <a href="/">Return to the website</a>.';
     }

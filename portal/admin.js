@@ -84,6 +84,10 @@
 
     form.elements.id.value = user ? user.id : '';
     ['username', 'name', 'classYear', 'email', 'phone'].forEach(key => form.elements[key].value = (user && user[key]) || '');
+    // A new account starts on its school as the handed-out password. The
+    // school is already chosen when the form opens, so fill it in now rather
+    // than waiting for the select to change.
+    if (!user) form.elements.password.value = R.schoolLabel(form.elements.school.value);
     form.elements.active.checked = user ? user.active : true;
     form.elements.isAdmin.checked = user ? user.isAdmin : false;
 

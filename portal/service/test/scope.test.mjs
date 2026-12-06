@@ -193,6 +193,60 @@ test('a duplicate login is refused', () => {
   throws(() => asAdmin(state, { ...valid, username: 'ldicrescenzo' }), 'already in use');
 });
 
+console.log('\nhanded-out passwords');
+function planted(state, id) {
+  state.sessions = { [require_hash('t')]: { kind: 'student', userId: id, expires: Date.now() + 1e6 } };
+}
+test('an account given a password by an administrator must replace it', () => {
+  const state = world();
+  asAdmin(state, { ...valid, school: 'columbia' });
+  const added = state.users.find(u => u.username === 'newperson');
+  assert(added.mustChangePassword === true, 'the account was not flagged');
+});
+test('a flagged account cannot reach anything but the change itself', () => {
+  const state = world();
+  state.users[0].mustChangePassword = true;
+  planted(state, 'cp');
+  const result = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
+  assert(result.error === 'password-change-required', 'expected the gate, got ' + JSON.stringify(result));
+});
+test('a flagged chapter officer cannot administer their chapter first', () => {
+  const state = world();
+  state.users[0].mustChangePassword = true;
+  planted(state, 'cp');
+  const result = portal.action(state, { action: 'saveUser', token: 't', ...valid }, '1.2.3.4');
+  assert(result.error === 'password-change-required', 'officer reached saveUser on a handout password');
+  assert(state.users.length === 4, 'a student was created despite the gate');
+});
+test('changing the password clears the flag', () => {
+  const state = world();
+  state.users[0].mustChangePassword = true;
+  planted(state, 'cp');
+  portal.action(state, { action: 'changePassword', token: 't', password: 'a-password-of-my-own' }, '1.2.3.4');
+  assert(state.users[0].mustChangePassword === false, 'the flag survived the change');
+  const after = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
+  assert(!after.error, 'the officer is still gated after changing it');
+});
+test('the school name is refused as the replacement', () => {
+  const state = world();
+  state.users[0].mustChangePassword = true;
+  planted(state, 'cp');
+  throws(() => portal.action(state, { action: 'changePassword', token: 't', password: 'Columbia University' }, '1.2.3.4'), 'other than your school name');
+});
+test('a short replacement is refused', () => {
+  const state = world();
+  state.users[0].mustChangePassword = true;
+  planted(state, 'cp');
+  throws(() => portal.action(state, { action: 'changePassword', token: 't', password: 'short' }, '1.2.3.4'), '10 to 200');
+});
+test('the Society administrator is not gated', () => {
+  const state = world();
+  state.users.forEach(u => { u.mustChangePassword = true; });
+  state.sessions = { [require_hash('t')]: { kind: 'admin', userId: '', expires: Date.now() + 1e6 } };
+  const result = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
+  assert(!result.error, 'the applications administrator was gated');
+});
+
 console.log('\nmigrate');
 test('legacy free-text accounts map onto the enums', () => {
   const state = portal.migrate({

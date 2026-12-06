@@ -4,13 +4,19 @@ import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from
 const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf8S6YmUPRGSe6agOHyMK9cB9wwMdCgqHth16wcEjSkdfMlWqdK8SwA/exec';
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
-const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable']);
-const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'industry', 'target1', 'target2', 'target3', 'photo'];
+const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword']);
+const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'industry', 'target1', 'target2', 'target3', 'photo'];
 
 // Kept in step by hand with portal/roles.js on the website: this function is
 // deployed as its own Vercel project and cannot import from the site.
 // tools/check-roles.mjs fails the build if the two copies drift apart.
 const SCHOOLS = ['harvard', 'yale', 'princeton', 'penn', 'columbia', 'brown', 'cornell', 'dartmouth'];
+// Lowercased, for refusing the handout password as a replacement for itself.
+const SCHOOL_LABEL = {
+  harvard: 'harvard university', yale: 'yale university', princeton: 'princeton university',
+  penn: 'university of pennsylvania', columbia: 'columbia university', brown: 'brown university',
+  cornell: 'cornell university', dartmouth: 'dartmouth college'
+};
 const COMMITTEES = ['quantitative-strategies', 'venture-capital', 'equities-tech', 'equities-retail', 'equities-financials', 'equities-industrials', 'energy-infrastructure', 'fixed-income', 'real-estate'];
 const INVESTOR_ROLES = ['pm', 'apm', 'member'];
 // admin: true means holding this role administers that person's own chapter.
@@ -155,6 +161,10 @@ function saveUser(state, input, scope) {
     const password = String(input.password);
     if (password.length < 10 || password.length > 200) fail('Passwords must be 10 to 200 characters.');
     user.salt = randomBytes(32).toString('hex'); user.passwordHash = passwordHash(password, user.salt);
+    // A password someone else chose is a handout, not the student's own, so
+    // they set their own before they reach the portal. Officers hold chapter
+    // administration, which makes this matter more, not less.
+    user.mustChangePassword = true;
     for (const [key, session] of Object.entries(state.sessions)) if (session.userId === user.id) delete state.sessions[key];
   } else if (!user.passwordHash) fail('Enter a password for the new account.');
 
@@ -219,6 +229,30 @@ function action(state, input, ip) {
   if (input.action === 'adminLogin') return { data: newSession(state, 'admin') };
   if (input.action === 'logout') { delete state.sessions[tokenHash(input.token)]; return { data: {} }; }
   const session = requireSession(state, input.token);
+
+  // An account still carrying a handed-out password can do exactly one thing:
+  // replace it. This is enforced here rather than in the browser, so a
+  // scoped administrator cannot reach chapter data on a password someone
+  // else chose for them.
+  if (session.kind === 'student' && session.user.mustChangePassword && input.action !== 'changePassword') {
+    return { error: 'password-change-required' };
+  }
+  if (input.action === 'changePassword') {
+    const user = requireStudent(session);
+    const password = String(input.password || '');
+    if (password.length < 10 || password.length > 200) fail('Passwords must be 10 to 200 characters.');
+    // Check the school first: it is usually the password being replaced, and
+    // naming the real reason is clearer than "you have used this before".
+    if (password.trim().toLowerCase() === SCHOOL_LABEL[user.school]) fail('Choose something other than your school name.');
+    if (matchesPassword(password, user)) fail('Choose a password you have not used here before.');
+    user.salt = randomBytes(32).toString('hex');
+    user.passwordHash = passwordHash(password, user.salt);
+    user.mustChangePassword = false;
+    const keep = tokenHash(input.token);
+    for (const [key, other] of Object.entries(state.sessions)) if (other.userId === user.id && key !== keep) delete state.sessions[key];
+    return { data: dashboard(state, user) };
+  }
+
   if (input.action === 'dashboard') return { data: dashboard(state, requireStudent(session)) };
   if (input.action === 'setupProfile') {
     const user = requireStudent(session);

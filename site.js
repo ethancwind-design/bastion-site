@@ -131,7 +131,12 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
         const s=await api.request('studentLogin',{username:user,password:pass});
         let d;
         try{d=await api.request('adminData',{token:s.token})}
-        catch(x){await api.request('logout',{token:s.token});err.textContent='That account does not manage a chapter.';btn.disabled=false;return}
+        catch(x){
+          // Still on a password an administrator chose: the portal page asks
+          // for a new one before anything else opens.
+          if(x.message==='password-change-required'){api.setToken(s.token);location.href='/portal/';return}
+          await api.request('logout',{token:s.token});err.textContent='That account does not manage a chapter.';btn.disabled=false;return;
+        }
         const named=CHAPTERS.find(c=>c[0]===school);
         if(!d.scope||!d.scope.schools.includes(school)){
           const own=CHAPTERS.find(c=>c[0]===(d.scope&&d.scope.schools[0]));
