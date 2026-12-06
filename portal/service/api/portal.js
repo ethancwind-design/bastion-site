@@ -5,7 +5,37 @@ const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable']);
-const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'role', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'industry', 'target1', 'target2', 'target3', 'photo'];
+const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'industry', 'target1', 'target2', 'target3', 'photo'];
+
+// Kept in step by hand with portal/roles.js on the website: this function is
+// deployed as its own Vercel project and cannot import from the site.
+// tools/check-roles.mjs fails the build if the two copies drift apart.
+const SCHOOLS = ['harvard', 'yale', 'princeton', 'penn', 'columbia', 'brown', 'cornell', 'dartmouth'];
+const COMMITTEES = ['quantitative-strategies', 'venture-capital', 'equities-tech', 'equities-retail', 'equities-financials', 'equities-industrials', 'energy-infrastructure', 'fixed-income', 'real-estate'];
+const INVESTOR_ROLES = ['pm', 'apm', 'member'];
+// admin: true means holding this role administers that person's own chapter.
+const CHAPTER_ROLES = {
+  'president': { admin: true },
+  'vp-internal': { admin: true },
+  'vp-external': { admin: true },
+  'vp-outreach': { admin: false },
+  'member': { admin: false }
+};
+const RESPONSIBILITIES = {
+  'president': ['Represent the chapter to the Society and to the university.', 'Run chapter meetings and set the term calendar.', 'Approve new member applications for the chapter.', 'Keep the chapter roster and officer list current in the portal.'],
+  'vp-internal': ['Run member education and the curriculum for the chapter.', 'Track deliverable completion and follow up on overdue work.', 'Maintain attendance and member standing records.', 'Stand in for the president when they are unavailable.'],
+  'vp-external': ['Own relationships with sponsors, alumni, and partner firms.', 'Arrange treks, speakers, and recruiting events for the chapter.', 'Coordinate with the Society on cross-chapter partnerships.'],
+  'vp-outreach': ['Run recruiting and interest events on campus.', 'Manage the chapter’s presence on social channels.', 'Welcome and onboard new members.'],
+  'member': ['Complete assigned committee deliverables by their deadlines.', 'Attend chapter meetings and committee sessions.', 'Contribute research to the committee’s coverage.']
+};
+const INVESTOR_RESPONSIBILITIES = {
+  'pm': ['Set coverage priorities and the research agenda for the committee.', 'Review and sign off on committee pitches before they go to the fund.', 'Mentor associate portfolio managers and members.'],
+  'apm': ['Lead individual pitches and supervise member research.', 'Support the portfolio manager in running committee sessions.'],
+  'member': []
+};
+function responsibilitiesFor(chapterRole, investorRole) {
+  return [...(RESPONSIBILITIES[chapterRole] || []), ...(INVESTOR_RESPONSIBILITIES[investorRole] || [])].join('\n');
+}
 
 class PortalError extends Error {}
 function fail(message) { throw new PortalError(message); }
@@ -38,8 +68,23 @@ function requireStudent(session) {
   if (session.kind !== 'student') fail('Student sign-in required.');
   return session.user;
 }
+// What a signed-in session is allowed to administer. The applications
+// administrator and an explicit portal administrator cover the whole Society;
+// a chapter president or internal/external vice president covers their own
+// school and nothing else.
+function adminScope(session) {
+  if (session.kind === 'admin') return { society: true, schools: SCHOOLS.slice() };
+  const user = session.user;
+  if (user && user.isAdmin) return { society: true, schools: SCHOOLS.slice() };
+  if (user && (CHAPTER_ROLES[user.chapterRole] || {}).admin && SCHOOLS.includes(user.school)) {
+    return { society: false, schools: [user.school] };
+  }
+  return null;
+}
 function requireAdmin(session) {
-  if (session.kind !== 'admin' && !session.user?.isAdmin) fail('Administrator access required.');
+  const scope = adminScope(session);
+  if (!scope) fail('Administrator access required.');
+  return scope;
 }
 function newSession(state, kind, userId = '') {
   for (const [key, session] of Object.entries(state.sessions)) if (session.expires < Date.now()) delete state.sessions[key];
@@ -52,39 +97,91 @@ function dashboard(state, user) {
   const deliverables = state.deliverables.filter(item => item.assignee === user.id || (!item.assignee && item.committee && committeeKey(item.committee) === committeeKey(user.committee)));
   return { profile: safeUser(user), team: team.map(({ name, role, email, phone, photo }) => ({ name, role, email, phone, photo })), deliverables };
 }
-function adminData(state) { return { users: state.users.map(safeUser), deliverables: state.deliverables }; }
+// Rows outside the caller's scope never leave the server, so a chapter
+// officer's browser is not trusted to hide another school's students.
+function adminData(state, scope) {
+  if (scope.society) return { users: state.users.map(safeUser), deliverables: state.deliverables, scope };
+  const visible = state.users.filter(user => scope.schools.includes(user.school));
+  const ids = new Set(visible.map(user => user.id));
+  const committees = new Set(visible.map(user => committeeKey(user.committee)).filter(Boolean));
+  const deliverables = state.deliverables.filter(task =>
+    task.assignee ? ids.has(task.assignee) : committees.has(committeeKey(task.committee)));
+  return { users: visible.map(safeUser), deliverables, scope };
+}
 function seedExamples(state, committee) {
   ['Produce an investment research outline (Example)', 'Develop an investment thesis (Example)', 'Prepare a stock pitch (Example)'].forEach((title, index) => {
     state.deliverables.push({ id: randomUUID(), title, committee, assignee: '', status: 'Open', deadline: new Date(Date.now() + (index + 1) * 14 * 86400000).toISOString().slice(0, 10), completedBy: '', completedAt: '', reviewedAt: '' });
   });
 }
-function saveUser(state, input) {
+function saveUser(state, input, scope) {
   let user = input.id ? state.users.find(item => item.id === input.id) : null;
   if (input.id && !user) fail('Student not found.');
+  // An officer may only touch accounts already inside their own chapter.
+  if (user && !scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
+
   const username = clean(input.username, 'student name', 100, true);
   if (state.users.some(item => item.id !== input.id && item.username.toLowerCase() === username.toLowerCase())) fail('That student name is already in use.');
+
+  const school = String(input.school || '').trim();
+  if (!SCHOOLS.includes(school)) fail('Choose a school.');
+  if (!scope.schools.includes(school)) fail('You can only manage your own chapter.');
+  const chapterRole = String(input.chapterRole || '').trim();
+  if (!CHAPTER_ROLES[chapterRole]) fail('Choose a chapter role.');
+  const committee = String(input.committee || '').trim();
+  if (!COMMITTEES.includes(committee)) fail('Choose a committee.');
+  const investorRole = String(input.investorRole || '').trim();
+  if (!INVESTOR_ROLES.includes(investorRole)) fail('Choose a committee standing.');
+
+  // Society-wide portal administrator is not a grant a chapter officer can
+  // hand out, to themselves or to anyone else.
+  const wantsAdmin = input.isAdmin === true;
+  if (wantsAdmin && !scope.society) fail('Only a Society administrator can grant portal administrator access.');
+
   const isNew = !user;
   if (!user) user = { id: randomUUID(), setupDone: false, photo: '', industry: '', target1: '', target2: '', target3: '' };
-  const fields = { name: 120, school: 160, classYear: 30, committee: 160, role: 160, responsibilities: 3000, email: 200, phone: 60 };
-  for (const [key, length] of Object.entries(fields)) user[key] = clean(input[key], key, length, ['name', 'school', 'classYear', 'committee', 'role'].includes(key));
-  const knownCommittee = state.users.find(item => committeeKey(item.committee) === committeeKey(user.committee));
-  if (knownCommittee) user.committee = knownCommittee.committee;
-  user.username = username; user.active = input.active === true; user.isAdmin = input.isAdmin === true;
+  const knownCommittee = state.users.some(item => item.id !== input.id && committeeKey(item.committee) === committeeKey(committee));
+
+  for (const [key, length] of Object.entries({ name: 120, classYear: 30, email: 200, phone: 60 })) {
+    user[key] = clean(input[key], key, length, ['name', 'classYear'].includes(key));
+  }
+  user.school = school; user.chapterRole = chapterRole; user.committee = committee; user.investorRole = investorRole;
+  // Derived from the role rather than typed in, so the same role reads the
+  // same way at every chapter.
+  user.responsibilities = responsibilitiesFor(chapterRole, investorRole);
+  user.username = username; user.active = input.active === true;
+  user.isAdmin = scope.society ? wantsAdmin : (user.isAdmin === true);
+
   if (input.password) {
     const password = String(input.password);
     if (password.length < 10 || password.length > 200) fail('Passwords must be 10 to 200 characters.');
     user.salt = randomBytes(32).toString('hex'); user.passwordHash = passwordHash(password, user.salt);
     for (const [key, session] of Object.entries(state.sessions)) if (session.userId === user.id) delete state.sessions[key];
   } else if (!user.passwordHash) fail('Enter a password for the new account.');
+
   if (isNew) {
-    if (!knownCommittee) seedExamples(state, user.committee);
+    if (!knownCommittee) seedExamples(state, committee);
     state.users.push(user);
   }
-  return adminData(state);
+  return adminData(state, scope);
 }
-function saveDeliverable(state, input) {
+// A deliverable is inside an officer's chapter when it is assigned to one of
+// their students, or when it is committee-wide and one of their students sits
+// on that committee.
+function requireTaskInScope(state, task, scope) {
+  if (scope.society) return;
+  if (task.assignee) {
+    const owner = state.users.find(item => item.id === task.assignee);
+    if (!owner || !scope.schools.includes(owner.school)) fail('That deliverable belongs to another chapter.');
+    return;
+  }
+  const covered = state.users.some(item => scope.schools.includes(item.school) && committeeKey(item.committee) === committeeKey(task.committee));
+  if (!covered) fail('That deliverable belongs to another chapter.');
+}
+
+function saveDeliverable(state, input, scope) {
   let task = input.id ? state.deliverables.find(item => item.id === input.id) : null;
   if (input.id && !task) fail('Deliverable not found.');
+  if (task) requireTaskInScope(state, task, scope);
   const isNew = !task;
   if (!task) task = { id: randomUUID(), status: 'Open', completedBy: '', completedAt: '', reviewedAt: '' };
   task.title = clean(input.title, 'deliverable title', 240, true);
@@ -95,8 +192,12 @@ function saveDeliverable(state, input) {
   task.committee = clean(input.committee, 'committee', 160, !task.assignee);
   if (task.assignee && !state.users.some(item => item.id === task.assignee && item.active)) fail('Select an active student.');
   if (task.assignee) task.committee = '';
+  else if (!COMMITTEES.includes(task.committee)) fail('Choose a committee.');
+  // Re-check after the fields are set, so a task cannot be assigned out of
+  // the caller's chapter on the way in.
+  requireTaskInScope(state, task, scope);
   if (isNew) state.deliverables.push(task);
-  return adminData(state);
+  return adminData(state, scope);
 }
 function action(state, input, ip) {
   if (input.action === 'studentLogin') {
@@ -142,26 +243,77 @@ function action(state, input, ip) {
     task.status = 'Submitted'; task.completedBy = user.id; task.completedAt = new Date().toISOString(); task.reviewedAt = '';
     return { data: dashboard(state, user) };
   }
-  requireAdmin(session);
-  if (input.action === 'adminData') return { data: adminData(state) };
-  if (input.action === 'saveUser') return { data: saveUser(state, input) };
+  const scope = requireAdmin(session);
+  if (input.action === 'adminData') return { data: adminData(state, scope) };
+  if (input.action === 'saveUser') return { data: saveUser(state, input, scope) };
   if (input.action === 'resetProfile') {
     const user = state.users.find(item => item.id === input.id);
     if (!user) fail('Student not found.');
+    if (!scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
     user.setupDone = false; user.industry = ''; user.target1 = ''; user.target2 = ''; user.target3 = '';
-    return { data: adminData(state) };
+    return { data: adminData(state, scope) };
   }
-  if (input.action === 'saveDeliverable') return { data: saveDeliverable(state, input) };
+  if (input.action === 'saveDeliverable') return { data: saveDeliverable(state, input, scope) };
   if (input.action === 'reviewDeliverable') {
     const task = state.deliverables.find(item => item.id === input.id);
     if (!task || task.status !== 'Submitted') fail('This deliverable is not awaiting review.');
+    requireTaskInScope(state, task, scope);
     if (!['Approved', 'Open'].includes(input.status)) fail('Choose a review action.');
     task.status = input.status; task.reviewedAt = new Date().toISOString();
     if (task.status === 'Open') { task.completedBy = ''; task.completedAt = ''; }
-    return { data: adminData(state) };
+    return { data: adminData(state, scope) };
   }
   fail('Unknown request.');
 }
+// Accounts created before roles became structured hold free text: school
+// "Columbia University", committee "Equities: Retail", role "Campus
+// President". Map them onto the enums on read so existing students keep
+// working and stay visible to their chapter's officers.
+const SCHOOL_BY_LABEL = {
+  'harvard university': 'harvard', 'yale university': 'yale', 'princeton university': 'princeton',
+  'university of pennsylvania': 'penn', 'columbia university': 'columbia', 'brown university': 'brown',
+  'cornell university': 'cornell', 'dartmouth college': 'dartmouth'
+};
+const COMMITTEE_BY_LABEL = {
+  'global quantitative strategies': 'quantitative-strategies', 'venture capital': 'venture-capital',
+  'equities: tech': 'equities-tech', 'equities: retail': 'equities-retail',
+  'equities: financials': 'equities-financials', 'equities: industrials': 'equities-industrials',
+  'energy & infrastructure': 'energy-infrastructure', 'fixed income': 'fixed-income',
+  'real estate': 'real-estate'
+};
+function migrate(state) {
+  for (const user of state.users) {
+    if (!SCHOOLS.includes(user.school)) {
+      user.school = SCHOOL_BY_LABEL[String(user.school || '').trim().toLowerCase()] || user.school || '';
+    }
+    if (!COMMITTEES.includes(user.committee)) {
+      user.committee = COMMITTEE_BY_LABEL[String(user.committee || '').trim().toLowerCase()] || user.committee || '';
+    }
+    if (!CHAPTER_ROLES[user.chapterRole]) {
+      const text = String(user.chapterRole || user.role || '').toLowerCase();
+      user.chapterRole = /vice president of internal|vp internal/.test(text) ? 'vp-internal'
+        : /vice president of external|vp external/.test(text) ? 'vp-external'
+        : /community outreach/.test(text) ? 'vp-outreach'
+        : /president/.test(text) ? 'president'
+        : 'member';
+    }
+    if (!INVESTOR_ROLES.includes(user.investorRole)) {
+      const text = String(user.investorRole || user.role || '').toLowerCase();
+      user.investorRole = /associate portfolio manager/.test(text) ? 'apm'
+        : /portfolio manager/.test(text) ? 'pm'
+        : 'member';
+    }
+    if (!user.responsibilities) user.responsibilities = responsibilitiesFor(user.chapterRole, user.investorRole);
+    delete user.role;
+  }
+  for (const task of state.deliverables) {
+    if (task.committee && !COMMITTEES.includes(task.committee)) {
+      task.committee = COMMITTEE_BY_LABEL[String(task.committee).trim().toLowerCase()] || task.committee;
+    }
+  }
+  return state;
+}
+
 async function readState() {
   const blob = await get(DATA_PATH, { access: 'private', useCache: false });
   if (!blob) {
@@ -169,7 +321,7 @@ async function readState() {
     catch (error) { if (!await get(DATA_PATH, { access: 'private', useCache: false })) throw error; }
     return readState();
   }
-  return { state: JSON.parse(await new Response(blob.stream).text()), etag: blob.blob.etag.replace(/^W\//, '') };
+  return { state: migrate(JSON.parse(await new Response(blob.stream).text())), etag: blob.blob.etag.replace(/^W\//, '') };
 }
 async function verifyAdmin(input) {
   const response = await fetch(ADMIN_ENDPOINT, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'list', user: input.username, pass: input.password }), signal: AbortSignal.timeout(15000) });

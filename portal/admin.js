@@ -1,8 +1,20 @@
 (function () {
   const api = window.portalApi;
+  const R = window.BASTION_ROLES;
   const $ = id => document.getElementById(id);
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-  let token = '', data = { users: [], deliverables: [] };
+  let token = '', data = { users: [], deliverables: [], scope: null };
+
+  // Scope is decided by the server; this only mirrors it so the form does not
+  // offer a school the signed-in officer would be refused for.
+  const inScope = school => !data.scope || data.scope.schools.includes(school);
+  const scopedSchools = () => R.SCHOOLS.filter(s => inScope(s.value));
+
+  function options(select, list, selected) {
+    select.innerHTML = list.map(item =>
+      '<option value="' + escape(item.value) + '"' + (item.value === selected ? ' selected' : '') + '>' + escape(item.label) + '</option>'
+    ).join('');
+  }
   function showSection(section) {
     $('accountsSection').hidden = section !== 'accounts';
     $('assignmentsSection').hidden = section !== 'assignments';
@@ -14,10 +26,14 @@
   function assignedTo(task) { return task.assignee ? studentName(task.assignee) : task.committee; }
   function render(result) {
     data = result;
-    const committees = [...new Set(data.users.map(user => user.committee).filter(Boolean))].sort();
-    $('committees').innerHTML = committees.map(name => '<option value="' + escape(name) + '"></option>').join('');
+    $('committees').innerHTML = R.COMMITTEES.map(c => '<option value="' + escape(c.value) + '">' + escape(c.label) + '</option>').join('');
     $('studentCount').textContent = data.users.length + (data.users.length === 1 ? ' student' : ' students');
-    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(user.school) + ' · ' + escape(user.classYear) + '</td><td>' + escape(user.committee) + '</td><td>' + escape(user.active ? (user.isAdmin ? 'Portal admin' : 'Active') : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '</div></td></tr>').join('') : '<tr><td colspan="6">No students yet.</td></tr>';
+    const standing = user => {
+      const chapter = R.chapterRoleLabel(user.chapterRole);
+      const investor = R.investorRoleLabel(user.investorRole);
+      return chapter && chapter !== 'Member' ? chapter : investor || chapter;
+    };
+    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(R.schoolLabel(user.school)) + ' · ' + escape(user.classYear) + '</td><td>' + escape(standing(user)) + '</td><td>' + escape(R.committeeLabel(user.committee)) + '</td><td>' + escape(user.active ? (user.isAdmin ? 'Portal admin' : 'Active') : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '</div></td></tr>').join('') : '<tr><td colspan="7">No students yet.</td></tr>';
     const reviews = data.deliverables.filter(task => task.status === 'Submitted');
     $('reviewCount').textContent = reviews.length + ' awaiting review';
     $('reviewList').innerHTML = reviews.length ? reviews.map(task => '<div class="review-item"><div><h3>' + escape(task.title) + '</h3><p>' + escape(studentName(task.completedBy)) + ' · ' + escape(assignedTo(task)) + ' · submitted ' + escape(task.completedAt ? new Date(task.completedAt).toLocaleDateString() : '') + '</p></div><div class="review-actions"><button type="button" data-review="' + escape(task.id) + '" data-status="Approved">Approve</button><button type="button" data-review="' + escape(task.id) + '" data-status="Open">Return to student</button></div></div>').join('') : '<p class="empty">No deliverables are waiting for review.</p>';
@@ -25,17 +41,70 @@
     $('taskList').innerHTML = data.deliverables.length ? data.deliverables.map(task => '<tr><td>' + escape(task.title) + '</td><td>' + escape(assignedTo(task)) + '</td><td>' + escape(task.deadline) + '</td><td>' + escape(task.status === 'Submitted' ? 'In review' : task.status) + '</td><td><div class="table-actions"><button type="button" data-edit-task="' + escape(task.id) + '">Edit</button></div></td></tr>').join('') : '<tr><td colspan="5">No deliverables yet.</td></tr>';
     $('taskForm').elements.assignee.innerHTML = '<option value="">Select a student</option>' + data.users.filter(user => user.active).map(user => '<option value="' + escape(user.id) + '">' + escape(user.name + ' · ' + user.committee) + '</option>').join('');
   }
+  // The login is proposed from the full name and only kept in step while the
+  // administrator has not typed one of their own, so an edit never silently
+  // renames an account somebody already signs in with.
+  let usernameTouched = false, passwordTouched = false;
+
+  function usernameTaken(candidate, selfId) {
+    return data.users.some(u => u.id !== selfId && u.username.toLowerCase() === candidate.toLowerCase());
+  }
+  function freeUsername(fullName, selfId) {
+    const base = R.proposeUsername(fullName);
+    if (!base) return '';
+    if (!usernameTaken(base, selfId)) return base;
+    for (let n = 2; n < 50; n++) if (!usernameTaken(base + n, selfId)) return base + n;
+    return base;
+  }
+  function refreshUsernameHelp() {
+    const form = $('studentForm'), value = form.elements.username.value.trim();
+    const help = $('usernameHelp');
+    if (!value) { help.textContent = ''; help.className = 'field-help'; return; }
+    const clash = usernameTaken(value, form.elements.id.value);
+    help.textContent = clash ? 'Already used by ' + (data.users.find(u => u.username.toLowerCase() === value.toLowerCase()) || {}).name : 'Available.';
+    help.className = 'field-help' + (clash ? ' field-error' : '');
+  }
+  function refreshResponsibilities() {
+    const form = $('studentForm');
+    const list = R.responsibilitiesFor(form.elements.chapterRole.value, form.elements.investorRole.value);
+    $('respPreview').innerHTML = list.map(item => '<li>' + escape(item) + '</li>').join('');
+  }
+
   function studentForm(user) {
     const form = $('studentForm'); form.reset(); form.querySelector('.form-message').textContent = '';
     $('studentTitle').textContent = user ? 'Edit student' : 'Add student';
     $('passwordHelp').textContent = user ? 'Leave blank to keep the current password.' : 'At least 10 characters.';
     form.elements.password.required = !user;
-    if (user) {
-      ['id', 'username', 'name', 'school', 'classYear', 'committee', 'role', 'email', 'phone', 'responsibilities'].forEach(key => form.elements[key].value = user[key] || '');
-      form.elements.active.checked = user.active; form.elements.isAdmin.checked = user.isAdmin;
-    } else form.elements.active.checked = true;
+    usernameTouched = !!user; passwordTouched = !!user;
+
+    options(form.elements.school, scopedSchools(), user ? user.school : (data.scope ? data.scope.schools[0] : ''));
+    options(form.elements.chapterRole, R.CHAPTER_ROLES, user ? user.chapterRole : 'member');
+    options(form.elements.committee, R.COMMITTEES, user ? user.committee : '');
+    options(form.elements.investorRole, R.INVESTOR_ROLES, user ? user.investorRole : 'member');
+
+    form.elements.id.value = user ? user.id : '';
+    ['username', 'name', 'classYear', 'email', 'phone'].forEach(key => form.elements[key].value = (user && user[key]) || '');
+    form.elements.active.checked = user ? user.active : true;
+    form.elements.isAdmin.checked = user ? user.isAdmin : false;
+
+    refreshUsernameHelp(); refreshResponsibilities();
     $('studentDialog').showModal();
   }
+
+  // Typing a name fills in the login and, for a new account, the starting
+  // password. Either can be overwritten and then stops following along.
+  $('studentForm').elements.name.addEventListener('input', event => {
+    const form = $('studentForm');
+    if (!usernameTouched) { form.elements.username.value = freeUsername(event.target.value, form.elements.id.value); refreshUsernameHelp(); }
+  });
+  $('studentForm').elements.username.addEventListener('input', () => { usernameTouched = true; refreshUsernameHelp(); });
+  $('studentForm').elements.password.addEventListener('input', () => { passwordTouched = true; });
+  $('studentForm').elements.school.addEventListener('change', event => {
+    const form = $('studentForm');
+    if (!passwordTouched && !form.elements.id.value) form.elements.password.value = R.schoolLabel(event.target.value);
+  });
+  $('studentForm').elements.chapterRole.addEventListener('change', refreshResponsibilities);
+  $('studentForm').elements.investorRole.addEventListener('change', refreshResponsibilities);
   $('addStudent').addEventListener('click', () => studentForm(null));
   $('studentList').addEventListener('click', async event => {
     const edit = event.target.closest('[data-edit-user]');
