@@ -3,7 +3,14 @@
   const token = api.token();
   const $ = id => document.getElementById(id);
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-  let data;
+  let data, chapter = { members: [], events: [] }, messages = { contacts: [], messages: [] };
+  const portalNames = {
+    chapter_member: 'Chapter Member Portal',
+    chapter_leadership: 'Chapter Leadership Portal',
+    chapter_president: 'Chapter President Portal',
+    national_leadership: 'National Leadership Portal',
+    admin: 'Admin Portal'
+  };
   const courses = [
     ['Accounting Crash Course', 'Learn the fundamentals of financial statements and how they fit together.'],
     ['Advanced Accounting', 'Explore accounting topics and the questions they raise for investors.'],
@@ -26,7 +33,6 @@
     const curriculum = tab === 'curriculum';
     $('profileView').hidden = curriculum;
     $('curriculumView').hidden = !curriculum;
-    $('pageLabel').textContent = curriculum ? 'CURRICULUM' : 'PROFILE';
     document.querySelectorAll('[data-tab]').forEach(button => {
       const active = button.dataset.tab === tab;
       button.classList.toggle('active', active);
@@ -45,11 +51,18 @@
   $('courseList').innerHTML = courses.map((course, i) => '<button type="button" class="course-button" data-course="' + i + '"><span class="course-icon" aria-hidden="true">▤</span><span>' + escape(course[0]) + '</span><span class="arrow" aria-hidden="true">↗</span></button>').join('');
   $('courseList').addEventListener('click', event => { const button = event.target.closest('[data-course]'); if (button) selectCourse(Number(button.dataset.course)); });
   selectCourse(0);
-  document.querySelectorAll('[data-meeting-offset]').forEach(element => {
-    const date = new Date();
-    date.setDate(date.getDate() + Number(element.dataset.meetingOffset));
-    element.textContent = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  });
+  function formatEventDate(value) {
+    return new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  }
+  function renderMeetings(events) {
+    const upcoming = (events || []).filter(event => new Date(event.startsAt).getTime() >= Date.now());
+    $('meetingNote').textContent = upcoming.length ? 'Chapter events · times shown in your local time' : 'Example schedule · dates shown for illustration';
+    const examples = ['Weekly chapter meeting', 'Committee research discussion', 'Stock pitch review'].map((title, index) => {
+      const date = new Date(); date.setDate(date.getDate() + (index + 1) * 7);
+      return { title, startsAt: date.toISOString(), location: 'Example meeting' };
+    });
+    $('meetingList').innerHTML = (upcoming.length ? upcoming : examples).map(event => '<div><span class="meeting-icon">◷</span><div><h3>' + escape(event.title) + '</h3><p>' + escape(event.location || event.description || 'Chapter event') + '</p></div><span class="meeting-date">' + escape(upcoming.length ? formatEventDate(event.startsAt) : formatDate(event.startsAt.slice(0, 10))) + '</span></div>').join('');
+  }
   function formatDate(value) {
     if (!value) return 'No deadline';
     const date = new Date(value + 'T12:00:00');
@@ -58,6 +71,10 @@
   function render(result) {
     data = result;
     const p = data.profile;
+    const type = p.portalType || (p.isAdmin ? 'admin' : 'chapter_member');
+    document.querySelectorAll('.portal-label').forEach(label => { label.textContent = portalNames[type] || portalNames.chapter_member; });
+    $('chapterManagement').hidden = type !== 'chapter_president';
+    $('messagesNote').textContent = type === 'chapter_president' ? 'Message your chapter members and national leadership.' : type === 'national_leadership' ? 'Message chapter presidents.' : 'Message your chapter president.';
     $('profileName').textContent = p.name;
     $('profileSubtitle').textContent = [p.school, p.classYear ? 'Class of ' + p.classYear : ''].filter(Boolean).join('  ·  ');
     $('profileAvatar').innerHTML = avatar(p.name, p.photo);
@@ -65,6 +82,7 @@
     $('roleName').textContent = p.role || 'Role to be assigned';
     $('responsibilities').textContent = p.responsibilities || 'Your responsibilities will be added by an administrator.';
     $('manageLink').hidden = !p.isAdmin;
+    renderMeetings(data.events);
     $('teamList').innerHTML = data.team.length ? data.team.map(member => '<article class="team-member"><div class="avatar team-avatar">' + avatar(member.name, member.photo) + '</div><div><h3>' + escape(member.name) + '</h3><p class="member-role">' + escape(member.role || 'Member') + '</p>' + (member.email ? '<a href="mailto:' + encodeURIComponent(member.email) + '">' + escape(member.email) + '</a>' : '<p>Email not provided</p>') + (member.phone ? '<a href="tel:' + encodeURIComponent(member.phone) + '">' + escape(member.phone) + '</a>' : '<p>Phone not provided</p>') + '</div></article>').join('') : '<p class="empty">Your committee members will appear here once assigned.</p>';
     $('professionalProfile').innerHTML = p.setupDone ? '<dl class="profile-fields"><div><dt>Industry focus</dt><dd>' + escape(p.industry) + '</dd></div><div><dt>Target firms</dt><dd><ol><li>' + escape(p.target1) + '</li><li>' + escape(p.target2) + '</li><li>' + escape(p.target3) + '</li></ol></dd></div></dl>' : '<p class="empty" style="margin-top:18px">Complete your professional profile to add your industry focus and target firms.</p>';
     $('deliverableCount').textContent = data.deliverables.length + (data.deliverables.length === 1 ? ' deliverable' : ' deliverables');
@@ -74,6 +92,99 @@
     }).join('') : '<p class="empty">No deliverables assigned yet.</p>';
     if (!p.setupDone && !$('setupDialog').open) $('setupDialog').showModal();
   }
+  function renderChapter(result) {
+    chapter = result;
+    $('chapterMemberCount').textContent = chapter.members.length + (chapter.members.length === 1 ? ' member' : ' members');
+    $('chapterMembers').innerHTML = chapter.members.length ? chapter.members.map(member => {
+      const editable = ['chapter_member', 'chapter_leadership'].includes(member.portalType);
+      const role = editable ? '<select data-chapter-role="' + escape(member.id) + '" aria-label="Chapter role for ' + escape(member.name) + '"><option value="chapter_member"' + (member.portalType === 'chapter_member' ? ' selected' : '') + '>Member</option><option value="chapter_leadership"' + (member.portalType === 'chapter_leadership' ? ' selected' : '') + '>Leadership</option></select>' : '<span class="muted-label">' + escape((portalNames[member.portalType] || '').replace(' Portal', '')) + '</span>';
+      return '<div class="chapter-member"><div class="avatar team-avatar">' + avatar(member.name, member.photo) + '</div><div class="chapter-member-info"><button type="button" class="member-link" data-member="' + escape(member.id) + '">' + escape(member.name) + '</button><p>' + escape(member.role) + '</p></div>' + role + '</div>';
+    }).join('') : '<p class="empty">No chapter members have been assigned.</p>';
+    $('chapterEvents').innerHTML = chapter.events.length ? chapter.events.map(event => '<div class="chapter-event"><div><h3>' + escape(event.title) + '</h3><p>' + escape(formatEventDate(event.startsAt)) + (event.location ? ' · ' + escape(event.location) : '') + '</p></div><div class="table-actions"><button type="button" data-edit-event="' + escape(event.id) + '">Edit</button><button type="button" data-delete-event="' + escape(event.id) + '">Delete</button></div></div>').join('') : '<p class="empty">No chapter events scheduled.</p>';
+    data.events = chapter.events;
+    renderMeetings(chapter.events);
+  }
+  function renderInbox(result) {
+    messages = result;
+    const selected = $('messageRecipient').value;
+    $('messageRecipient').innerHTML = '<option value="">Select a person</option>' + messages.contacts.map(person => '<option value="' + escape(person.id) + '">' + escape(person.name + ' · ' + (person.school || person.role)) + '</option>').join('');
+    if (messages.contacts.some(person => person.id === selected)) $('messageRecipient').value = selected;
+    $('messageContacts').innerHTML = messages.contacts.length ? '' : '<p class="empty">No contacts are available yet.</p>';
+    renderConversation();
+  }
+  function renderConversation() {
+    const recipient = $('messageRecipient').value;
+    const person = messages.contacts.find(contact => contact.id === recipient);
+    const history = messages.messages.filter(message => (message.senderId === recipient && message.recipientId === data.profile.id) || (message.recipientId === recipient && message.senderId === data.profile.id));
+    $('messageBody').disabled = !person;
+    $('messageForm').querySelector('button').disabled = !person;
+    $('messageHistory').innerHTML = !person ? '<p class="empty">Select a person to view your conversation.</p>' : history.length ? history.map(message => '<div class="message-entry"><div class="message-meta"><b>' + escape(message.senderId === data.profile.id ? 'You' : person.name) + '</b><span>' + escape(formatEventDate(message.createdAt)) + '</span></div><p>' + escape(message.body) + '</p></div>').join('') : '<p class="empty">No messages yet.</p>';
+  }
+  async function loadInbox() {
+    try { renderInbox(await api.request('inbox', { token })); }
+    catch (error) { $('messageStatus').textContent = error.message; }
+  }
+  $('messageRecipient').addEventListener('change', renderConversation);
+  $('refreshMessages').addEventListener('click', loadInbox);
+  $('messageForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    button.disabled = true; $('messageStatus').textContent = '';
+    try {
+      const result = await api.request('sendMessage', { token, recipientId: $('messageRecipient').value, body: $('messageBody').value });
+      $('messageBody').value = ''; renderInbox(result); $('messageStatus').textContent = 'Message sent.';
+    } catch (error) { $('messageStatus').textContent = error.message; }
+    button.disabled = !$('messageRecipient').value;
+  });
+  $('chapterMembers').addEventListener('click', event => {
+    const button = event.target.closest('[data-member]');
+    if (!button) return;
+    const member = chapter.members.find(item => item.id === button.dataset.member);
+    if (!member) return;
+    $('chapterMemberName').textContent = member.name;
+    const fields = [['School', member.school], ['Class', member.classYear], ['Committee', member.committee], ['Role', member.role], ['Responsibilities', member.responsibilities], ['Email', member.email], ['Phone', member.phone], ['Industry focus', member.industry], ['Target firm 1', member.target1], ['Target firm 2', member.target2], ['Target firm 3', member.target3]];
+    $('chapterMemberDetails').innerHTML = fields.filter(([, value]) => value).map(([label, value]) => '<div><dt>' + escape(label) + '</dt><dd>' + escape(value) + '</dd></div>').join('');
+    $('chapterMemberDialog').showModal();
+  });
+  $('chapterMembers').addEventListener('change', async event => {
+    const select = event.target.closest('[data-chapter-role]');
+    if (!select) return;
+    select.disabled = true; $('chapterMessage').textContent = '';
+    try { renderChapter(await api.request('updateChapterRole', { token, id: select.dataset.chapterRole, portalType: select.value })); $('chapterMessage').textContent = 'Chapter role updated.'; }
+    catch (error) { $('chapterMessage').textContent = error.message; renderChapter(chapter); }
+  });
+  function openEvent(event) {
+    const form = $('chapterEventForm'); form.reset(); form.querySelector('.form-message').textContent = '';
+    $('chapterEventTitle').textContent = event ? 'Edit event' : 'Add event';
+    if (event) {
+      form.elements.id.value = event.id; form.elements.title.value = event.title;
+      const date = new Date(event.startsAt); date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+      form.elements.startsAt.value = date.toISOString().slice(0, 16);
+      form.elements.location.value = event.location; form.elements.description.value = event.description;
+    }
+    $('chapterEventDialog').showModal();
+  }
+  $('addChapterEvent').addEventListener('click', () => openEvent(null));
+  $('chapterEvents').addEventListener('click', async event => {
+    const edit = event.target.closest('[data-edit-event]');
+    if (edit) { openEvent(chapter.events.find(item => item.id === edit.dataset.editEvent)); return; }
+    const remove = event.target.closest('[data-delete-event]');
+    if (remove && confirm('Delete this chapter event?')) {
+      remove.disabled = true;
+      try { renderChapter(await api.request('deleteChapterEvent', { token, id: remove.dataset.deleteEvent })); }
+      catch (error) { $('eventMessage').textContent = error.message; remove.disabled = false; }
+    }
+  });
+  $('chapterEventForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget, button = form.querySelector('button[type=submit]'), message = form.querySelector('.form-message');
+    const payload = Object.fromEntries(new FormData(form));
+    payload.startsAt = new Date(payload.startsAt).toISOString(); payload.token = token;
+    button.disabled = true; message.textContent = '';
+    try { const result = await api.request('saveChapterEvent', payload); $('chapterEventDialog').close(); renderChapter(result); }
+    catch (error) { message.textContent = error.message; }
+    button.disabled = false;
+  });
   $('deliverableList').addEventListener('change', async event => {
     const checkbox = event.target.closest('[data-task]');
     if (!checkbox) return;
@@ -104,7 +215,8 @@
     $('editForm').querySelector('.form-message').textContent = '';
     $('editDialog').showModal();
   });
-  document.querySelectorAll('.close-dialog,.close-edit').forEach(button => button.addEventListener('click', () => $('editDialog').close()));
+  document.querySelectorAll('#editDialog .close-dialog,#editDialog .close-edit').forEach(button => button.addEventListener('click', () => $('editDialog').close()));
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
   function readPhoto(file) {
     return new Promise((resolve, reject) => {
       if (!file.type.match(/^image\/(jpeg|png|webp)$/) || file.size > 10 * 1024 * 1024) { reject(new Error('Choose a JPEG, PNG or WebP image under 10 MB.')); return; }
@@ -143,6 +255,11 @@
     try {
       render(await api.request('dashboard', { token: token }));
       $('loading').hidden = true; $('portal').hidden = false;
+      loadInbox();
+      if (data.profile.portalType === 'chapter_president') {
+        try { renderChapter(await api.request('chapterData', { token })); }
+        catch (error) { $('chapterMessage').textContent = error.message; }
+      }
     } catch (error) {
       $('loading').hidden = true; $('error').hidden = false;
       $('error').innerHTML = escape(error.message) + ' <a href="/">Return to the website</a>.';
