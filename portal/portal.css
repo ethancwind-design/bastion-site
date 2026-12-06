@@ -10,3 +10,36 @@
 @media(max-width:760px){.shell{display:block}.sidebar{position:relative;height:auto;padding:15px 20px;display:grid;grid-template-columns:1fr auto;gap:12px}.portal-brand{font-size:21px}.portal-brand img{width:34px;height:34px}.side-caption{display:none}.portal-nav{display:flex;grid-column:1/-1;grid-row:2;gap:6px}.portal-nav button{width:auto;padding:10px 14px}.sidebar-bottom{border:0;padding:0;margin:0;display:flex;align-items:center}.sidebar-bottom a,.sidebar-bottom button{font-size:0;padding:8px}.sidebar-bottom a span,.sidebar-bottom button span{font-size:16px}.main{padding:0 18px 60px}.topline{height:53px}.profile-head{padding:32px 0 25px;align-items:flex-start}.profile-intro{gap:12px}.avatar-large{width:60px;height:60px}.profile-head h1{font-size:34px}.profile-subtitle{font-size:12px}.outline-button{padding:9px;font-size:11px;white-space:nowrap}.outline-button span{display:none}.card{padding:23px 20px}.two-column,.goals-grid{grid-template-columns:1fr}.goal-practices{grid-column:auto}.team-list{grid-template-columns:1fr}.goals-section{margin-top:35px}.goal-card{padding:20px}.curriculum-head{padding:38px 0 30px}.committee-pill{max-width:47%}}
 .admin-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;padding:55px 0 30px}.admin-heading h1{font:400 47px/1.1 var(--serif);color:var(--navy);margin:9px 0}.admin-heading>div>p:last-child{color:var(--muted)}.admin-list-card{margin-bottom:20px}.admin-table-wrap{overflow-x:auto;margin-top:20px}.portal-table{width:100%;border-collapse:collapse;text-align:left;min-width:700px}.portal-table th{color:#8490a4;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:11px 12px;border-bottom:1px solid var(--line)}.portal-table td{padding:14px 12px;font-size:12px;border-bottom:1px solid #edf0f5;vertical-align:top}.portal-table tr:last-child td{border:0}.portal-table td:first-child{font-weight:700}.table-actions{display:flex;gap:12px;white-space:nowrap}.table-actions button,.review-actions button{border:0;background:none;color:var(--blue);font-size:11px;font-weight:700;padding:0}.review-list{margin-top:20px}.review-item{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 0;border-top:1px solid var(--line)}.review-item h3{font-size:13px}.review-item p{color:var(--muted);font-size:11px;margin-top:5px}.review-actions{display:flex;gap:14px;white-space:nowrap}.admin-dialog{width:min(700px,calc(100% - 32px))}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.admin-form textarea{resize:vertical}.admin-form input[type=hidden]{display:none}.check-row{display:flex;gap:25px;margin-top:16px}.check-row label{display:flex;align-items:center;gap:8px;margin:0}.check-row input{width:auto;margin:0}.field-help{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:5px}@media(max-width:760px){.form-grid{grid-template-columns:1fr}.admin-heading{padding:35px 0 25px}.admin-heading h1{font-size:38px}.review-item{align-items:flex-start;flex-direction:column}}
 @media(max-width:760px){.sidebar-bottom{grid-column:1/-1;grid-row:3;border-top:1px solid #344263;padding-top:8px;justify-content:flex-start;flex-wrap:wrap}.sidebar-bottom a,.sidebar-bottom button{font-size:11px;padding:5px 10px}.sidebar-bottom a span,.sidebar-bottom button span{font-size:11px;margin-left:7px}}
+
+.topline { justify-content: flex-end; }
+.chapter-management .section-heading h2, .messages-card .section-heading h2 { margin-top: 0; }
+.chapter-members, .chapter-events { margin-top: 20px; }
+.chapter-member, .chapter-event { display: flex; align-items: center; gap: 12px; padding: 15px 0; border-top: 1px solid var(--line); }
+.chapter-member-info, .chapter-event > div:first-child { flex: 1; min-width: 0; }
+.chapter-member p, .chapter-event p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.member-link { padding: 0; border: 0; background: none; color: var(--navy); font-weight: 700; text-align: left; }
+.member-link:hover { text-decoration: underline; }
+.chapter-member select, .messages-card select, .messages-card textarea { border: 1px solid #cfd8e7; border-radius: 4px; background: #fff; color: var(--ink); font: inherit; }
+.chapter-member select { max-width: 130px; padding: 8px; font-size: 11px; }
+.chapter-event h3 { font-size: 13px; }
+.chapter-event .table-actions { flex-wrap: wrap; }
+.messages-card { margin-top: 22px; }
+.messages-layout { display: grid; grid-template-columns: minmax(180px, .65fr) minmax(0, 1.35fr); gap: 30px; margin-top: 24px; }
+.field-label { display: block; margin-bottom: 7px; color: var(--ink); font-size: 12px; font-weight: 700; }
+.messages-card select, .messages-card textarea { width: 100%; padding: 10px 12px; }
+.messages-card textarea { resize: vertical; }
+.message-contacts { margin-top: 12px; }
+.message-history { min-height: 90px; max-height: 380px; overflow-y: auto; padding: 14px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 4px; background: #f8f9fc; }
+.message-entry + .message-entry { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.message-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 11px; }
+.message-meta span { color: var(--muted); }
+.message-entry p { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.message-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.message-actions .form-message { margin: 0; }
+@media(max-width:760px) {
+  .messages-layout { grid-template-columns: 1fr; gap: 18px; }
+  .chapter-member { flex-wrap: wrap; }
+  .chapter-member select { margin-left: 56px; }
+  .chapter-event { align-items: flex-start; }
+  .meeting-date { text-align: right; }
+}

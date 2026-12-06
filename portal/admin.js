@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   let token = '', data = { users: [], deliverables: [] };
+  const portalNames = { chapter_member: 'Chapter Member', chapter_leadership: 'Chapter Leadership', chapter_president: 'Chapter President', national_leadership: 'National Leadership', admin: 'Admin' };
   function showSection(section) {
     $('accountsSection').hidden = section !== 'accounts';
     $('assignmentsSection').hidden = section !== 'assignments';
@@ -17,7 +18,7 @@
     const committees = [...new Set(data.users.map(user => user.committee).filter(Boolean))].sort();
     $('committees').innerHTML = committees.map(name => '<option value="' + escape(name) + '"></option>').join('');
     $('studentCount').textContent = data.users.length + (data.users.length === 1 ? ' student' : ' students');
-    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(user.school) + ' · ' + escape(user.classYear) + '</td><td>' + escape(user.committee) + '</td><td>' + escape(user.active ? (user.isAdmin ? 'Portal admin' : 'Active') : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '</div></td></tr>').join('') : '<tr><td colspan="6">No students yet.</td></tr>';
+    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(user.school) + ' · ' + escape(user.classYear) + '</td><td>' + escape(user.committee) + '</td><td>' + escape(user.active ? (portalNames[user.portalType] || (user.isAdmin ? 'Admin' : 'Chapter Member')) : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '</div></td></tr>').join('') : '<tr><td colspan="6">No students yet.</td></tr>';
     const reviews = data.deliverables.filter(task => task.status === 'Submitted');
     $('reviewCount').textContent = reviews.length + ' awaiting review';
     $('reviewList').innerHTML = reviews.length ? reviews.map(task => '<div class="review-item"><div><h3>' + escape(task.title) + '</h3><p>' + escape(studentName(task.completedBy)) + ' · ' + escape(assignedTo(task)) + ' · submitted ' + escape(task.completedAt ? new Date(task.completedAt).toLocaleDateString() : '') + '</p></div><div class="review-actions"><button type="button" data-review="' + escape(task.id) + '" data-status="Approved">Approve</button><button type="button" data-review="' + escape(task.id) + '" data-status="Open">Return to student</button></div></div>').join('') : '<p class="empty">No deliverables are waiting for review.</p>';
@@ -32,7 +33,7 @@
     form.elements.password.required = !user;
     if (user) {
       ['id', 'username', 'name', 'school', 'classYear', 'committee', 'role', 'email', 'phone', 'responsibilities'].forEach(key => form.elements[key].value = user[key] || '');
-      form.elements.active.checked = user.active; form.elements.isAdmin.checked = user.isAdmin;
+      form.elements.active.checked = user.active; form.elements.portalType.value = user.portalType || (user.isAdmin ? 'admin' : 'chapter_member');
     } else form.elements.active.checked = true;
     $('studentDialog').showModal();
   }
@@ -50,7 +51,7 @@
   $('studentForm').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget, button = form.querySelector('button[type=submit]'), message = form.querySelector('.form-message');
-    const payload = Object.fromEntries(new FormData(form)); payload.active = form.elements.active.checked; payload.isAdmin = form.elements.isAdmin.checked; payload.token = token;
+    const payload = Object.fromEntries(new FormData(form)); payload.active = form.elements.active.checked; payload.isAdmin = payload.portalType === 'admin'; payload.token = token;
     button.disabled = true; message.textContent = '';
     try { const result = await api.request('saveUser', payload); $('studentDialog').close(); render(result); }
     catch (error) { message.textContent = error.message; }
