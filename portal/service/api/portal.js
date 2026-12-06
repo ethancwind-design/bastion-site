@@ -5,7 +5,7 @@ const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'sendMessage']);
-const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'industry', 'target1', 'target2', 'target3', 'photo'];
+const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'serviceAccount', 'industry', 'target1', 'target2', 'target3', 'photo'];
 
 // Kept in step by hand with portal/roles.js on the website: this function is
 // deployed as its own Vercel project and cannot import from the site.
@@ -183,6 +183,14 @@ function saveUser(state, input, scope) {
   const wantsAdmin = input.isAdmin === true;
   if (wantsAdmin && !scope.society) fail('Only a Society administrator can grant portal administrator access.');
 
+  // A service account is a shared chapter login (ColumbiaAdmin and the like),
+  // not a person: it never reaches the public roster and is not forced to
+  // change its password. Both of those are exemptions, so only the Society
+  // can hand one out — otherwise a chapter officer could quietly keep an
+  // account off the website.
+  const wantsService = input.serviceAccount === true;
+  if (wantsService && !scope.society) fail('Only a Society administrator can create a service account.');
+
   const isNew = !user;
   if (!user) user = { id: randomUUID(), setupDone: false, photo: '', industry: '', target1: '', target2: '', target3: '' };
   const knownCommittee = state.users.some(item => item.id !== input.id && committeeKey(item.committee) === committeeKey(committee));
@@ -196,6 +204,7 @@ function saveUser(state, input, scope) {
   user.responsibilities = responsibilitiesFor(chapterRole, investorRole);
   user.username = username; user.active = input.active === true;
   user.isAdmin = scope.society ? wantsAdmin : (user.isAdmin === true);
+  user.serviceAccount = scope.society ? wantsService : (user.serviceAccount === true);
 
   if (input.password) {
     const password = String(input.password);
@@ -204,7 +213,11 @@ function saveUser(state, input, scope) {
     // A password someone else chose is a handout, not the student's own, so
     // they set their own before they reach the portal. Officers hold chapter
     // administration, which makes this matter more, not less.
-    user.mustChangePassword = true;
+    //
+    // A service account is the exception: the password is generated rather
+    // than guessable, and the login is shared, so forcing a change would let
+    // whoever signed in first lock everyone else out.
+    user.mustChangePassword = !user.serviceAccount;
     for (const [key, session] of Object.entries(state.sessions)) if (session.userId === user.id) delete state.sessions[key];
   } else if (!user.passwordHash) fail('Enter a password for the new account.');
 
@@ -393,6 +406,8 @@ function migrate(state) {
   state.events ||= [];
   state.messages ||= [];
   for (const user of state.users) {
+    // Accounts that predate service accounts are all real people.
+    if (typeof user.serviceAccount !== 'boolean') user.serviceAccount = false;
     if (!SCHOOLS.includes(user.school)) {
       user.school = SCHOOL_BY_LABEL[String(user.school || '').trim().toLowerCase()] || user.school || '';
     }
@@ -462,7 +477,9 @@ function mergeRoster(current, state, scope) {
   const added = [], updated = [];
 
   for (const user of state.users) {
-    if (!user.active || !scope.schools.includes(user.school)) continue;
+    // Service accounts are chapter logins, not members: they never appear on
+    // the public team pages.
+    if (!user.active || user.serviceAccount || !scope.schools.includes(user.school)) continue;
     const slug = slugify(user.name);
     if (!slug) continue;
     const existing = bySlug.get(slug);

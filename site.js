@@ -40,9 +40,9 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
   const m=document.createElement('div');m.className='modal';m.id='loginModal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','loginTitle');
   m.innerHTML=`<div class="modal-card"><button class="modal-x" id="loginX" aria-label="Close"></button>
     <p class="login-kicker" id="loginKicker">BASTION INVESTMENT SOCIETY</p>
-    <h2 id="loginTitle">Client Login</h2>
-    <p class="login-intro">Sign in to your student portal.</p>
-    <div class="login-schools" id="loginSchools" hidden></div>
+    <h2 id="loginTitle">Student Login</h2>
+    <p class="login-intro">Choose your chapter to sign in.</p>
+    <div class="login-schools" id="loginSchools"></div>
     <form id="loginForm">
       <label for="loginUser" id="loginUserLabel">Student Name</label>
       <input type="text" name="u" id="loginUser" autocomplete="username" required>
@@ -51,14 +51,14 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
       <button class="enter" type="submit">Sign in</button>
       <div class="login-err" id="loginErr" role="alert"></div>
     </form>
-    <button class="login-switch" type="button">Administrator sign in</button></div>`;
+    <button class="login-switch" type="button">Admin login</button></div>`;
   document.body.appendChild(m);
   let admin=false, apiPromise;
   const loadApi=()=>apiPromise||(apiPromise=new Promise((resolve,reject)=>{
     if(window.portalApi){resolve(window.portalApi);return}
     const script=document.createElement('script');script.src='/portal/api.js';script.onload=()=>resolve(window.portalApi);script.onerror=()=>{apiPromise=null;reject(new Error('Could not load the student portal.'))};document.head.appendChild(script);
   }));
-  const open=()=>{m.classList.add('open');document.getElementById('loginErr').textContent='';document.getElementById('loginUser').focus()};
+  const open=()=>{buildSchools();m.classList.add('open');document.getElementById('loginErr').textContent='';setTimeout(()=>document.getElementById('loginUser').focus(),30)};
   const close=()=>m.classList.remove('open');
   document.querySelectorAll('#loginBtn').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();open()}));
   document.getElementById('loginX').onclick=close;
@@ -73,8 +73,8 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
     ['dartmouth','Dartmouth College','#00693E'],['brown','Brown University','#4E3629']
   ];
   let school='';
-  // Built the first time the administrator view is opened, so public pages
-  // never fetch the crests.
+  // Built the first time the modal is opened, so public pages never fetch the
+  // crests until someone actually goes to sign in.
   function buildSchools(){
     const row=document.getElementById('loginSchools');
     if(row.childElementCount)return;
@@ -100,26 +100,32 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
       m.querySelector('.modal-card').style.setProperty('--school-accent',chapter?chapter[2]:'');
       el.classList.remove('fading');
     },180);
-    const intro=m.querySelector('.login-intro');
-    if(admin)intro.textContent=chapter?'Sign in to manage the '+chapter[1]+' chapter.':'Sign in to manage Bastion.';
+    setIntro();
     document.getElementById('loginErr').textContent='';
+  }
+  // The crest row and the kicker already name the chapter, so the intro never
+  // repeats the university. Kept short on purpose: at 15px in a 352px card
+  // these all sit on a single line, and a two-line intro shifts the form down.
+  function setIntro(){
+    m.querySelector('.login-intro').textContent=admin
+      ?(school?'Sign in to manage this chapter.':'Sign in to manage Bastion.')
+      :(school?'Sign in to your student portal.':'Choose your chapter to sign in.');
   }
   m.querySelector('.login-switch').onclick=()=>{
     admin=!admin;
-    if(admin)buildSchools();
-    document.getElementById('loginSchools').hidden=!admin;
-    document.getElementById('loginTitle').textContent=admin?'Admin Login':'Client Login';
-    m.querySelector('.login-intro').textContent=admin?'Sign in to manage Bastion.':'Sign in to your student portal.';
+    document.getElementById('loginTitle').textContent=admin?'Admin Login':'Student Login';
     document.getElementById('loginUserLabel').textContent=admin?'Username':'Student Name';
     document.getElementById('loginPasswordLabel').textContent=admin?'Password':'Student Password';
-    m.querySelector('.login-switch').textContent=admin?'Student sign in':'Administrator sign in';
-    if(!admin)setSchool('');
+    m.querySelector('.login-switch').textContent=admin?'Student login':'Admin login';
+    // The chapter carries across the switch: it is the same question either way.
+    setIntro();
     document.getElementById('loginErr').textContent='';
   };
   document.getElementById('loginForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const f=e.target,err=document.getElementById('loginErr'),btn=f.querySelector('.enter');
     const user=f.u.value.trim(),pass=f.p.value;
+    if(!admin&&!school){err.textContent='Choose your chapter first.';return}
     if(!user||!pass){err.textContent='Enter your name and password.';return}
     btn.disabled=true;err.textContent='Signing in...';
     try{

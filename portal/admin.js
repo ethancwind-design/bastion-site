@@ -93,7 +93,7 @@
       const investor = R.investorRoleLabel(user.investorRole);
       return chapter && chapter !== 'Member' ? chapter : investor || chapter;
     };
-    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(R.schoolLabel(user.school)) + ' · ' + escape(user.classYear) + '</td><td>' + escape(standing(user)) + '</td><td>' + escape(R.committeeLabel(user.committee)) + '</td><td>' + escape(user.active ? (user.isAdmin ? 'Portal admin' : 'Active') : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '</div></td></tr>').join('') : '<tr><td colspan="7">No students yet.</td></tr>';
+    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(R.schoolLabel(user.school)) + ' · ' + escape(user.classYear) + '</td><td>' + escape(standing(user)) + '</td><td>' + escape(R.committeeLabel(user.committee)) + '</td><td>' + escape(user.active ? (user.isAdmin ? 'Portal admin' : user.serviceAccount ? 'Chapter login' : 'Active') : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '</div></td></tr>').join('') : '<tr><td colspan="7">No students yet.</td></tr>';
     const reviews = data.deliverables.filter(task => task.status === 'Submitted');
     $('reviewCount').textContent = reviews.length + ' awaiting review';
     $('reviewList').innerHTML = reviews.length ? reviews.map(task => '<div class="review-item"><div><h3>' + escape(task.title) + '</h3><p>' + escape(studentName(task.completedBy)) + ' · ' + escape(assignedTo(task)) + ' · submitted ' + escape(task.completedAt ? new Date(task.completedAt).toLocaleDateString() : '') + '</p></div><div class="review-actions"><button type="button" data-review="' + escape(task.id) + '" data-status="Approved">Approve</button><button type="button" data-review="' + escape(task.id) + '" data-status="Open">Return to student</button></div></div>').join('') : '<p class="empty">No deliverables are waiting for review.</p>';
@@ -151,6 +151,10 @@
     if (!user) form.elements.password.value = R.schoolLabel(form.elements.school.value);
     form.elements.active.checked = user ? user.active : true;
     form.elements.isAdmin.checked = user ? user.isAdmin : false;
+    // Both exemptions are the Society's to grant, so a chapter officer never
+    // sees the control. The server refuses either way.
+    form.elements.serviceAccount.checked = user ? user.serviceAccount === true : false;
+    $('serviceRow').hidden = !(data.scope && data.scope.society);
 
     refreshUsernameHelp(); refreshResponsibilities();
     $('studentDialog').showModal();
@@ -184,7 +188,7 @@
   $('studentForm').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget, button = form.querySelector('button[type=submit]'), message = form.querySelector('.form-message');
-    const payload = Object.fromEntries(new FormData(form)); payload.active = form.elements.active.checked; payload.isAdmin = form.elements.isAdmin.checked; payload.token = token;
+    const payload = Object.fromEntries(new FormData(form)); payload.active = form.elements.active.checked; payload.isAdmin = form.elements.isAdmin.checked; payload.serviceAccount = form.elements.serviceAccount.checked; payload.token = token;
     button.disabled = true; message.textContent = '';
     try { const result = await api.request('saveUser', payload); $('studentDialog').close(); render(result); }
     catch (error) { message.textContent = error.message; }
