@@ -116,6 +116,33 @@ const server = createServer(async (req, res) => {
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
     catch { return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: false, error: 'Invalid request.' })); }
     try {
+      // The applications sheet is a Google Apps Script the demo has no
+      // credentials for, so it answers with invented applicants. The scoping
+      // is the real rule: an officer sees only their own chapter's, and
+      // partner inquiries are shown to everyone.
+      if (body.action === 'applications') {
+        const session = requireSession(state, body.token);
+        const scope = adminScope(session);
+        if (!scope) throw new PortalError('Administrator access required.');
+        const headers = ['Timestamp', 'Full Name', 'School', 'Phone Number', 'Why do you want to join Bastion?', 'Email'];
+        const all = [
+          ['2026-11-24', 'Faisal Alzarouni', 'University of Pennsylvania', '2158688626', 'Interested in the fund', 'faisal@example.edu'],
+          ['2026-11-25', 'Priya Raman', 'Columbia University', '9175550143', 'Equities research', 'priya@example.edu'],
+          ['2026-11-26', 'Tom Whitlock', 'Columbia University', '9175550199', 'Existing member', 'tom@example.edu'],
+          ['2026-11-27', 'Ana Ferreira', 'Harvard University', '6175550117', 'Quant strategies', 'ana@example.edu']
+        ];
+        const labels = Object.fromEntries(roles.SCHOOLS.map(s => [s.label.toLowerCase(), s.value]));
+        const rows = scope.society ? all : all.filter(r => scope.schools.includes(labels[r[2].toLowerCase()]));
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        return res.end(JSON.stringify({ ok: true, data: {
+          headers, rows, hidden: all.length - rows.length, society: scope.society,
+          inquiries: { headers: ['Timestamp', 'First Name', 'Last Name', 'Company', 'Email', 'Message'], rows: [
+            ['2026-11-20', 'Dana', 'Kerr', 'Northfield Capital', 'dana@example.com', 'Interested in sponsoring a trek.'],
+            ['2026-11-28', 'Sam', 'Oduya', 'Harrow Partners', 'sam@example.com', 'Would like to speak at a chapter event.']
+          ] }
+        } }));
+      }
+
       // Publishing commits to GitHub, which the demo must never do. It is
       // answered here as a dry run instead: the same merge the real publish
       // would perform, reported but not written anywhere.

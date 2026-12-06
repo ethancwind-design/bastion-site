@@ -31,8 +31,8 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
 (function(){
   if(!bastionAdminSession())return;
   const n=document.getElementById('nav');if(!n||n.querySelector('.nav-admin'))return;
-  const a=document.createElement('a');a.href='/admin/';a.className='nav-admin';a.textContent='Admin';
-  if(location.pathname.replace(/\/$/,'')==='/admin')a.classList.add('on');
+  const a=document.createElement('a');a.href='/portal/admin/';a.className='nav-admin';a.textContent='Admin';
+  if(location.pathname.replace(/\/$/,'')==='/portal/admin')a.classList.add('on');
   n.appendChild(a);
 })();
 // Client Login pop-up. Administrators continue to use the existing sign-in.
@@ -149,7 +149,7 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
       }
       if(admin){
         const d=await bastionAdminFetch(user,pass);
-        if(d.ok){sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}));location.href='/admin/';return}
+        if(d.ok){sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}));location.href='/portal/admin/';return}
         err.textContent=d.error==='locked'?'Too many attempts. Try again in 10 minutes.':'We could not sign you in.';
       }else{
         const api=await loadApi();const d=await api.request('studentLogin',{username:user,password:pass});

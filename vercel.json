@@ -3,6 +3,16 @@
   "trailingSlash": true,
   "redirects": [
     {
+      "source": "/admin",
+      "destination": "/portal/admin/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/",
+      "destination": "/portal/admin/",
+      "permanent": false
+    },
+    {
       "source": "/team",
       "destination": "/chapters",
       "permanent": false

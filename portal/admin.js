@@ -15,12 +15,72 @@
       '<option value="' + escape(item.value) + '"' + (item.value === selected ? ' selected' : '') + '>' + escape(item.label) + '</option>'
     ).join('');
   }
+  const SECTIONS = ['accounts', 'assignments', 'applications', 'inquiries'];
   function showSection(section) {
-    $('accountsSection').hidden = section !== 'accounts';
-    $('assignmentsSection').hidden = section !== 'assignments';
+    SECTIONS.forEach(name => { const el = $(name + 'Section'); if (el) el.hidden = name !== section; });
     document.querySelectorAll('[data-section]').forEach(button => button.classList.toggle('active', button.dataset.section === section));
+    // The applications sheet is only fetched once somebody opens one of the
+    // two sections that need it.
+    if ((section === 'applications' || section === 'inquiries') && !sheet && !sheetPending) loadSheet();
   }
   document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => showSection(button.dataset.section)));
+
+  // ---- applications and partner inquiries -------------------------------
+  // Both come from the applications sheet by way of the portal service, which
+  // holds the sheet's credentials: a chapter officer does not have them. The
+  // service cuts applications down to the officer's own chapter and leaves
+  // partner inquiries whole.
+  let sheet = null, sheetPending = false;
+
+  function table(id, headers, rows, term, empty, decorate) {
+    const element = $(id);
+    const shown = rows.filter(row => !term || row.join(' ').toLowerCase().includes(term));
+    element.tHead.innerHTML = '<tr>' + headers.map(header => '<th>' + escape(header) + '</th>').join('') + '</tr>';
+    element.tBodies[0].innerHTML = shown.length
+      ? shown.map(row => (decorate ? decorate(row) : '<tr>') + row.map((cell, index) =>
+          '<td data-label="' + escape(headers[index] || '') + '">' + escape(cell) + '</td>').join('') + '</tr>').join('')
+      : '<tr><td colspan="' + Math.max(headers.length, 1) + '">' + escape(empty) + '</td></tr>';
+    return shown.length;
+  }
+
+  function renderSheet() {
+    if (!sheet) return;
+    const appTerm = $('applicationsSearch').value.trim().toLowerCase();
+    const shown = table('applicationsTable', sheet.headers, sheet.rows, appTerm, 'No applications yet.',
+      row => '<tr' + (row[4] === 'Existing member' ? '' : ' class="new"') + '>');
+    $('applicationsCount').textContent = sheet.rows.length + (sheet.rows.length === 1 ? ' application' : ' applications')
+      + (appTerm ? ' · ' + shown + ' shown' : '');
+    $('applicationsScope').textContent = sheet.society
+      ? 'People who have applied to join, across every chapter.'
+      : 'People who have applied to join your chapter.';
+    $('applicationsMessage').textContent = sheet.hidden
+      ? sheet.hidden + ' application' + (sheet.hidden === 1 ? '' : 's') + ' from other chapters are not shown here.'
+      : '';
+
+    const inqTerm = $('inquiriesSearch').value.trim().toLowerCase();
+    const inq = sheet.inquiries || { headers: [], rows: [] };
+    const inqShown = table('inquiriesTable', inq.headers, inq.rows, inqTerm, 'No inquiries yet.');
+    $('inquiriesCount').textContent = inq.rows.length + (inq.rows.length === 1 ? ' inquiry' : ' inquiries')
+      + (inqTerm ? ' · ' + inqShown + ' shown' : '');
+  }
+
+  async function loadSheet() {
+    sheetPending = true;
+    $('applicationsMessage').textContent = 'Loading…';
+    $('inquiriesMessage').textContent = 'Loading…';
+    try {
+      sheet = await api.request('applications', { token: token });
+      $('inquiriesMessage').textContent = '';
+      renderSheet();
+    } catch (error) {
+      $('applicationsMessage').textContent = error.message;
+      $('inquiriesMessage').textContent = error.message;
+    }
+    sheetPending = false;
+  }
+
+  ['applicationsSearch', 'inquiriesSearch'].forEach(id => $(id).addEventListener('input', renderSheet));
+  ['applicationsRefresh', 'inquiriesRefresh'].forEach(id => $(id).addEventListener('click', () => { sheet = null; loadSheet(); }));
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
   function studentName(id) { const user = data.users.find(item => item.id === id); return user ? user.name : 'Unknown student'; }
   function assignedTo(task) { return task.assignee ? studentName(task.assignee) : task.committee; }

@@ -470,12 +470,62 @@ function publishLog(state, scope) {
   return (scope.society ? all : all.filter(entry => scope.schools.some(school => entry.scope.includes(school)))).slice(0, 20);
 }
 
+// -------------------------------------------------------------- applications
+// Applications and partner inquiries live in the Apps Script sheet, which
+// only answers to the Society administrator's credentials. A chapter officer
+// does not have those, so the service holds them and fetches on their behalf,
+// then cuts the applications down to the officer's own chapter.
+//
+// Partner inquiries are not cut down: every administrator sees all of them.
+async function applications(scope) {
+  const user = process.env.APPLICATIONS_USER, pass = process.env.APPLICATIONS_PASS;
+  if (!user || !pass) fail('Applications are not connected to this service yet. The applications sign-in has to be added to it first.');
+
+  const response = await fetch(ADMIN_ENDPOINT, {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'list', user, pass }),
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!response.ok) fail('The applications sheet could not be reached just now. Try again.');
+  const data = await response.json();
+  if (!data.ok) fail('The applications sheet refused the request.');
+
+  const headers = data.headers || [];
+  const inquiries = data.inquiries || { headers: [], rows: [] };
+  let rows = data.rows || [];
+  let hidden = 0;
+
+  if (!scope.society) {
+    const column = headers.findIndex(header => String(header).trim().toLowerCase() === 'school');
+    const allowed = new Set(scope.schools);
+    const before = rows.length;
+    // With no school column there is no way to tell whose applicant is whose,
+    // so an officer is shown none rather than all.
+    rows = column < 0 ? [] : rows.filter(row => {
+      const key = SCHOOL_BY_LABEL[String(row[column] || '').trim().toLowerCase()];
+      return key && allowed.has(key);
+    });
+    hidden = before - rows.length;
+  }
+
+  return { headers, rows, inquiries, hidden, society: scope.society };
+}
+
 async function verifyAdmin(input) {
   const response = await fetch(ADMIN_ENDPOINT, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'list', user: input.username, pass: input.password }), signal: AbortSignal.timeout(15000) });
   if (!response.ok || !(await response.json()).ok) fail('Administrator sign-in failed.');
 }
 async function perform(input, ip) {
   if (input.action === 'adminLogin') await verifyAdmin(input);
+
+  // Reading applications reaches the Apps Script and changes nothing here.
+  if (input.action === 'applications') {
+    const { state } = await readState();
+    const session = requireSession(state, input.token);
+    if (session.kind === 'student' && session.user.mustChangePassword) return { error: 'password-change-required' };
+    return { data: await applications(requireAdmin(session)) };
+  }
 
   // Publishing talks to GitHub, so it sits outside the retry loop: the commit
   // must not be attempted twice because a concurrent write lost a race.

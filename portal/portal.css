@@ -23,3 +23,9 @@
 .publish-list .review-item{border-top:1px solid var(--line);padding:14px 0}
 .publish-list .review-item h3{font-size:12px}
 .publish-list .empty{color:var(--muted);font-size:12px;padding-top:14px}
+.heading-actions input[type=search]{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:3px;font:14px "Albert Sans",Arial,sans-serif;color:var(--ink);background:#fff;min-width:230px}
+.heading-actions input[type=search]:focus{outline:none;border-color:var(--blue)}
+.load-note{font-size:12px;color:var(--muted);margin-top:14px;min-height:16px}
+.wide-table{min-width:900px}
+.wide-table td{max-width:260px;white-space:normal;word-break:break-word}
+.portal-table tr.new td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
