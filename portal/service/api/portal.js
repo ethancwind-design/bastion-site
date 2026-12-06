@@ -101,7 +101,12 @@ function newSession(state, kind, userId = '') {
 function dashboard(state, user) {
   const team = state.users.filter(item => item.active && item.committee && committeeKey(item.committee) === committeeKey(user.committee));
   const deliverables = state.deliverables.filter(item => item.assignee === user.id || (!item.assignee && item.committee && committeeKey(item.committee) === committeeKey(user.committee)));
-  return { profile: safeUser(user), team: team.map(({ name, role, email, phone, photo }) => ({ name, role, email, phone, photo })), deliverables };
+  return {
+    profile: safeUser(user),
+    team: team.map(({ name, chapterRole, investorRole, email, phone, photo }) =>
+      ({ name, chapterRole, investorRole, email, phone, photo })),
+    deliverables
+  };
 }
 // Rows outside the caller's scope never leave the server, so a chapter
 // officer's browser is not trusted to hide another school's students.

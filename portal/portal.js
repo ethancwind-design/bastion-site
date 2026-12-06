@@ -1,7 +1,15 @@
 (function () {
   const api = window.portalApi;
+  const R = window.BASTION_ROLES;
   const token = api.token();
   const $ = id => document.getElementById(id);
+  // A committee-mate's standing: their chapter office where they hold one,
+  // otherwise where they stand on the committee.
+  const memberStanding = member => {
+    const chapter = R.chapterRoleLabel(member.chapterRole);
+    if (chapter && member.chapterRole !== 'member') return chapter;
+    return R.investorRoleLabel(member.investorRole) || 'Member';
+  };
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   let data;
   const courses = [
@@ -59,13 +67,19 @@
     data = result;
     const p = data.profile;
     $('profileName').textContent = p.name;
-    $('profileSubtitle').textContent = [p.school, p.classYear ? 'Class of ' + p.classYear : ''].filter(Boolean).join('  ·  ');
+    $('profileSubtitle').textContent = [R.schoolLabel(p.school) || p.school, p.classYear ? 'Class of ' + p.classYear : ''].filter(Boolean).join('  ·  ');
     $('profileAvatar').innerHTML = avatar(p.name, p.photo);
-    $('committeeName').textContent = p.committee || 'Committee to be assigned';
-    $('roleName').textContent = p.role || 'Role to be assigned';
-    $('responsibilities').textContent = p.responsibilities || 'Your responsibilities will be added by an administrator.';
+    $('committeeName').textContent = [R.committeeLabel(p.committee), R.investorRoleLabel(p.investorRole)]
+      .filter(Boolean).join('  ·  ') || 'Committee to be assigned';
+    $('roleName').textContent = R.chapterRoleLabel(p.chapterRole) || 'Role to be assigned';
+    // Stored as one line per duty; fall back to deriving them from the role.
+    const duties = String(p.responsibilities || '').split('\n').map(line => line.trim()).filter(Boolean);
+    const shown = duties.length ? duties : R.responsibilitiesFor(p.chapterRole, p.investorRole);
+    $('responsibilities').innerHTML = shown.length
+      ? shown.map(duty => '<li>' + escape(duty) + '</li>').join('')
+      : '<li>Your responsibilities will be added by an administrator.</li>';
     $('manageLink').hidden = !p.isAdmin;
-    $('teamList').innerHTML = data.team.length ? data.team.map(member => '<article class="team-member"><div class="avatar team-avatar">' + avatar(member.name, member.photo) + '</div><div><h3>' + escape(member.name) + '</h3><p class="member-role">' + escape(member.role || 'Member') + '</p>' + (member.email ? '<a href="mailto:' + encodeURIComponent(member.email) + '">' + escape(member.email) + '</a>' : '<p>Email not provided</p>') + (member.phone ? '<a href="tel:' + encodeURIComponent(member.phone) + '">' + escape(member.phone) + '</a>' : '<p>Phone not provided</p>') + '</div></article>').join('') : '<p class="empty">Your committee members will appear here once assigned.</p>';
+    $('teamList').innerHTML = data.team.length ? data.team.map(member => '<article class="team-member"><div class="avatar team-avatar">' + avatar(member.name, member.photo) + '</div><div><h3>' + escape(member.name) + '</h3><p class="member-role">' + escape(memberStanding(member)) + '</p>' + (member.email ? '<a href="mailto:' + encodeURIComponent(member.email) + '">' + escape(member.email) + '</a>' : '<p>Email not provided</p>') + (member.phone ? '<a href="tel:' + encodeURIComponent(member.phone) + '">' + escape(member.phone) + '</a>' : '<p>Phone not provided</p>') + '</div></article>').join('') : '<p class="empty">Your committee members will appear here once assigned.</p>';
     $('professionalProfile').innerHTML = p.setupDone ? '<dl class="profile-fields"><div><dt>Industry focus</dt><dd>' + escape(p.industry) + '</dd></div><div><dt>Target firms</dt><dd><ol><li>' + escape(p.target1) + '</li><li>' + escape(p.target2) + '</li><li>' + escape(p.target3) + '</li></ol></dd></div></dl>' : '<p class="empty" style="margin-top:18px">Complete your professional profile to add your industry focus and target firms.</p>';
     $('deliverableCount').textContent = data.deliverables.length + (data.deliverables.length === 1 ? ' deliverable' : ' deliverables');
     $('deliverableList').innerHTML = data.deliverables.length ? data.deliverables.map(task => {
