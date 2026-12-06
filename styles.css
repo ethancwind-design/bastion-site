@@ -478,3 +478,28 @@ footer a{color:#c3cffa}
 .modal-card .enter{background:var(--school-accent,var(--navy))}
 .login-err{color:#b3261e;font-size:13px;margin-top:10px;min-height:18px}
 @media(prefers-reduced-motion:reduce){.login-crest,.modal-card .login-kicker{transition:none}}
+
+/* Responsibilities page. The role cards are generated from portal/roles.js
+   by tools/build-people.mjs, so they always match what the portal assigns. */
+.resp-wrap{max-width:1180px;margin:0 auto;padding:0 40px}
+.resp-hero{padding:120px 0 60px;background:#f6f8fc}
+.resp-eyebrow{color:#5c6f9d;font-size:11px;font-weight:700;letter-spacing:.14em;margin-bottom:14px}
+.resp-hero h1{font:400 64px/1.05 Newsreader,Georgia,serif;color:var(--navy);margin-bottom:22px}
+.resp-intro{max-width:720px;color:var(--mute);font-size:17px;line-height:1.65}
+.resp-section{padding:70px 0}
+.resp-section.alt{background:#f6f8fc}
+.resp-section h2{font:400 40px/1.1 Newsreader,Georgia,serif;color:var(--navy);margin-bottom:14px}
+.resp-lead{max-width:680px;color:var(--mute);font-size:15px;line-height:1.6;margin-bottom:38px}
+.resp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.resp-role{background:#fff;border:1px solid #e3e8f1;border-radius:4px;padding:26px 26px 22px}
+.resp-section.alt .resp-role{background:#fff}
+.resp-role h3{font:700 15px/1.3 "Albert Sans",Arial,sans-serif;color:var(--navy);margin-bottom:10px}
+.resp-scope{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8490a4;margin-bottom:14px}
+/* Not ".admin": team.css:295 uses that for the applications admin page
+   layout, and a bare .admin here inherits its padding and min-height. */
+.resp-scope.resp-admin{color:#1646b8}
+.resp-list{margin:0;padding-left:18px}
+.resp-list li{font-size:14px;line-height:1.55;color:var(--ink);margin-bottom:8px}
+.resp-list li:last-child{margin-bottom:0}
+.resp-none{font-size:14px;line-height:1.55;color:var(--mute)}
+@media(max-width:760px){.resp-wrap{padding:0 22px}.resp-hero{padding:90px 0 44px}.resp-hero h1{font-size:44px}.resp-section{padding:48px 0}.resp-section h2{font-size:31px}}

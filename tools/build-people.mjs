@@ -8,11 +8,13 @@
 // the student manager reaches the website without anyone hand-editing markup.
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const data = JSON.parse(readFileSync(join(ROOT, 'data/people.json'), 'utf8'));
+const roles = createRequire(import.meta.url)(join(ROOT, 'portal/roles.js'));
 
 const INVESTOR_LABEL = { pm: 'Portfolio Manager', apm: 'Associate Portfolio Manager', member: 'Member' };
 const VP_LABEL = {
@@ -126,10 +128,59 @@ function buildChapterPage(js) {
   return js;
 }
 
+// ----------------------------------------------------------- responsibilities
+// The page is generated from portal/roles.js, the same table the portal uses
+// to fill a student's responsibilities in, so the two cannot drift.
+function dutyList(items) {
+  return '<ul class="resp-list">' + items.map(item => '<li>' + enc(item) + '</li>').join('') + '</ul>';
+}
+
+function buildResponsibilities(html) {
+  // Counted rather than written down, so flipping a role's admin flag in
+  // portal/roles.js cannot leave this sentence saying the wrong number.
+  const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+  const admins = roles.CHAPTER_ROLES.filter(role => role.admin).length;
+  const adminCount = WORDS[admins] || String(admins);
+
+  const chapter = roles.CHAPTER_ROLES.map(role => {
+    const scope = role.admin
+      ? '<p class="resp-scope resp-admin">Administers their own chapter in the student portal.</p>'
+      : '<p class="resp-scope">No administrator access.</p>';
+    return '<article class="resp-role"><h3>' + enc(role.label) + '</h3>' + scope
+      + dutyList(roles.RESPONSIBILITIES[role.value] || []) + '</article>';
+  }).join('');
+
+  const committee = roles.INVESTOR_ROLES.map(role => {
+    const items = roles.INVESTOR_RESPONSIBILITIES[role.value] || [];
+    const body = items.length
+      ? dutyList(items)
+      : '<p class="resp-none">Carries the responsibilities of their chapter role, with no further duties on the committee.</p>';
+    return '<article class="resp-role"><h3>' + enc(role.label) + '</h3>' + body + '</article>';
+  }).join('');
+
+  const block = [
+    '<!--ROLES-->',
+    '<section class="resp-section"><div class="resp-wrap">',
+    '<h2>Chapter roles</h2>',
+    '<p class="resp-lead">Held at one chapter. ' + adminCount + ' of these roles carry administrator access to that chapter, and to no other.</p>',
+    '<div class="resp-grid">' + chapter + '</div>',
+    '</div></section>',
+    '<section class="resp-section alt"><div class="resp-wrap">',
+    '<h2>Committee standings</h2>',
+    '<p class="resp-lead">Held on one research committee, alongside the chapter role. These duties are added to it.</p>',
+    '<div class="resp-grid">' + committee + '</div>',
+    '</div></section>',
+    '<!--/ROLES-->'
+  ].join('\n');
+
+  return html.replace(/<!--ROLES-->[\s\S]*?<!--\/ROLES-->/, block);
+}
+
 // --------------------------------------------------------------------- main
 const targets = [
   { file: 'investment-team.html', build: buildInvestmentTeam },
-  { file: 'chapters/chapter-page.js', build: buildChapterPage }
+  { file: 'chapters/chapter-page.js', build: buildChapterPage },
+  { file: 'responsibilities.html', build: buildResponsibilities }
 ];
 
 const check = process.argv.includes('--check');

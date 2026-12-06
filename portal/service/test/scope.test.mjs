@@ -77,9 +77,11 @@ test('chapter president administers only their own school', () => {
   assert(scope && scope.society === false, 'should not be society-wide');
   assert(JSON.stringify(scope.schools) === '["columbia"]', 'should be Columbia only, got ' + JSON.stringify(scope.schools));
 });
-test('vice president of community outreach is not an administrator', () => {
+test('vice president of community outreach administers their own school', () => {
   const state = world();
-  assert(portal.adminScope(session(state, 'cm')) === null, 'outreach VP should get no admin scope');
+  const scope = portal.adminScope(session(state, 'cm'));
+  assert(scope && scope.society === false, 'outreach VP should hold a chapter scope');
+  assert(JSON.stringify(scope.schools) === '["columbia"]', 'should be Columbia only, got ' + JSON.stringify(scope.schools));
 });
 test('ordinary member is not an administrator', () => {
   const state = world();

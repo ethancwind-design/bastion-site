@@ -92,8 +92,11 @@ const TYPES = {
 
 function resolve(urlPath) {
   const clean = normalize(decodeURIComponent(urlPath.split('?')[0])).replace(/^(\.\.[/\\])+/, '');
+  // Mirror vercel.json: cleanUrls with trailingSlash, so /responsibilities/
+  // serves responsibilities.html and /chapters/penn/ serves its index.html.
+  const bare = clean.replace(/\/$/, '');
   const candidates = clean.endsWith('/')
-    ? [join(ROOT, clean, 'index.html')]
+    ? [join(ROOT, clean, 'index.html'), join(ROOT, bare + '.html')]
     : [join(ROOT, clean), join(ROOT, clean + '.html'), join(ROOT, clean, 'index.html')];
   for (const candidate of candidates) {
     if (!candidate.startsWith(ROOT)) continue;           // no escaping the repo

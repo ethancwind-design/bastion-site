@@ -16,7 +16,7 @@
     { value: 'president', label: 'President', admin: true },
     { value: 'vp-internal', label: 'Vice President of Internal Affairs', admin: true },
     { value: 'vp-external', label: 'Vice President of External Affairs', admin: true },
-    { value: 'vp-outreach', label: 'Vice President of Community Outreach', admin: false },
+    { value: 'vp-outreach', label: 'Vice President of Community Outreach', admin: true },
     { value: 'member', label: 'Member', admin: false }
   ];
 

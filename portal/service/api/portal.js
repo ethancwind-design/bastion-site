@@ -24,7 +24,7 @@ const CHAPTER_ROLES = {
   'president': { admin: true },
   'vp-internal': { admin: true },
   'vp-external': { admin: true },
-  'vp-outreach': { admin: false },
+  'vp-outreach': { admin: true },
   'member': { admin: false }
 };
 const RESPONSIBILITIES = {
