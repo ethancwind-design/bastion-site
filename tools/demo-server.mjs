@@ -191,7 +191,7 @@ server.listen(PORT, () => {
   const show = key => credentials.filter(c => c.person.school === key && roles.isChapterAdmin(c.person.chapterRole));
   console.log('\n  Bastion demo running at http://localhost:' + PORT);
   console.log('  In-memory data seeded from data/people.json. Nothing here touches production.\n');
-  console.log('  Open the site, click Client Login, then "Administrator sign in",');
+  console.log('  Open the site, click Client Login, then "Admin login",');
   console.log('  pick a chapter crest, and sign in as one of these:\n');
   for (const school of roles.SCHOOLS) {
     const officers = show(school.value);
@@ -202,7 +202,8 @@ server.listen(PORT, () => {
       console.log('     ' + c.username.padEnd(16) + c.password + flag);
     }
   }
-  console.log('\n  Every other member signs in through "Student sign in" with the same');
+  console.log('\n  Every other member signs in through "Student login" (pick the crest');
+  console.log('  for their chapter first) with the same');
   console.log('  pattern: first initial + surname, password is their school.');
   console.log('  Ctrl-C to stop.\n');
 });
