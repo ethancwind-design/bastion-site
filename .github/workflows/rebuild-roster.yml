@@ -1,0 +1,72 @@
+name: Rebuild pages from the roster
+
+# data/people.json is the roster. The committee grids on investment-team.html,
+# the officer and member lists in chapters/chapter-page.js, and the role cards
+# on responsibilities.html are generated from it and from portal/roles.js.
+#
+# The student portal publishes by committing data/people.json and nothing
+# else, so this workflow regenerates the pages that follow from it. That keeps
+# the portal from having to understand the site's markup, which is the part
+# that would break on a name containing an apostrophe or an ampersand.
+#
+# Loop guard: the generated pages are not in the trigger paths, so this
+# workflow's own commit cannot start it again.
+#
+# The commit is authored as the project owner because the Vercel Hobby plan
+# only builds the owner's commits, the same reason as in whitespace-redeploy.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/people.json'
+      - 'portal/roles.js'
+      - 'tools/build-people.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rebuild-roster
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check the role lists have not drifted apart
+        run: node tools/check-roles.mjs
+
+      - name: Regenerate the pages
+        run: node tools/build-people.mjs
+
+      - name: Commit and push if anything changed
+        run: |
+          if git diff --quiet; then
+            echo "The pages already match the roster."
+            exit 0
+          fi
+          git diff --stat
+          git config user.name "Ethan Wind"
+          git config user.email "ethancwind@users.noreply.github.com"
+          git add investment-team.html chapters/chapter-page.js responsibilities.html
+          git commit -m "Rebuild pages from data/people.json"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:refs/heads/main; then exit 0; fi
+            git pull --rebase origin main
+            node tools/build-people.mjs
+            git add investment-team.html chapters/chapter-page.js responsibilities.html
+            git diff --cached --quiet || git commit --amend --no-edit
+          done
+          echo "push failed after 3 attempts" >&2
+          exit 1
