@@ -4,7 +4,7 @@ import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from
 const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf8S6YmUPRGSe6agOHyMK9cB9wwMdCgqHth16wcEjSkdfMlWqdK8SwA/exec';
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
-const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'sendMessage']);
+const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto']);
 const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'serviceAccount', 'industry', 'target1', 'target2', 'target3', 'photo'];
 
 // Kept in step by hand with portal/roles.js on the website: this function is
@@ -82,6 +82,11 @@ function adminScope(session) {
   if (session.kind === 'admin') return { society: true, schools: SCHOOLS.slice() };
   const user = session.user;
   if (user && user.isAdmin) return { society: true, schools: SCHOOLS.slice() };
+  // A shared chapter login has no role to grant it anything: administering
+  // the one chapter it belongs to is the whole of what it is for.
+  if (user && user.serviceAccount && SCHOOLS.includes(user.school)) {
+    return { society: false, schools: [user.school] };
+  }
   if (user && (CHAPTER_ROLES[user.chapterRole] || {}).admin && SCHOOLS.includes(user.school)) {
     return { society: false, schools: [user.school] };
   }
@@ -92,10 +97,8 @@ function requireAdmin(session) {
   if (!scope) fail('Administrator access required.');
   return scope;
 }
-// Chapter presidents run their chapter's calendar and are the hub for
-// messages: members message their president, presidents message their
-// chapter and national leadership (Society-wide portal administrators),
-// and national leadership messages presidents.
+// Chapter presidents run their chapter's calendar and roster. National
+// leadership is the Society-wide portal administrators.
 function isPresident(user) { return !!user && user.chapterRole === 'president' && SCHOOLS.includes(user.school); }
 function isNational(user) { return !!user && user.isAdmin === true; }
 function sameChapter(a, b) { return !!a.school && a.school === b.school; }
@@ -104,12 +107,6 @@ function requirePresident(session) {
   if (!isPresident(user)) fail('Chapter president access required.');
   return user;
 }
-function canMessage(a, b) {
-  if (!a || !b || !b.active || a.id === b.id) return false;
-  return (isPresident(a) && (sameChapter(a, b) || isNational(b))) ||
-    (isPresident(b) && (sameChapter(a, b) || isNational(a)));
-}
-function contact(user) { return { id: user.id, name: user.name, school: user.school, chapterRole: user.chapterRole, photo: user.photo, president: isPresident(user), national: isNational(user) }; }
 function chapterEvents(state, user) {
   return (state.events || []).filter(event => event.school === user.school).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
@@ -120,9 +117,6 @@ function chapterData(state, user) {
     return profile;
   });
   return { members, events: chapterEvents(state, user) };
-}
-function inbox(state, user) {
-  return { contacts: state.users.filter(member => canMessage(user, member)).map(contact), messages: (state.messages || []).filter(message => message.senderId === user.id || message.recipientId === user.id) };
 }
 function newSession(state, kind, userId = '') {
   for (const [key, session] of Object.entries(state.sessions)) if (session.expires < Date.now()) delete state.sessions[key];
@@ -171,29 +165,34 @@ function saveUser(state, input, scope) {
   const school = String(input.school || '').trim();
   if (!SCHOOLS.includes(school)) fail('Choose a school.');
   if (!scope.schools.includes(school)) fail('You can only manage your own chapter.');
-  const chapterRole = String(input.chapterRole || '').trim();
-  if (!CHAPTER_ROLES[chapterRole]) fail('Choose a chapter role.');
-  const committee = String(input.committee || '').trim();
-  if (!COMMITTEES.includes(committee)) fail('Choose a committee.');
-  const investorRole = String(input.investorRole || '').trim();
-  if (!INVESTOR_ROLES.includes(investorRole)) fail('Choose a committee standing.');
 
   // Society-wide portal administrator is not a grant a chapter officer can
   // hand out, to themselves or to anyone else.
   const wantsAdmin = input.isAdmin === true;
   if (wantsAdmin && !scope.society) fail('Only a Society administrator can grant portal administrator access.');
 
-  // A service account is a shared chapter login (ColumbiaAdmin and the like),
-  // not a person: it never reaches the public roster and is not forced to
-  // change its password. Both of those are exemptions, so only the Society
-  // can hand one out — otherwise a chapter officer could quietly keep an
-  // account off the website.
+  // A shared chapter login (Columbia, Yale and the like) is a way in, not a
+  // member: it holds no role, no committee and no standing, it never reaches
+  // the public roster, and it is not forced to change its password. Those are
+  // exemptions, so only the Society can hand one out — otherwise a chapter
+  // officer could quietly keep an account off the website.
   const wantsService = input.serviceAccount === true;
   if (wantsService && !scope.society) fail('Only a Society administrator can create a service account.');
+  const service = scope.society ? wantsService : (!!user && user.serviceAccount === true);
+
+  let chapterRole = '', committee = '', investorRole = '';
+  if (!service) {
+    chapterRole = String(input.chapterRole || '').trim();
+    if (!CHAPTER_ROLES[chapterRole]) fail('Choose a chapter role.');
+    committee = String(input.committee || '').trim();
+    if (!COMMITTEES.includes(committee)) fail('Choose a committee.');
+    investorRole = String(input.investorRole || '').trim();
+    if (!INVESTOR_ROLES.includes(investorRole)) fail('Choose a committee standing.');
+  }
 
   const isNew = !user;
   if (!user) user = { id: randomUUID(), setupDone: false, photo: '', industry: '', target1: '', target2: '', target3: '' };
-  const knownCommittee = state.users.some(item => item.id !== input.id && committeeKey(item.committee) === committeeKey(committee));
+  const knownCommittee = !committee || state.users.some(item => item.id !== input.id && committeeKey(item.committee) === committeeKey(committee));
 
   for (const [key, length] of Object.entries({ name: 120, classYear: 30, email: 200, phone: 60 })) {
     // Only the name is required. A class year is often not known when an
@@ -202,13 +201,16 @@ function saveUser(state, input, scope) {
     // still marks it required for a person filling it in by hand.
     user[key] = clean(input[key], key, length, key === 'name');
   }
+  // A chapter login has no professional profile, so it is never sent
+  // through the setup dialog the student portal opens.
+  if (service) { user.classYear = ''; user.email = ''; user.phone = ''; user.setupDone = true; }
   user.school = school; user.chapterRole = chapterRole; user.committee = committee; user.investorRole = investorRole;
   // Derived from the role rather than typed in, so the same role reads the
-  // same way at every chapter.
-  user.responsibilities = responsibilitiesFor(chapterRole, investorRole);
+  // same way at every chapter. A chapter login has no role and no duties.
+  user.responsibilities = service ? '' : responsibilitiesFor(chapterRole, investorRole);
   user.username = username; user.active = input.active === true;
   user.isAdmin = scope.society ? wantsAdmin : (user.isAdmin === true);
-  user.serviceAccount = scope.society ? wantsService : (user.serviceAccount === true);
+  user.serviceAccount = service;
 
   if (input.password) {
     const password = String(input.password);
@@ -268,7 +270,6 @@ function saveDeliverable(state, input, scope) {
 }
 function action(state, input, ip) {
   state.events ||= [];
-  state.messages ||= [];
   if (input.action === 'studentLogin') {
     const username = clean(input.username, 'student name', 100, true).toLowerCase();
     const password = String(input.password || '');
@@ -316,6 +317,13 @@ function action(state, input, ip) {
   if (input.action === 'setupProfile') {
     const user = requireStudent(session);
     if (user.setupDone) fail('Your professional profile has already been saved.');
+    // Contact details are collected here rather than left to an administrator
+    // to chase: this form is the one moment every member passes through.
+    const email = clean(input.email, 'email address', 200, true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail('Check your email address.');
+    const phone = clean(input.phone, 'phone number', 60, true);
+    if ((phone.match(/\d/g) || []).length < 7) fail('Check your phone number.');
+    user.email = email; user.phone = phone;
     for (const key of ['industry', 'target1', 'target2', 'target3']) user[key] = clean(input[key], key, key === 'industry' ? 160 : 200, true);
     user.setupDone = true;
     return { data: dashboard(state, user) };
@@ -359,15 +367,6 @@ function action(state, input, ip) {
     state.events.splice(index, 1);
     return { data: chapterData(state, president) };
   }
-  if (input.action === 'inbox') return { data: inbox(state, requireStudent(session)) };
-  if (input.action === 'sendMessage') {
-    const user = requireStudent(session);
-    const recipient = state.users.find(item => item.id === input.recipientId);
-    if (!canMessage(user, recipient)) fail('Recipient is not available.');
-    const body = clean(input.body, 'message', 4000, true);
-    state.messages.push({ id: randomUUID(), senderId: user.id, recipientId: recipient.id, body, createdAt: new Date().toISOString() });
-    return { data: inbox(state, user) };
-  }
   const scope = requireAdmin(session);
   if (input.action === 'adminData') return { data: adminData(state, scope) };
   if (input.action === 'saveUser') return { data: saveUser(state, input, scope) };
@@ -376,6 +375,37 @@ function action(state, input, ip) {
     if (!user) fail('Student not found.');
     if (!scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
     user.setupDone = false; user.industry = ''; user.target1 = ''; user.target2 = ''; user.target3 = '';
+    return { data: adminData(state, scope) };
+  }
+  if (input.action === 'uploadPhoto') {
+    const user = state.users.find(item => item.id === input.id);
+    if (!user) fail('Student not found.');
+    if (!scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
+    if (input.clear === true) { user.photo = ''; return { data: adminData(state, scope) }; }
+    // perform() has already stored the picture and replaced the image data
+    // with the URL the Blob store returned, because this function is
+    // synchronous and runs inside the write-retry loop.
+    const url = String(input.photoUrl || '');
+    // Either a picture just stored in the Blob bucket, or one the public team
+    // pages already publish for this person (/media/people/<slug>.jpg).
+    const stored = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[\w./%-]+$/i.test(url);
+    const onSite = /^\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?$/i.test(url) && !url.includes('..');
+    if (!stored && !onSite) fail('That image could not be stored.');
+    user.photo = url;
+    return { data: adminData(state, scope) };
+  }
+  if (input.action === 'deleteUser') {
+    const user = state.users.find(item => item.id === input.id);
+    if (!user) fail('Student not found.');
+    if (!scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
+    // A chapter officer must not be able to delete the Society's own access.
+    if (user.isAdmin && !scope.society) fail('Only a Society administrator can remove a portal administrator.');
+    if (session.kind === 'student' && session.userId === user.id) fail('You cannot remove your own account.');
+    state.users = state.users.filter(item => item.id !== user.id);
+    // Their sessions stop working at once, and work assigned to them goes back
+    // to the committee rather than vanishing with them.
+    for (const [key, entry] of Object.entries(state.sessions)) if (entry.userId === user.id) delete state.sessions[key];
+    for (const task of state.deliverables) if (task.assignee === user.id) { task.assignee = ''; task.committee = task.committee || user.committee; }
     return { data: adminData(state, scope) };
   }
   if (input.action === 'saveDeliverable') return { data: saveDeliverable(state, input, scope) };
@@ -408,10 +438,20 @@ const COMMITTEE_BY_LABEL = {
 };
 function migrate(state) {
   state.events ||= [];
-  state.messages ||= [];
+  // The portal had a direct-messaging feature once; drop whatever it left.
+  delete state.messages;
   for (const user of state.users) {
     // Accounts that predate service accounts are all real people.
     if (typeof user.serviceAccount !== 'boolean') user.serviceAccount = false;
+    // Chapter logins were first created with a president's role so they would
+    // reach chapter administration. They administer their chapter in their own
+    // right now, so strip the member fields they never had any business in.
+    if (user.serviceAccount) {
+      user.chapterRole = ''; user.committee = ''; user.investorRole = '';
+      user.responsibilities = ''; user.classYear = ''; user.email = ''; user.phone = ''; user.photo = '';
+      user.setupDone = true; user.industry = ''; user.target1 = ''; user.target2 = ''; user.target3 = '';
+      continue;
+    }
     if (!SCHOOLS.includes(user.school)) {
       user.school = SCHOOL_BY_LABEL[String(user.school || '').trim().toLowerCase()] || user.school || '';
     }
@@ -462,7 +502,11 @@ async function readState() {
 const REPO = process.env.PUBLISH_REPO || 'ethancwind-design/bastion-site';
 const PUBLISH_BRANCH = process.env.PUBLISH_BRANCH || 'main';
 const PUBLISH_PATH = 'data/people.json';
-const PORTAL_OWNED = ['name', 'school', 'committee', 'chapterRole', 'investorRole', 'email', 'phone', 'classYear'];
+// What a publish writes into data/people.json, which is a public repository
+// and feeds the public team pages. Email and phone are deliberately NOT here:
+// they are real students' contact details, they live in the portal where only
+// administrators see them, and git history would keep them for good.
+const PORTAL_OWNED = ['name', 'school', 'committee', 'chapterRole', 'investorRole', 'classYear'];
 
 function slugify(name) {
   return String(name || '').toLowerCase()
@@ -492,8 +536,11 @@ function mergeRoster(current, state, scope) {
       existing || {},
       Object.fromEntries(PORTAL_OWNED.map(field => [field, user[field] ?? '']))
     );
+    // A photograph uploaded in the portal replaces the one on the site, but an
+    // account with no photograph never blanks one that is already there.
+    if (user.photo) merged.photo = user.photo;
     if (!existing) added.push(user.name);
-    else if (PORTAL_OWNED.some(field => (existing[field] ?? '') !== merged[field])) updated.push(user.name);
+    else if (PORTAL_OWNED.some(field => (existing[field] ?? '') !== merged[field]) || (existing.photo ?? '') !== merged.photo) updated.push(user.name);
     bySlug.set(slug, merged);
   }
 
@@ -610,6 +657,30 @@ async function verifyAdmin(input) {
 }
 async function perform(input, ip) {
   if (input.action === 'adminLogin') await verifyAdmin(input);
+
+  // Storing the picture is a network call, so it happens once, here, before
+  // the synchronous write that records the URL against the student. The
+  // browser has already shrunk it, so what arrives is small.
+  if (input.action === 'uploadPhoto' && input.clear !== true && !input.image) {
+    // No picture to store: the caller is pointing the account at one the
+    // website already publishes. Only a path on this site is taken on trust
+    // here — a Blob URL has to be one this request just wrote.
+    const path = String(input.photoUrl || '');
+    if (!/^\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?$/i.test(path) || path.includes('..')) {
+      return { error: 'Choose a JPEG or PNG image.' };
+    }
+    input = { ...input, image: '', photoUrl: path };
+  } else if (input.action === 'uploadPhoto' && input.clear !== true) {
+    const match = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(input.image || ''));
+    if (!match) return { error: 'Choose a JPEG or PNG image.' };
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length) return { error: 'That image was empty.' };
+    if (bytes.length > 1500000) return { error: 'That image is too large. Try a smaller one.' };
+    const stored = await put('student-portal/photos/' + Date.now() + '.' + (match[1] === 'png' ? 'png' : 'jpg'), bytes, {
+      access: 'public', addRandomSuffix: true, contentType: 'image/' + match[1]
+    });
+    input = { ...input, image: '', photoUrl: stored.url };
+  }
 
   // Reading applications reaches the Apps Script and changes nothing here.
   if (input.action === 'applications') {

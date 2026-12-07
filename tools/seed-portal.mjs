@@ -79,10 +79,10 @@ if (only.chapterLogins) {
     chapterLogins.push({
       label: school.label, username, password,
       payload: {
+        // A chapter login is a way in, not a member: no role, no committee,
+        // no standing, nothing the public team pages care about.
         name: school.label + ' Chapter Login', username, password,
-        school: school.value, chapterRole: 'president',
-        committee: roles.COMMITTEES[0].value, investorRole: 'member',
-        classYear: '', email: '', phone: '',
+        school: school.value,
         active: true, isAdmin: false, serviceAccount: true
       }
     });

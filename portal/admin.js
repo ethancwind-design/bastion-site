@@ -92,11 +92,12 @@
     $('committees').innerHTML = R.COMMITTEES.map(c => '<option value="' + escape(c.value) + '">' + escape(c.label) + '</option>').join('');
     $('studentCount').textContent = data.users.length + (data.users.length === 1 ? ' student' : ' students');
     const standing = user => {
+      if (user.serviceAccount) return '—';
       const chapter = R.chapterRoleLabel(user.chapterRole);
       const investor = R.investorRoleLabel(user.investorRole);
       return chapter && chapter !== 'Member' ? chapter : investor || chapter;
     };
-    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(R.schoolLabel(user.school)) + ' · ' + escape(user.classYear) + '</td><td>' + escape(standing(user)) + '</td><td>' + escape(R.committeeLabel(user.committee)) + '</td><td>' + escape(user.active ? (user.isAdmin ? 'Portal admin' : user.serviceAccount ? 'Chapter login' : 'Active') : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '</div></td></tr>').join('') : '<tr><td colspan="7">No students yet.</td></tr>';
+    $('studentList').innerHTML = data.users.length ? data.users.map(user => '<tr><td>' + escape(user.name) + '</td><td>' + escape(user.username) + '</td><td>' + escape(R.schoolLabel(user.school)) + (user.serviceAccount ? '' : ' · ' + escape(user.classYear)) + '</td><td>' + escape(standing(user)) + '</td><td>' + escape(user.serviceAccount ? '—' : R.committeeLabel(user.committee)) + '</td><td>' + escape(user.active ? (user.isAdmin ? 'Portal admin' : user.serviceAccount ? 'Chapter login' : 'Active') : 'Inactive') + '</td><td><div class="table-actions"><button type="button" data-edit-user="' + escape(user.id) + '">Edit</button>' + (user.setupDone ? '<button type="button" data-reset-user="' + escape(user.id) + '">Reset setup</button>' : '') + '<button type="button" class="danger" data-remove-user="' + escape(user.id) + '">Remove</button></div></td></tr>').join('') : '<tr><td colspan="7">No students yet.</td></tr>';
     const reviews = data.deliverables.filter(task => task.status === 'Submitted');
     $('reviewCount').textContent = reviews.length + ' awaiting review';
     $('reviewList').innerHTML = reviews.length ? reviews.map(task => '<div class="review-item"><div><h3>' + escape(task.title) + '</h3><p>' + escape(studentName(task.completedBy)) + ' · ' + escape(assignedTo(task)) + ' · submitted ' + escape(task.completedAt ? new Date(task.completedAt).toLocaleDateString() : '') + '</p></div><div class="review-actions"><button type="button" data-review="' + escape(task.id) + '" data-status="Approved">Approve</button><button type="button" data-review="' + escape(task.id) + '" data-status="Open">Return to student</button></div></div>').join('') : '<p class="empty">No deliverables are waiting for review.</p>';
@@ -157,11 +158,93 @@
     // Both exemptions are the Society's to grant, so a chapter officer never
     // sees the control. The server refuses either way.
     form.elements.serviceAccount.checked = user ? user.serviceAccount === true : false;
+    serviceFields();
     $('serviceRow').hidden = !(data.scope && data.scope.society);
+
+    pendingPhoto = null; clearPhoto = false; $('photoInput').value = '';
+    $('photoHelp').textContent = PHOTO_HELP;
+    showPhoto(user ? user.photo : '');
 
     refreshUsernameHelp(); refreshResponsibilities();
     $('studentDialog').showModal();
   }
+
+  // A shared chapter login is a way into a chapter, not a member of it. It
+  // holds no role, committee, standing, class year, contact details or
+  // photograph, so the form stops asking for any of them.
+  const MEMBER_ONLY = ['classYear', 'chapterRole', 'committee', 'investorRole', 'email', 'phone'];
+  const REQUIRED_OF_MEMBERS = ['classYear', 'chapterRole', 'committee', 'investorRole'];
+  function serviceFields() {
+    const form = $('studentForm'), service = form.elements.serviceAccount.checked;
+    for (const key of MEMBER_ONLY) {
+      form.elements[key].closest('label').hidden = service;
+      form.elements[key].required = !service && REQUIRED_OF_MEMBERS.includes(key);
+    }
+    form.querySelector('.derived-resp').hidden = service;
+    form.querySelector('.photo-field').hidden = service;
+    const editing = !!form.elements.id.value;
+    $('studentTitle').textContent = service
+      ? (editing ? 'Edit chapter login' : 'Add chapter login')
+      : (editing ? 'Edit student' : 'Add student');
+    // A chapter login is shared and never changed on first use, so it starts
+    // on a random number rather than on the school's name.
+    if (!editing && !passwordTouched) {
+      form.elements.password.value = service ? digits(12) : R.schoolLabel(form.elements.school.value);
+      if (service && !usernameTouched) { form.elements.username.value = chapterLogin(form.elements.school.value); refreshUsernameHelp(); }
+    }
+  }
+  $('studentForm').elements.serviceAccount.addEventListener('change', serviceFields);
+
+  // A picture is squared off and shrunk here so what crosses the network is
+  // small and every photograph on the team pages comes out the same size.
+  // Nothing is sent until the student is saved.
+  const PHOTO_HELP = $('photoHelp').textContent;
+  let pendingPhoto = null, clearPhoto = false;
+  function showPhoto(url) {
+    $('photoPreview').hidden = !url;
+    $('photoEmpty').hidden = !!url;
+    $('photoClear').hidden = !url;
+    if (url) $('photoPreview').src = url;
+  }
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('That file could not be read.'));
+      reader.onload = () => {
+        const image = new Image();
+        image.onerror = () => reject(new Error('That file is not an image we can use.'));
+        image.onload = () => {
+          const side = Math.min(image.width, image.height);
+          if (!side) { reject(new Error('That file is not an image we can use.')); return; }
+          const size = Math.min(640, side), canvas = document.createElement('canvas');
+          canvas.width = canvas.height = size;
+          // Cropped square from the middle, so portrait and landscape both work.
+          canvas.getContext('2d').drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        image.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  $('photoInput').addEventListener('change', async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    $('photoHelp').textContent = 'Preparing the picture…';
+    try {
+      pendingPhoto = await shrinkImage(file); clearPhoto = false;
+      showPhoto(pendingPhoto);
+      $('photoHelp').textContent = 'Ready. It is sent when you save the student.';
+    } catch (error) {
+      pendingPhoto = null; event.target.value = '';
+      $('photoHelp').textContent = error.message;
+    }
+  });
+  $('photoClear').addEventListener('click', () => {
+    pendingPhoto = null; clearPhoto = true; $('photoInput').value = '';
+    showPhoto('');
+    $('photoHelp').textContent = 'The photograph is removed when you save the student.';
+  });
 
   // Typing a name fills in the login and, for a new account, the starting
   // password. Either can be overwritten and then stops following along.
@@ -171,10 +254,9 @@
   });
   $('studentForm').elements.username.addEventListener('input', () => { usernameTouched = true; refreshUsernameHelp(); });
   $('studentForm').elements.password.addEventListener('input', () => { passwordTouched = true; });
-  $('studentForm').elements.school.addEventListener('change', event => {
-    const form = $('studentForm');
-    if (!passwordTouched && !form.elements.id.value) form.elements.password.value = R.schoolLabel(event.target.value);
-  });
+  // The starting password, and a chapter login's name, both follow the school
+  // until somebody types over them.
+  $('studentForm').elements.school.addEventListener('change', () => serviceFields());
   $('studentForm').elements.chapterRole.addEventListener('change', refreshResponsibilities);
   $('studentForm').elements.investorRole.addEventListener('change', refreshResponsibilities);
   $('addStudent').addEventListener('click', () => studentForm(null));
@@ -186,6 +268,16 @@
       reset.disabled = true;
       try { render(await api.request('resetProfile', { token: token, id: reset.dataset.resetUser })); }
       catch (error) { alert(error.message); reset.disabled = false; }
+      return;
+    }
+    const remove = event.target.closest('[data-remove-user]');
+    if (remove) {
+      const user = data.users.find(item => item.id === remove.dataset.removeUser);
+      if (!user) return;
+      if (!confirm('Remove ' + user.name + ' from the portal?\n\nTheir sign-in stops working straight away, and any deliverable assigned to them goes back to their committee. This cannot be undone.')) return;
+      remove.disabled = true;
+      try { render(await api.request('deleteUser', { token: token, id: user.id })); }
+      catch (error) { alert(error.message); remove.disabled = false; }
     }
   });
   $('studentForm').addEventListener('submit', async event => {
@@ -193,7 +285,28 @@
     const form = event.currentTarget, button = form.querySelector('button[type=submit]'), message = form.querySelector('.form-message');
     const payload = Object.fromEntries(new FormData(form)); payload.active = form.elements.active.checked; payload.isAdmin = form.elements.isAdmin.checked; payload.serviceAccount = form.elements.serviceAccount.checked; payload.token = token;
     button.disabled = true; message.textContent = '';
-    try { const result = await api.request('saveUser', payload); $('studentDialog').close(); render(result); }
+    try {
+      let result = await api.request('saveUser', payload);
+      if (pendingPhoto || clearPhoto) {
+        // A new account only has an id once it is saved, so the picture goes
+        // up second. The login is unique, so it finds the account just made.
+        const login = String(payload.username || '').trim().toLowerCase();
+        const saved = payload.id || (result.users.find(item => item.username.toLowerCase() === login) || {}).id;
+        if (saved) {
+          message.textContent = 'Saving the photograph…';
+          const photo = clearPhoto ? { clear: true } : { image: pendingPhoto };
+          try { result = await api.request('uploadPhoto', Object.assign({ token: token, id: saved }, photo)); }
+          catch (error) {
+            // The student is already saved, so show that and keep the dialog
+            // open rather than losing the rest of the edit.
+            render(result); pendingPhoto = null; clearPhoto = false;
+            message.textContent = 'Saved, but the photograph was not: ' + error.message;
+            button.disabled = false; return;
+          }
+        }
+      }
+      $('studentDialog').close(); render(result);
+    }
     catch (error) { message.textContent = error.message; }
     button.disabled = false;
   });
@@ -283,7 +396,7 @@
 
   $('seedRoster').addEventListener('click', async () => {
     const button = $('seedRoster'), status = $('publishStatus');
-    if (!confirm('Create a portal account for everyone on the website, plus the eight chapter logins?\n\nAccounts that already exist are left alone, passwords included.')) return;
+    if (!confirm('Sync the portal with the website?\n\nMissing accounts are created (plus the eight chapter logins), and existing ones take their role, committee, standing, class year and photograph from the website. No password is touched.')) return;
     button.disabled = true;
     status.className = 'publish-status';
     status.textContent = 'Reading the website roster…';
@@ -300,10 +413,10 @@
         if (taken.has(username.toLowerCase())) continue;
         const password = digits(12);
         queue.push({ shown: username + '  ' + password, payload: {
+          // A chapter login is a way in, not a member: no role, no committee,
+          // no standing, nothing the public pages or the roster care about.
           name: school.label + ' Chapter Login', username, password,
-          school: school.value, chapterRole: 'president',
-          committee: R.COMMITTEES[0].value, investorRole: 'member',
-          classYear: '', email: '', phone: '',
+          school: school.value,
           active: true, isAdmin: false, serviceAccount: true
         } });
       }
@@ -327,7 +440,28 @@
         } });
       }
 
-      if (!queue.length) { status.textContent = 'Every account already exists. Nothing to create.'; button.disabled = false; return; }
+      // Accounts that already exist are brought back into line with the
+      // website instead of being skipped: role, committee, standing, class
+      // year and photograph all come from data/people.json, so the portal and
+      // the public team pages cannot drift apart.
+      const bySlug = new Map((roster.people || []).filter(person => person.slug).map(person => [person.slug, person]));
+      const refresh = [];
+      for (const account of data.users || []) {
+        if (account.serviceAccount) continue;
+        const person = bySlug.get(R.slugify(account.name));
+        if (!person || !person.school) continue;
+        const wanted = {
+          chapterRole: person.chapterRole || 'member',
+          investorRole: person.investorRole || 'member',
+          committee: person.committee || account.committee,
+          classYear: person.classYear || account.classYear || ''
+        };
+        const changed = Object.keys(wanted).some(key => (account[key] || '') !== (wanted[key] || ''));
+        const photo = person.photo && account.photo !== person.photo ? person.photo : '';
+        if (changed || photo) refresh.push({ account, wanted, photo });
+      }
+
+      if (!queue.length && !refresh.length) { status.textContent = 'Every account already matches the website. Nothing to do.'; button.disabled = false; return; }
 
       const secrets = [];
       let made = 0;
@@ -338,8 +472,26 @@
         made++;
         data = result;
       }
+
+      let synced = 0, photos = 0;
+      for (const item of refresh) {
+        status.textContent = 'Syncing from the website… ' + (synced + 1) + ' of ' + refresh.length;
+        const a = item.account;
+        // saveUser replaces the whole record, so the fields that are not
+        // coming from the website have to be sent back as they are. No
+        // password is sent, which leaves the existing one alone.
+        data = await api.request('saveUser', { token: token, id: a.id, name: a.name, username: a.username,
+          school: a.school, email: a.email || '', phone: a.phone || '',
+          active: a.active, isAdmin: a.isAdmin === true, serviceAccount: false, ...item.wanted });
+        if (item.photo) { data = await api.request('uploadPhoto', { token: token, id: a.id, photoUrl: item.photo }); photos++; }
+        synced++;
+      }
       render(data);
-      status.textContent = made + ' account' + (made === 1 ? '' : 's') + ' created. Members sign in with their school name and must change it.';
+      const parts = [];
+      if (made) parts.push(made + ' account' + (made === 1 ? '' : 's') + ' created');
+      if (synced) parts.push(synced + ' brought into line with the website');
+      if (photos) parts.push(photos + ' photograph' + (photos === 1 ? '' : 's') + ' linked');
+      status.textContent = parts.join(', ') + '. New members sign in with their school name and must change it.';
       if (secrets.length) {
         // Shown once. They are not stored anywhere else and cannot be read
         // back: the portal keeps only a hash.

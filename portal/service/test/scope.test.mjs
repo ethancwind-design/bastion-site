@@ -249,6 +249,135 @@ test('the Society administrator is not gated', () => {
   assert(!result.error, 'the applications administrator was gated');
 });
 
+console.log('\ndeleteUser');
+const del = (state, id) => portal.action(state, { action: 'deleteUser', token: 't', id }, '1.2.3.4');
+test('a chapter officer removes a student in their own chapter', () => {
+  const state = world();
+  planted(state, 'cp');
+  del(state, 'cm');
+  assert(!state.users.some(u => u.id === 'cm'), 'the student is still there');
+});
+test("a chapter officer cannot remove another chapter's student", () => {
+  const state = world();
+  planted(state, 'cp');
+  throws(() => del(state, 'hm'), 'another chapter');
+  assert(state.users.some(u => u.id === 'hm'), 'the student was removed anyway');
+});
+test('nobody can remove their own account', () => {
+  const state = world();
+  planted(state, 'cp');
+  throws(() => del(state, 'cp'), 'your own account');
+});
+test('a chapter officer cannot remove a portal administrator', () => {
+  const state = world();
+  state.users[1].isAdmin = true;
+  planted(state, 'cp');
+  throws(() => del(state, 'cm'), 'Society administrator');
+});
+test('the Society administrator can remove a portal administrator', () => {
+  const state = world();
+  state.users[1].isAdmin = true;
+  state.sessions = { [require_hash('t')]: { kind: 'admin', userId: '', expires: Date.now() + 1e6 } };
+  del(state, 'cm');
+  assert(!state.users.some(u => u.id === 'cm'), 'the administrator is still there');
+});
+test('removing a student frees their deliverable instead of losing it', () => {
+  const state = world();
+  planted(state, 'cp');
+  del(state, 'cm');
+  const task = state.deliverables.find(t => t.id === 'd-col');
+  assert(task, 'the deliverable was deleted with the student');
+  assert(task.assignee === '', 'the deliverable is still assigned to a deleted student');
+  assert(task.committee === 'equities-retail', 'the deliverable did not fall back to the committee');
+});
+test('removing a student ends their open sessions', () => {
+  const state = world();
+  planted(state, 'cp');
+  state.sessions[require_hash('theirs')] = { kind: 'student', userId: 'cm', expires: Date.now() + 1e6 };
+  del(state, 'cm');
+  assert(!state.sessions[require_hash('theirs')], 'the removed student is still signed in');
+});
+test('removing an unknown student is refused', () => {
+  const state = world();
+  planted(state, 'cp');
+  throws(() => del(state, 'nobody'), 'not found');
+});
+
+console.log('\nuploadPhoto');
+const photo = (state, id, extra = {}) => portal.action(state, { action: 'uploadPhoto', token: 't', id, ...extra }, '1.2.3.4');
+const BLOB = 'https://abc123.public.blob.vercel-storage.com/student-portal/photos/1-xyz.jpg';
+test('a stored picture is recorded against the student', () => {
+  const state = world();
+  planted(state, 'cp');
+  photo(state, 'cm', { photoUrl: BLOB });
+  assert(state.users[1].photo === BLOB, 'the photograph was not recorded');
+});
+test('a picture for another chapter is refused', () => {
+  const state = world();
+  planted(state, 'cp');
+  throws(() => photo(state, 'hm', { photoUrl: BLOB }), 'another chapter');
+});
+test('a photo URL from somewhere else is refused', () => {
+  const state = world();
+  planted(state, 'cp');
+  throws(() => photo(state, 'cm', { photoUrl: 'https://example.com/evil.jpg' }), 'could not be stored');
+  throws(() => photo(state, 'cm', { photoUrl: 'javascript:alert(1)' }), 'could not be stored');
+  assert(state.users[1].photo === '', 'a foreign URL was recorded');
+});
+test('a photograph the website already publishes is accepted', () => {
+  const state = world();
+  planted(state, 'cp');
+  photo(state, 'cm', { photoUrl: '/media/people/heechae-ute.jpg' });
+  assert(state.users[1].photo === '/media/people/heechae-ute.jpg', 'the site photograph was refused');
+  // One with a cache-busting query string, as data/people.json carries.
+  photo(state, 'cm', { photoUrl: '/media/people/heechae-ute.jpg?v=2' });
+  assert(state.users[1].photo.endsWith('?v=2'), 'a versioned site photograph was refused');
+});
+test('a path that climbs out of the media folder is refused', () => {
+  const state = world();
+  planted(state, 'cp');
+  throws(() => photo(state, 'cm', { photoUrl: '/media/../portal/config.json' }), 'could not be stored');
+  throws(() => photo(state, 'cm', { photoUrl: '/portal/config.json' }), 'could not be stored');
+});
+test('a photograph can be removed', () => {
+  const state = world();
+  state.users[1].photo = BLOB;
+  planted(state, 'cp');
+  photo(state, 'cm', { clear: true });
+  assert(state.users[1].photo === '', 'the photograph was not removed');
+});
+
+console.log('\nsetupProfile');
+const setup = (state, input) => portal.action(state, { action: 'setupProfile', token: 't', ...input }, '1.2.3.4');
+const profile = { email: 'me@example.edu', phone: '+1 555 010 2030', industry: 'Investment Banking', target1: 'A', target2: 'B', target3: 'C' };
+test('signing up records the email address and phone number', () => {
+  const state = world();
+  planted(state, 'cm');
+  setup(state, profile);
+  assert(state.users[1].email === 'me@example.edu', 'the email was not kept');
+  assert(state.users[1].phone === '+1 555 010 2030', 'the phone number was not kept');
+  assert(state.users[1].setupDone === true, 'the profile was not marked done');
+});
+test('signing up without a real email address is refused', () => {
+  const state = world();
+  planted(state, 'cm');
+  throws(() => setup(state, { ...profile, email: '' }), 'email address');
+  throws(() => setup(state, { ...profile, email: 'not-an-address' }), 'email address');
+  assert(state.users[1].setupDone === false, 'the profile was saved anyway');
+});
+test('signing up without a real phone number is refused', () => {
+  const state = world();
+  planted(state, 'cm');
+  throws(() => setup(state, { ...profile, phone: '' }), 'phone number');
+  throws(() => setup(state, { ...profile, phone: '12345' }), 'phone number');
+  assert(state.users[1].setupDone === false, 'the profile was saved anyway');
+});
+test('the industry and target firms are still required', () => {
+  const state = world();
+  planted(state, 'cm');
+  throws(() => setup(state, { ...profile, target2: '' }), 'target2');
+});
+
 console.log('\npublishing the roster');
 // The site holds things the portal has never heard of. Publishing must carry
 // them through untouched.
@@ -271,7 +400,33 @@ test('a LinkedIn URL and photograph survive a publish', () => {
   assert(lela.linkedin.includes('lela-dicrescenzo'), 'LinkedIn URL was lost');
   assert(lela.photo === '/media/people/lela-dicrescenzo.jpg', 'photograph was lost');
   assert(lela.committeeOrder === 5, 'grid position was lost');
-  assert(lela.email === 'lela@example.edu', 'the portal edit did not land');
+  assert(!lela.email, 'a contact address must never reach the public roster');
+});
+test('contact details never reach the public roster', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  state.users[0].email = 'lela@example.edu';
+  state.users[0].phone = '+1 555 010 2030';
+  const { roster: out } = portal.mergeRoster(roster(siteEntry()), state, portal.adminScope(session(state, 'cp')));
+  const lela = out.people.find(p => p.slug === 'lela-dicrescenzo');
+  assert(!lela.email, 'the email address reached data/people.json');
+  assert(!lela.phone, 'the phone number reached data/people.json');
+});
+test('a photograph uploaded in the portal replaces the one on the site', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  state.users[0].photo = 'https://abc123.public.blob.vercel-storage.com/student-portal/photos/1.jpg';
+  const { roster: out, updated } = portal.mergeRoster(roster(siteEntry()), state, portal.adminScope(session(state, 'cp')));
+  const lela = out.people.find(p => p.slug === 'lela-dicrescenzo');
+  assert(lela.photo === state.users[0].photo, 'the uploaded photograph did not publish, got ' + lela.photo);
+  assert(updated.includes('Lela DiCrescenzo'), 'the photograph change was not reported');
+});
+test('an account with no photograph does not blank the site one', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  state.users[0].photo = '';
+  const { roster: out } = portal.mergeRoster(roster(siteEntry()), state, portal.adminScope(session(state, 'cp')));
+  assert(out.people.find(p => p.slug === 'lela-dicrescenzo').photo === '/media/people/lela-dicrescenzo.jpg', 'the site photograph was blanked');
 });
 test('a co-founder suffix and Society title survive a publish', () => {
   const state = world();
@@ -296,9 +451,10 @@ test('the Society administrator may publish every chapter', () => {
   const state = world();
   state.users[2].name = 'Daniel Adibi';
   state.users[2].email = 'changed@example.edu';
-  const harvard = siteEntry({ slug: 'daniel-adibi', name: 'Daniel Adibi', school: 'harvard', email: 'original@example.edu' });
+  state.users[2].classYear = '2028';
+  const harvard = siteEntry({ slug: 'daniel-adibi', name: 'Daniel Adibi', school: 'harvard', classYear: '2026' });
   const { roster: out } = portal.mergeRoster(roster(harvard), state, portal.adminScope({ kind: 'admin' }));
-  assert(out.people.find(p => p.slug === 'daniel-adibi').email === 'changed@example.edu', 'the Society publish did not land');
+  assert(out.people.find(p => p.slug === 'daniel-adibi').classYear === '2028', 'the Society publish did not land');
 });
 test('a student with no website entry is added', () => {
   const state = world();
@@ -356,6 +512,52 @@ test('a blank class year does not reach the website as a value', () => {
   const person = out.people.find(p => p.slug === 'yearless-person');
   assert(person, 'the account did not reach the roster at all');
   assert(person.classYear === '', 'expected a blank class year, got ' + JSON.stringify(person.classYear));
+});
+test('a chapter login needs no role, committee or standing', () => {
+  const state = world();
+  asAdmin(state, { username: 'Columbia', name: 'Columbia', school: 'columbia', active: true,
+    serviceAccount: true, password: 'Nimbus-Pinnacle-0000#',
+    chapterRole: '', committee: '', investorRole: '', classYear: '' });
+  const login = state.users.find(u => u.username === 'Columbia');
+  assert(login, 'the chapter login was refused for want of a role');
+  assert(login.chapterRole === '' && login.committee === '' && login.investorRole === '', 'a chapter login was given member fields');
+  assert(login.responsibilities === '', 'a chapter login was given duties');
+});
+test('a chapter login administers its chapter with no role at all', () => {
+  const state = world();
+  asAdmin(state, { username: 'Columbia', name: 'Columbia', school: 'columbia', active: true,
+    serviceAccount: true, password: 'Nimbus-Pinnacle-0000#' });
+  planted(state, state.users.find(u => u.username === 'Columbia').id);
+  const result = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
+  assert(!result.error, 'expected no gate, got ' + JSON.stringify(result.error));
+  assert(result.data.scope.schools.join() === 'columbia', 'wrong scope: ' + JSON.stringify(result.data.scope));
+});
+test('a chapter login is never sent through profile setup', () => {
+  const state = world();
+  asAdmin(state, { username: 'Columbia', name: 'Columbia', school: 'columbia', active: true,
+    serviceAccount: true, password: 'Nimbus-Pinnacle-0000#' });
+  const login = state.users.find(u => u.username === 'Columbia');
+  assert(login.setupDone === true, 'a chapter login would be asked to complete a profile');
+});
+test('a chapter login keeps no contact details or class year', () => {
+  const state = world();
+  asAdmin(state, { ...valid, username: 'Columbia', name: 'Columbia', school: 'columbia',
+    serviceAccount: true, password: 'Nimbus-Pinnacle-0000#', classYear: '2030',
+    email: 'chapter@example.edu', phone: '+1 555 010 2030' });
+  const login = state.users.find(u => u.username === 'Columbia');
+  assert(login.classYear === '' && !login.email && !login.phone, 'a chapter login kept member details');
+});
+test('an older chapter login loses the role it was seeded with', () => {
+  const state = portal.migrate({
+    users: [{ id: 's', username: 'Columbia', name: 'Columbia', active: true, school: 'columbia',
+      serviceAccount: true, chapterRole: 'president', committee: 'equities-retail',
+      investorRole: 'member', responsibilities: 'Run chapter meetings', classYear: '2030' }],
+    deliverables: [], sessions: {}, attempts: {}
+  });
+  const login = state.users[0];
+  assert(login.chapterRole === '' && login.committee === '' && login.investorRole === '', 'the seeded role survived');
+  const scope = portal.adminScope({ kind: 'student', userId: 's', user: login });
+  assert(scope && scope.schools.join() === 'columbia', 'the chapter login lost its access with its role');
 });
 test('a chapter officer cannot create a service account', () => {
   const state = world();

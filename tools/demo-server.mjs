@@ -76,7 +76,7 @@ for (const person of people.people) {
 }
 
 // The eight shared chapter logins. Demo passwords only: the real ones are
-// created by tools/seed-admins.mjs and never live in this repository.
+// created by tools/seed-portal.mjs and never live in this repository.
 const chapterLogins = [];
 for (const school of EMPTY ? [] : roles.SCHOOLS) {
   const username = school.value === 'penn' ? 'UPenn' : school.value[0].toUpperCase() + school.value.slice(1);
@@ -84,10 +84,9 @@ for (const school of EMPTY ? [] : roles.SCHOOLS) {
   const salt = randomBytes(32).toString('hex');
   state.users.push({
     id: randomUUID(), username, name: school.label + ' Chapter Login', active: true,
-    school: school.value, committee: roles.COMMITTEES[0].value,
-    chapterRole: 'president', investorRole: 'member',
-    responsibilities: roles.responsibilitiesFor('president', 'member').join('\n'),
-    email: '', phone: '', classYear: '-',
+    // No role, no committee, no standing: a way into the chapter, not a member.
+    school: school.value, committee: '', chapterRole: '', investorRole: '',
+    responsibilities: '', email: '', phone: '', classYear: '',
     isAdmin: false, setupDone: true, mustChangePassword: false, serviceAccount: true,
     industry: '', target1: '', target2: '', target3: '',
     photo: '', salt, passwordHash: passwordHash(password, salt)
@@ -130,6 +129,7 @@ function resolve(urlPath) {
   return null;
 }
 
+const blobs = new Map();
 const server = createServer(async (req, res) => {
   const url = req.url || '/';
 
@@ -185,6 +185,23 @@ const server = createServer(async (req, res) => {
           log: []
         } }));
       }
+      // perform() puts the picture in Vercel Blob before the synchronous
+      // write records its URL. The demo has no storage account, so it keeps
+      // the bytes in memory and serves them back from /demo-blob/ — the URL
+      // written into the state is the same shape production would store.
+      if (body.action === 'uploadPhoto' && body.clear !== true && !body.image) {
+        const path = String(body.photoUrl || '');
+        if (!/^\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?$/i.test(path) || path.includes('..')) throw new PortalError('Choose a JPEG or PNG image.');
+        body = { ...body, image: '', photoUrl: path };
+      } else if (body.action === 'uploadPhoto' && body.clear !== true) {
+        const match = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ''));
+        if (!match) throw new PortalError('Choose a JPEG or PNG image.');
+        const bytes = Buffer.from(match[2], 'base64');
+        if (bytes.length > 1500000) throw new PortalError('That image is too large. Try a smaller one.');
+        const name = 'student-portal/photos/' + Date.now() + '-' + randomUUID().slice(0, 8) + (match[1] === 'png' ? '.png' : '.jpg');
+        blobs.set(name, { bytes, type: 'image/' + match[1] });
+        body = { ...body, image: '', photoUrl: 'https://demo0000.public.blob.vercel-storage.com/' + name };
+      }
       const result = action(state, body, '127.0.0.1');
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify(result.error ? { ok: false, error: result.error } : { ok: true, data: result.data }));
@@ -194,6 +211,15 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ ok: false, error: message }));
     }
+  }
+
+  // The pictures uploaded in this run, served back so the portal and the team
+  // pages can show them. Production reads these from Vercel Blob.
+  if (url.startsWith('/demo-blob/')) {
+    const blob = blobs.get(decodeURIComponent(url.slice('/demo-blob/'.length).split('?')[0]));
+    if (!blob) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('No such picture'); }
+    res.writeHead(200, { 'content-type': blob.type, 'cache-control': 'no-store' });
+    return res.end(blob.bytes);
   }
 
   // Point the portal at this server instead of the deployed function, without
@@ -216,8 +242,8 @@ server.listen(PORT, () => {
   const show = key => credentials.filter(c => c.person.school === key && roles.isChapterAdmin(c.person.chapterRole));
   console.log('\n  Bastion demo running at http://localhost:' + PORT);
   console.log('  In-memory data seeded from data/people.json. Nothing here touches production.\n');
-  console.log('  Open the site, click Client Login, then "Admin login",');
-  console.log('  pick a chapter crest, and sign in as one of these:\n');
+  console.log('  Open the site, click Student Login, then "Admin login",');
+  console.log('  and sign in as one of these:\n');
   for (const school of roles.SCHOOLS) {
     const officers = show(school.value);
     if (!officers.length) continue;
@@ -228,10 +254,10 @@ server.listen(PORT, () => {
     }
   }
   console.log('\n  Shared chapter logins (demo passwords; the real ones come from');
-  console.log('  tools/seed-admins.mjs). These stay off the public team pages:\n');
+  console.log('  tools/seed-portal.mjs). These hold no role and no committee,');
+  console.log('  go straight to the admin page, and stay off the team pages:\n');
   for (const c of chapterLogins) console.log('     ' + c.username.padEnd(16) + c.password);
-  console.log('\n  Every other member signs in through "Student login" (pick the crest');
-  console.log('  for their chapter first) with the same');
-  console.log('  pattern: first initial + surname, password is their school.');
+  console.log('\n  Every other member signs in through "Student login" with the');
+  console.log('  same pattern: first initial + surname, password is their school.');
   console.log('  Ctrl-C to stop.\n');
 });

@@ -11,7 +11,7 @@
     return R.investorRoleLabel(member.investorRole) || 'Member';
   };
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-  let data, chapter = { members: [], events: [] }, messages = { contacts: [], messages: [] };
+  let data, chapter = { members: [], events: [] };
   const courses = [
     ['Accounting Crash Course', 'Learn the fundamentals of financial statements and how they fit together.'],
     ['Advanced Accounting', 'Explore accounting topics and the questions they raise for investors.'],
@@ -27,8 +27,25 @@
   function initials(name) {
     return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || 'B';
   }
+  // The people here are the people on the public team pages, so an account
+  // with no picture of its own shows the one the website already has for
+  // them, matched on the same slug the site builds its pages from.
+  let sitePhotos = {};
+  async function loadSitePhotos() {
+    try {
+      const response = await fetch('/data/people.json', { cache: 'no-cache' });
+      if (!response.ok) return;
+      const roster = await response.json();
+      for (const person of roster.people || []) if (person.slug && person.photo) sitePhotos[person.slug] = person.photo;
+    } catch (error) { /* the portal works without pictures */ }
+  }
+  // A data URL (an older self-uploaded picture), a Vercel Blob URL (uploaded
+  // in the admin page), or a path on this site. Nothing else is rendered.
+  const PHOTO = /^(data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+|https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[\w./%-]+|\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?)$/i;
+  function photoFor(name, photo) { return photo || sitePhotos[R.slugify(name)] || ''; }
   function avatar(name, photo) {
-    return photo && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) ? '<img src="' + escape(photo) + '" alt="">' : escape(initials(name));
+    const source = photoFor(name, photo);
+    return PHOTO.test(source) ? '<img src="' + escape(source) + '" alt="">' : escape(initials(name));
   }
   function showTab(tab) {
     const curriculum = tab === 'curriculum';
@@ -87,7 +104,6 @@
       : '<li>Your responsibilities will be added by an administrator.</li>';
     $('manageLink').hidden = !p.isAdmin;
     $('chapterManagement').hidden = !data.president;
-    $('messagesNote').textContent = data.president ? 'Message your chapter members and national leadership.' : data.national ? 'Message chapter presidents.' : 'Message your chapter president.';
     renderMeetings(data.events);
     $('teamList').innerHTML = data.team.length ? data.team.map(member => '<article class="team-member"><div class="avatar team-avatar">' + avatar(member.name, member.photo) + '</div><div><h3>' + escape(member.name) + '</h3><p class="member-role">' + escape(memberStanding(member)) + '</p>' + (member.email ? '<a href="mailto:' + encodeURIComponent(member.email) + '">' + escape(member.email) + '</a>' : '<p>Email not provided</p>') + (member.phone ? '<a href="tel:' + encodeURIComponent(member.phone) + '">' + escape(member.phone) + '</a>' : '<p>Phone not provided</p>') + '</div></article>').join('') : '<p class="empty">Your committee members will appear here once assigned.</p>';
     $('professionalProfile').innerHTML = p.setupDone ? '<dl class="profile-fields"><div><dt>Industry focus</dt><dd>' + escape(p.industry) + '</dd></div><div><dt>Target firms</dt><dd><ol><li>' + escape(p.target1) + '</li><li>' + escape(p.target2) + '</li><li>' + escape(p.target3) + '</li></ol></dd></div></dl>' : '<p class="empty" style="margin-top:18px">Complete your professional profile to add your industry focus and target firms.</p>';
@@ -108,38 +124,6 @@
     data.events = chapter.events;
     renderMeetings(chapter.events);
   }
-  function renderInbox(result) {
-    messages = result;
-    const selected = $('messageRecipient').value;
-    $('messageRecipient').innerHTML = '<option value="">Select a person</option>' + messages.contacts.map(person => '<option value="' + escape(person.id) + '">' + escape(person.name + ' · ' + (person.national ? 'National leadership' : (R.schoolLabel(person.school) || person.school))) + '</option>').join('');
-    if (messages.contacts.some(person => person.id === selected)) $('messageRecipient').value = selected;
-    $('messageContacts').innerHTML = messages.contacts.length ? '' : '<p class="empty">No contacts are available yet.</p>';
-    renderConversation();
-  }
-  function renderConversation() {
-    const recipient = $('messageRecipient').value;
-    const person = messages.contacts.find(contact => contact.id === recipient);
-    const history = messages.messages.filter(message => (message.senderId === recipient && message.recipientId === data.profile.id) || (message.recipientId === recipient && message.senderId === data.profile.id));
-    $('messageBody').disabled = !person;
-    $('messageForm').querySelector('button').disabled = !person;
-    $('messageHistory').innerHTML = !person ? '<p class="empty">Select a person to view your conversation.</p>' : history.length ? history.map(message => '<div class="message-entry"><div class="message-meta"><b>' + escape(message.senderId === data.profile.id ? 'You' : person.name) + '</b><span>' + escape(formatEventDate(message.createdAt)) + '</span></div><p>' + escape(message.body) + '</p></div>').join('') : '<p class="empty">No messages yet.</p>';
-  }
-  async function loadInbox() {
-    try { renderInbox(await api.request('inbox', { token })); }
-    catch (error) { $('messageStatus').textContent = error.message; }
-  }
-  $('messageRecipient').addEventListener('change', renderConversation);
-  $('refreshMessages').addEventListener('click', loadInbox);
-  $('messageForm').addEventListener('submit', async event => {
-    event.preventDefault();
-    const button = event.currentTarget.querySelector('button');
-    button.disabled = true; $('messageStatus').textContent = '';
-    try {
-      const result = await api.request('sendMessage', { token, recipientId: $('messageRecipient').value, body: $('messageBody').value });
-      $('messageBody').value = ''; renderInbox(result); $('messageStatus').textContent = 'Message sent.';
-    } catch (error) { $('messageStatus').textContent = error.message; }
-    button.disabled = !$('messageRecipient').value;
-  });
   $('chapterMembers').addEventListener('click', event => {
     const button = event.target.closest('[data-member]');
     if (!button) return;
@@ -267,7 +251,6 @@
   });
 
   async function afterLoad() {
-    loadInbox();
     if (data.president) {
       try { renderChapter(await api.request('chapterData', { token })); }
       catch (error) { $('chapterMessage').textContent = error.message; }
@@ -276,7 +259,15 @@
   async function load() {
     if (!token) { $('loading').hidden = true; $('error').hidden = false; $('error').innerHTML = 'Please <a href="/">sign in with Client Login</a> to open your student portal.'; return; }
     try {
-      render(await api.request('dashboard', { token: token }));
+      const [result] = await Promise.all([api.request('dashboard', { token: token }), loadSitePhotos()]);
+      // A shared chapter login is not a member and has no portal of its own.
+      // Whichever door it came through, it belongs on the admin page.
+      if (result.profile && result.profile.serviceAccount) {
+        api.setAdminToken(token);
+        location.href = '/portal/admin.html';
+        return;
+      }
+      render(result);
       $('loading').hidden = true; $('portal').hidden = false;
       afterLoad();
     } catch (error) {
