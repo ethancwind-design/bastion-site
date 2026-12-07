@@ -86,6 +86,9 @@
   function assignedTo(task) { return task.assignee ? studentName(task.assignee) : task.committee; }
   function render(result) {
     data = result;
+    // Creating accounts across every chapter is the Society's job, not a
+    // chapter officer's, and the server refuses it from anyone else anyway.
+    $('seedRoster').hidden = !(data.scope && data.scope.society);
     $('committees').innerHTML = R.COMMITTEES.map(c => '<option value="' + escape(c.value) + '">' + escape(c.label) + '</option>').join('');
     $('studentCount').textContent = data.users.length + (data.users.length === 1 ? ' student' : ' students');
     const standing = user => {
@@ -256,6 +259,92 @@
       }
       data.publishes = result.log || data.publishes;
       renderPublishes();
+    } catch (error) {
+      status.textContent = error.message;
+      status.className = 'publish-status publish-error';
+    }
+    button.disabled = false;
+  });
+
+  // Creates the roster the website already shows: one account per person in
+  // data/people.json, plus the eight shared chapter logins. Run from here so
+  // nobody needs a terminal. It is additive — an account that already exists
+  // is left exactly as it is, password included — so pressing it twice is
+  // safe, and it can be pressed again after someone new joins the site.
+  function digits(n) {
+    const bytes = new Uint32Array(n);
+    crypto.getRandomValues(bytes);
+    // Rejection-free enough for a 10-way choice out of 2^32: the bias is
+    // smaller than one part in 400 million.
+    return [...bytes].map(value => value % 10).join('');
+  }
+  const CHAPTER_LOGIN_NAME = { penn: 'UPenn' };
+  const chapterLogin = school => CHAPTER_LOGIN_NAME[school] || school.charAt(0).toUpperCase() + school.slice(1);
+
+  $('seedRoster').addEventListener('click', async () => {
+    const button = $('seedRoster'), status = $('publishStatus');
+    if (!confirm('Create a portal account for everyone on the website, plus the eight chapter logins?\n\nAccounts that already exist are left alone, passwords included.')) return;
+    button.disabled = true;
+    status.className = 'publish-status';
+    status.textContent = 'Reading the website roster…';
+    try {
+      const response = await fetch('/data/people.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Could not read the website roster.');
+      const roster = await response.json();
+
+      const taken = new Set((data.users || []).map(user => user.username.toLowerCase()));
+      const queue = [];
+
+      for (const school of R.SCHOOLS) {
+        const username = chapterLogin(school.value);
+        if (taken.has(username.toLowerCase())) continue;
+        const password = digits(12);
+        queue.push({ shown: username + '  ' + password, payload: {
+          name: school.label + ' Chapter Login', username, password,
+          school: school.value, chapterRole: 'president',
+          committee: R.COMMITTEES[0].value, investorRole: 'member',
+          classYear: '', email: '', phone: '',
+          active: true, isAdmin: false, serviceAccount: true
+        } });
+      }
+
+      for (const person of roster.people || []) {
+        if (!person.school) continue;
+        const username = R.proposeUsername(person.name);
+        if (!username || taken.has(username.toLowerCase())) continue;
+        taken.add(username.toLowerCase());
+        queue.push({ payload: {
+          name: person.name, username,
+          // The school name, which the portal makes them replace at first
+          // sign-in. Guessable from the public site, which is the point.
+          password: R.schoolLabel(person.school),
+          school: person.school,
+          chapterRole: person.chapterRole || 'member',
+          investorRole: person.investorRole || 'member',
+          committee: person.committee,
+          classYear: person.classYear || '', email: person.email || '', phone: person.phone || '',
+          active: true, isAdmin: false, serviceAccount: false
+        } });
+      }
+
+      if (!queue.length) { status.textContent = 'Every account already exists. Nothing to create.'; button.disabled = false; return; }
+
+      const secrets = [];
+      let made = 0;
+      for (const item of queue) {
+        status.textContent = 'Creating accounts… ' + (made + 1) + ' of ' + queue.length;
+        const result = await api.request('saveUser', { token: token, id: '', ...item.payload });
+        if (item.shown) secrets.push(item.shown);
+        made++;
+        data = result;
+      }
+      render(data);
+      status.textContent = made + ' account' + (made === 1 ? '' : 's') + ' created. Members sign in with their school name and must change it.';
+      if (secrets.length) {
+        // Shown once. They are not stored anywhere else and cannot be read
+        // back: the portal keeps only a hash.
+        alert('Chapter logins — copy these now, they are not shown again:\n\n' + secrets.join('\n'));
+      }
     } catch (error) {
       status.textContent = error.message;
       status.className = 'publish-status publish-error';
