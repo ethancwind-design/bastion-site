@@ -41,8 +41,7 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
   m.innerHTML=`<div class="modal-card"><button class="modal-x" id="loginX" aria-label="Close"></button>
     <p class="login-kicker" id="loginKicker">BASTION INVESTMENT SOCIETY</p>
     <h2 id="loginTitle">Student Login</h2>
-    <p class="login-intro">Choose your chapter to sign in.</p>
-    <div class="login-schools" id="loginSchools"></div>
+    <p class="login-intro">Sign in to your student portal.</p>
     <form id="loginForm">
       <label for="loginUser" id="loginUserLabel">Student Name</label>
       <input type="text" name="u" id="loginUser" autocomplete="username" required>
@@ -58,58 +57,21 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
     if(window.portalApi){resolve(window.portalApi);return}
     const script=document.createElement('script');script.src='/portal/api.js';script.onload=()=>resolve(window.portalApi);script.onerror=()=>{apiPromise=null;reject(new Error('Could not load the student portal.'))};document.head.appendChild(script);
   }));
-  const open=()=>{buildSchools();m.classList.add('open');document.getElementById('loginErr').textContent='';setTimeout(()=>document.getElementById('loginUser').focus(),30)};
+  const open=()=>{m.classList.add('open');document.getElementById('loginErr').textContent='';setTimeout(()=>document.getElementById('loginUser').focus(),30)};
   const close=()=>m.classList.remove('open');
   document.querySelectorAll('#loginBtn').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();open()}));
   document.getElementById('loginX').onclick=close;
   m.addEventListener('mousedown',e=>{if(e.target===m)close()});
   addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-  // Chapters, for the crest row on the administrator sign-in. Colours match
-  // the headings on each chapter page.
-  const CHAPTERS=[
-    ['columbia','Columbia University','#1D4F91'],['penn','University of Pennsylvania','#011F5B'],
-    ['harvard','Harvard University','#A51C30'],['yale','Yale University','#00356B'],
-    ['princeton','Princeton University','#1E1E1E'],['cornell','Cornell University','#B31B1B'],
-    ['dartmouth','Dartmouth College','#00693E'],['brown','Brown University','#4E3629']
-  ];
-  let school='';
-  // Built the first time the modal is opened, so public pages never fetch the
-  // crests until someone actually goes to sign in.
-  function buildSchools(){
-    const row=document.getElementById('loginSchools');
-    if(row.childElementCount)return;
-    row.innerHTML=CHAPTERS.map(([key,name])=>
-      '<button type="button" class="login-crest" data-school="'+key+'" title="'+name+'" aria-label="'+name+'">'+
-      '<img src="/media/logos/crest-sm/'+key+'.png" alt="" width="34" height="34" loading="lazy"></button>'
-    ).join('');
-    row.addEventListener('click',e=>{
-      const b=e.target.closest('.login-crest');if(!b)return;
-      setSchool(b.dataset.school===school?'':b.dataset.school);
-    });
-  }
-  const kicker=()=>document.getElementById('loginKicker');
-  function setSchool(key){
-    school=key;
-    const chapter=CHAPTERS.find(c=>c[0]===key);
-    document.querySelectorAll('.login-crest').forEach(b=>b.classList.toggle('on',b.dataset.school===key));
-    const el=kicker();
-    // Cross-fade the kicker rather than swapping the text outright.
-    el.classList.add('fading');
-    setTimeout(()=>{
-      el.textContent=chapter?chapter[1].toUpperCase():'BASTION INVESTMENT SOCIETY';
-      m.querySelector('.modal-card').style.setProperty('--school-accent',chapter?chapter[2]:'');
-      el.classList.remove('fading');
-    },180);
-    setIntro();
-    document.getElementById('loginErr').textContent='';
-  }
-  // The crest row and the kicker already name the chapter, so the intro never
-  // repeats the university. Kept short on purpose: at 15px in a 352px card
-  // these all sit on a single line, and a two-line intro shifts the form down.
+  // Nobody picks a chapter to sign in. The account itself says which chapter
+  // it belongs to, and the server decides what it may administer, so asking
+  // first was only ever a second way to get it wrong.
+  // Kept short on purpose: at 15px in a 352px card each of these sits on a
+  // single line, and a two-line intro shifts the form down.
   function setIntro(){
     m.querySelector('.login-intro').textContent=admin
-      ?(school?'Sign in to manage this chapter.':'Sign in to manage Bastion.')
-      :(school?'Sign in to your student portal.':'Choose your chapter to sign in.');
+      ? 'Sign in to manage your chapter.'
+      : 'Sign in to your student portal.';
   }
   m.querySelector('.login-switch').onclick=()=>{
     admin=!admin;
@@ -117,7 +79,6 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
     document.getElementById('loginUserLabel').textContent=admin?'Username':'Student Name';
     document.getElementById('loginPasswordLabel').textContent=admin?'Password':'Student Password';
     m.querySelector('.login-switch').textContent=admin?'Student login':'Admin login';
-    // The chapter carries across the switch: it is the same question either way.
     setIntro();
     document.getElementById('loginErr').textContent='';
   };
@@ -125,35 +86,32 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
     e.preventDefault();
     const f=e.target,err=document.getElementById('loginErr'),btn=f.querySelector('.enter');
     const user=f.u.value.trim(),pass=f.p.value;
-    if(!admin&&!school){err.textContent='Choose your chapter first.';return}
     if(!user||!pass){err.textContent='Enter your name and password.';return}
     btn.disabled=true;err.textContent='Signing in...';
     try{
-      if(admin&&school){
-        // A chapter is chosen, so this is an officer signing in with their own
-        // student credentials. The crest only says which chapter they are
-        // asking for; the server decides what they actually administer.
-        const api=await loadApi();
-        const s=await api.request('studentLogin',{username:user,password:pass});
-        let d;
-        try{d=await api.request('adminData',{token:s.token})}
-        catch(x){
-          // Still on a password an administrator chose: the portal page asks
-          // for a new one before anything else opens.
-          if(x.message==='password-change-required'){api.setToken(s.token);location.href='/portal/';return}
-          await api.request('logout',{token:s.token});err.textContent='That account does not manage a chapter.';btn.disabled=false;return;
-        }
-        const named=CHAPTERS.find(c=>c[0]===school);
-        if(!d.scope||!d.scope.schools.includes(school)){
-          const own=CHAPTERS.find(c=>c[0]===(d.scope&&d.scope.schools[0]));
-          await api.request('logout',{token:s.token});
-          err.textContent=own?'That account manages '+own[1]+', not '+named[1]+'.':'That account does not manage '+named[1]+'.';
-          btn.disabled=false;return;
-        }
-        api.setToken(s.token);api.setAdminToken(s.token);
-        location.href='/portal/admin.html';return;
-      }
       if(admin){
+        // Try the portal's own accounts first: a chapter login such as Yale,
+        // or an officer signing in with their student credentials. The server
+        // decides from the account alone which chapter it administers.
+        const api=await loadApi();
+        let s=null;
+        try{s=await api.request('studentLogin',{username:user,password:pass})}catch(x){s=null}
+        if(s&&s.token){
+          let d;
+          try{d=await api.request('adminData',{token:s.token})}
+          catch(x){
+            // Still on a password an administrator chose: the portal page asks
+            // for a new one before anything else opens.
+            if(x.message==='password-change-required'){api.setToken(s.token);location.href='/portal/';return}
+            await api.request('logout',{token:s.token});err.textContent='That account does not manage a chapter.';btn.disabled=false;return;
+          }
+          if(!d.scope){
+            await api.request('logout',{token:s.token});err.textContent='That account does not manage a chapter.';btn.disabled=false;return;
+          }
+          api.setToken(s.token);api.setAdminToken(s.token);
+          location.href='/portal/admin.html';return;
+        }
+        // Not a portal account, so fall back to the Society-wide sign-in.
         const d=await bastionAdminFetch(user,pass);
         if(d.ok){sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}));location.href='/portal/admin/';return}
         err.textContent=d.error==='locked'?'Too many attempts. Try again in 10 minutes.':'We could not sign you in.';

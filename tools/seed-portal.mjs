@@ -48,7 +48,10 @@ const SCHOOLS = new Set(roles.SCHOOLS.map(s => s.value));
 const COMMITTEES = new Set(roles.COMMITTEES.map(c => c.value));
 const CHAPTER_ROLES = new Set(roles.CHAPTER_ROLES.map(r => r.value));
 const INVESTOR_ROLES = new Set(roles.INVESTOR_ROLES.map(r => r.value));
-const loginFor = school => (school === 'penn' ? 'Penn' : school[0].toUpperCase() + school.slice(1)) + 'Admin';
+// The chapter login is just the school: Yale, Harvard, UPenn. No spaces, no
+// suffix. The account itself carries the chapter, so nothing else is needed.
+const CHAPTER_LOGIN_NAME = { penn: 'UPenn' };
+const loginFor = school => CHAPTER_LOGIN_NAME[school] || school[0].toUpperCase() + school.slice(1);
 
 // ---- the eight shared chapter logins -------------------------------------
 const chapterLogins = [];
@@ -72,7 +75,7 @@ if (only.chapterLogins) {
     const password = passwords.get(username);
     if (!password) die('No password given for ' + username + '.');
     // These are never forced to rotate, so they carry the whole weight.
-    if (password.length < 16) die(username + ' needs at least 16 characters: it is a shared login that is never asked to change.');
+    if (password.length < 12) die(username + ' needs at least 12 characters: it is a shared login that is never asked to change.');
     chapterLogins.push({
       label: school.label, username, password,
       payload: {

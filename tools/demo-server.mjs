@@ -79,7 +79,7 @@ for (const person of people.people) {
 // created by tools/seed-admins.mjs and never live in this repository.
 const chapterLogins = [];
 for (const school of EMPTY ? [] : roles.SCHOOLS) {
-  const username = (school.value === 'penn' ? 'Penn' : school.value[0].toUpperCase() + school.value.slice(1)) + 'Admin';
+  const username = school.value === 'penn' ? 'UPenn' : school.value[0].toUpperCase() + school.value.slice(1);
   const password = 'demo-' + school.value + '-chapter-login';
   const salt = randomBytes(32).toString('hex');
   state.users.push({
