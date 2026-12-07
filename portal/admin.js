@@ -352,7 +352,7 @@
     $('publishCount').textContent = log.length ? 'last ' + log.length : 'none yet';
     $('publishList').innerHTML = log.length ? log.map(entry => {
       const when = new Date(entry.at);
-      const counts = [entry.added ? entry.added + ' added' : '', entry.updated ? entry.updated + ' updated' : ''].filter(Boolean).join(', ') || 'no change';
+      const counts = [entry.added ? entry.added + ' added' : '', entry.updated ? entry.updated + ' updated' : '', entry.removed ? entry.removed + ' removed' : ''].filter(Boolean).join(', ') || 'no change';
       return '<div class="review-item"><div><h3>' + escape(counts) + '</h3><p>' + escape(entry.by) + ' · ' + escape(entry.scope) + ' · ' + escape(isNaN(when) ? entry.at : when.toLocaleString()) + (entry.names && entry.names.length ? ' · ' + escape(entry.names.join(', ')) : '') + '</p></div></div>';
     }).join('') : '<p class="empty">Nothing has been published to the website from here yet.</p>';
   }

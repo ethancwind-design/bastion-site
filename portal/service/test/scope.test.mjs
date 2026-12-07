@@ -456,6 +456,48 @@ test('the Society administrator may publish every chapter', () => {
   const { roster: out } = portal.mergeRoster(roster(harvard), state, portal.adminScope({ kind: 'admin' }));
   assert(out.people.find(p => p.slug === 'daniel-adibi').classYear === '2028', 'the Society publish did not land');
 });
+test('a student removed in the portal comes off the website', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  planted(state, 'cp');
+  portal.action(state, { action: 'deleteUser', token: 't', id: 'cm' }, '1.2.3.4');
+  state.removed = ['lela-dicrescenzo'];
+  state.users = state.users.filter(u => u.id !== 'cp');
+  const { roster: out, removed } = portal.mergeRoster(roster(siteEntry()), state, { society: false, schools: ['columbia'] });
+  assert(removed.includes('Lela DiCrescenzo'), 'the removal was not reported, got ' + JSON.stringify(removed));
+  assert(!out.people.some(p => p.slug === 'lela-dicrescenzo'), 'they are still on the website');
+});
+test('a publish never deletes someone it merely has no account for', () => {
+  const state = world();
+  // Nobody was removed in the portal, so the site entry stays put even though
+  // no account matches it.
+  const { roster: out, removed } = portal.mergeRoster(roster(siteEntry()), state, { society: false, schools: ['columbia'] });
+  assert(removed.length === 0, 'it removed somebody it was never told to');
+  assert(out.people.some(p => p.slug === 'lela-dicrescenzo'), 'an unrelated person was deleted from the website');
+});
+test('a removal does not reach another chapter', () => {
+  const state = world();
+  state.removed = ['daniel-adibi'];
+  const harvard = siteEntry({ slug: 'daniel-adibi', name: 'Daniel Adibi', school: 'harvard' });
+  const { roster: out, removed } = portal.mergeRoster(roster(harvard), state, { society: false, schools: ['columbia'] });
+  assert(removed.length === 0, 'a Columbia publish removed a Harvard entry');
+  assert(out.people.some(p => p.slug === 'daniel-adibi'), 'the Harvard entry is gone');
+});
+test('an account created again under the same name is not removed', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  state.removed = ['lela-dicrescenzo'];
+  const { roster: out, removed } = portal.mergeRoster(roster(siteEntry()), state, { society: false, schools: ['columbia'] });
+  assert(removed.length === 0, 'it removed someone who has an account again');
+  assert(out.people.some(p => p.slug === 'lela-dicrescenzo'), 'the re-created person was deleted');
+});
+test('removing a chapter login is not a website removal', () => {
+  const state = world();
+  state.users[1].serviceAccount = true;
+  planted(state, 'cp');
+  portal.action(state, { action: 'deleteUser', token: 't', id: 'cm' }, '1.2.3.4');
+  assert(!(state.removed || []).length, 'a chapter login was queued for website removal');
+});
 test('a student with no website entry is added', () => {
   const state = world();
   state.users[0].name = 'Brand New';

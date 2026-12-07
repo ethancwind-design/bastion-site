@@ -176,8 +176,9 @@ const server = createServer(async (req, res) => {
         const scope = adminScope(session);
         if (!scope) throw new PortalError('Administrator access required.');
         const current = JSON.parse(readFileSync(join(ROOT, 'data/people.json'), 'utf8'));
-        const { added, updated } = mergeRoster(current, state, scope);
-        const counts = [added.length ? added.length + ' added' : '', updated.length ? updated.length + ' updated' : ''].filter(Boolean).join(', ') || 'no change';
+        const { added, updated, removed } = mergeRoster(current, state, scope);
+        const counts = [added.length ? added.length + ' added' : '', updated.length ? updated.length + ' updated' : '',
+          removed.length ? removed.length + ' removed' : ''].filter(Boolean).join(', ') || 'no change';
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(JSON.stringify({ ok: true, data: {
           published: false,

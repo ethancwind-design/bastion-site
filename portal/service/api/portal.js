@@ -402,6 +402,14 @@ function action(state, input, ip) {
     if (user.isAdmin && !scope.society) fail('Only a Society administrator can remove a portal administrator.');
     if (session.kind === 'student' && session.userId === user.id) fail('You cannot remove your own account.');
     state.users = state.users.filter(item => item.id !== user.id);
+    // Remembered so the next publish takes them off the public team pages
+    // too. Only people the portal removed are ever deleted from the website:
+    // a publish never clears out an entry it merely has no account for.
+    if (!user.serviceAccount) {
+      state.removed = state.removed || [];
+      const slug = slugify(user.name);
+      if (slug && !state.removed.includes(slug)) state.removed.push(slug);
+    }
     // Their sessions stop working at once, and work assigned to them goes back
     // to the committee rather than vanishing with them.
     for (const [key, entry] of Object.entries(state.sessions)) if (entry.userId === user.id) delete state.sessions[key];
@@ -544,8 +552,20 @@ function mergeRoster(current, state, scope) {
     bySlug.set(slug, merged);
   }
 
+  // Anyone the portal removed comes off the website as well, as long as they
+  // belong to a chapter this caller may publish for and no account has since
+  // been created under the same name.
+  const removed = [];
+  for (const slug of state.removed || []) {
+    const person = bySlug.get(slug);
+    if (!person || !scope.schools.includes(person.school)) continue;
+    if (state.users.some(user => user.active && !user.serviceAccount && slugify(user.name) === slug)) continue;
+    bySlug.delete(slug);
+    removed.push(person.name || slug);
+  }
+
   const people = [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
-  return { roster: { ...current, people }, added, updated };
+  return { roster: { ...current, people }, added, updated, removed };
 }
 
 async function github(path, options = {}) {
@@ -570,14 +590,15 @@ async function publish(state, scope, session) {
   const file = await read.json();
   const current = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
 
-  const { roster, added, updated } = mergeRoster(current, state, scope);
-  if (!added.length && !updated.length) return { data: { published: false, message: 'The website already matches the portal.', log: publishLog(state, scope) } };
+  const { roster, added, updated, removed } = mergeRoster(current, state, scope);
+  if (!added.length && !updated.length && !removed.length) return { data: { published: false, message: 'The website already matches the portal.', log: publishLog(state, scope) } };
 
   const who = session.kind === 'admin' ? 'the Society administrator' : (session.user.name || session.user.username);
   const chapters = scope.society ? 'the Society' : scope.schools.join(', ');
   const message = 'Update roster from the student portal\n\n'
     + (added.length ? 'Added: ' + added.join(', ') + '\n' : '')
     + (updated.length ? 'Updated: ' + updated.join(', ') + '\n' : '')
+    + (removed.length ? 'Removed: ' + removed.join(', ') + '\n' : '')
     + '\nPublished by ' + who + ' for ' + chapters + '.\n';
 
   const write = await github('contents/' + PUBLISH_PATH, {
@@ -595,9 +616,15 @@ async function publish(state, scope, session) {
   state.publishes = state.publishes || [];
   state.publishes.unshift({
     at: new Date().toISOString(), by: who, scope: chapters,
-    added: added.length, updated: updated.length,
-    names: [...added, ...updated].slice(0, 40)
+    added: added.length, updated: updated.length, removed: removed.length,
+    names: [...added, ...updated, ...removed].slice(0, 40)
   });
+  // Only the ones that actually went: another chapter's officer still has
+  // theirs to publish.
+  if (removed.length) {
+    const gone = new Set(removed.map(name => slugify(name)));
+    state.removed = (state.removed || []).filter(slug => !gone.has(slug));
+  }
   state.publishes = state.publishes.slice(0, 200);
 
   return { data: { published: true, added: added.length, updated: updated.length, log: publishLog(state, scope) } };
