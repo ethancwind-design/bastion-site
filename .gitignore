@@ -1,3 +1,9 @@
 .DS_Store
 .vercel
 node_modules 
+
+# Local secrets for tools/seed-admins.mjs. This repository is public.
+passwords.txt
+*.secrets
+.env
+.env.*

@@ -8,9 +8,11 @@
       }).then(config => {
         const validScript = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(config.endpoint || '');
         const validPortal = /^https:\/\/[a-z0-9-]+\.vercel\.app\/api\/portal$/i.test(config.endpoint || '');
-        const localAddress = ['localhost', '127.0.0.1'].includes(location.hostname);
-        const validLocal = localAddress && config.endpoint === '/api/portal';
-        if (!validScript && !validPortal && !validLocal) {
+        // Same-origin: the API is served by the website's own Vercel project,
+        // from api/portal.js in this repository. A relative path cannot point
+        // anywhere but this site, so it needs no host check.
+        const validSameOrigin = config.endpoint === '/api/portal';
+        if (!validScript && !validPortal && !validSameOrigin) {
           throw new Error('The student portal is not configured yet.');
         }
         return config.endpoint;

@@ -9,7 +9,7 @@
   const license = credit.licenseUrl
     ? '<a href="' + credit.licenseUrl + '">' + credit.license + '</a>'
     : credit.license;
-  const PRESIDENTS = {"yale": {"name": "Mikaela Gee", "url": "https://www.linkedin.com/in/mikaela-gee-6885b628a/", "photo": "/media/people/mikaela-gee.jpg"}, "harvard": {"name": "Daniel Adibi", "url": "https://www.linkedin.com/in/daniel-adibi-05885a239/", "photo": "/media/people/daniel-adibi.jpg"}, "princeton": {"name": "Luke Pierce", "url": "https://www.linkedin.com/in/luke-w-pierce/", "photo": "/media/people/luke-pierce.jpg"}, "penn": {"name": "Ethan Wind", "url": "https://www.linkedin.com/in/ethanwind/", "photo": "/media/people/ethan-wind.jpg"}, "cornell": {"name": "Sisi Xu", "url": "https://www.linkedin.com/in/sisixu08/", "photo": "/media/people/sisi-xu.jpg"}, "dartmouth": {"name": "Karen Park", "url": "https://www.linkedin.com/in/jiminkarenpark/", "photo": "/media/people/karen-park.jpg"}, "columbia": {"name": "Lela DiCrescenzo", "url": "https://www.linkedin.com/in/lela-dicrescenzo-b72959371/", "photo": "/media/people/lela-dicrescenzo.jpg"}};
+  const PRESIDENTS = {"harvard":{"name":"Daniel Adibi","url":"https://www.linkedin.com/in/daniel-adibi-05885a239/","photo":"/media/people/daniel-adibi.jpg"},"penn":{"name":"Ethan Wind","url":"https://www.linkedin.com/in/ethanwind/","photo":"/media/people/ethan-wind.jpg"},"dartmouth":{"name":"Karen Park","url":"https://www.linkedin.com/in/jiminkarenpark/","photo":"/media/people/karen-park.jpg"},"columbia":{"name":"Lela DiCrescenzo","url":"https://www.linkedin.com/in/lela-dicrescenzo-b72959371/","photo":"/media/people/lela-dicrescenzo.jpg"},"princeton":{"name":"Luke Pierce","url":"https://www.linkedin.com/in/luke-w-pierce/","photo":"/media/people/luke-pierce.jpg"},"yale":{"name":"Mikaela Gee","url":"https://www.linkedin.com/in/mikaela-gee-6885b628a/","photo":"/media/people/mikaela-gee.jpg"},"cornell":{"name":"Sisi Xu","url":"https://www.linkedin.com/in/sisixu08/","photo":"/media/people/sisi-xu.jpg"}};
   const pres = PRESIDENTS[key];
   const presCard = pres
     ? '<a class="pc" href="' + pres.url + '" target="_blank" rel="noopener"><h3>' + pres.name + '</h3><p class="pt">Campus President</p>' + (pres.photo ? '<div class="ph pic"><img src="' + pres.photo + '" alt="' + pres.name + '" loading="lazy"></div>' : '<div class="ph"><span></span></div>') + '</a>'
@@ -21,59 +21,10 @@
     return p.url ? '<a class="pc" href="' + p.url + '" target="_blank" rel="noopener">' + inner + '</a>' : '<article class="pc">' + inner + '</article>';
   };
   const VP_ROLES = ['Vice President of Internal Affairs', 'Vice President of External Affairs', 'Vice President of Community Outreach'];
-  const OFFICERS = {
-    yale: { 'Vice President of Internal Affairs': { name: 'Alana Gould', url: 'https://www.linkedin.com/in/alana-gould-86bb57343/', photo: '/media/people/alana-gould.jpg' } },
-    penn: { 'Vice President of External Affairs': { name: 'James Horangic', url: 'https://www.linkedin.com/in/james-horangic-314026364/', photo: '/media/people/james-horangic.jpg' } },
-    columbia: { 'Vice President of Community Outreach': { name: 'Hugo Eechaute', url: 'https://www.linkedin.com/in/hugoeechaute/', photo: '/media/people/hugo-eechaute.jpg' }, 'Vice President of Internal Affairs': { name: 'Sophia Kalochoritis', url: 'https://www.linkedin.com/in/skalochoritis/', photo: '/media/people/sophia-kalochoritis.jpg' }, 'Vice President of External Affairs': { name: 'Fateh Arif Kerimli', url: 'https://www.linkedin.com/in/fateh-arif-kerimli/', photo: '/media/people/fateh-arif-kerimli.jpg', suffix: ' &amp; Co-Founder' } }
-  };
+  const OFFICERS = {"yale":{"Vice President of Internal Affairs":{"name":"Alana Gould","url":"https://www.linkedin.com/in/alana-gould-86bb57343/","photo":"/media/people/alana-gould.jpg"}},"columbia":{"Vice President of External Affairs":{"name":"Fateh Arif Kerimli","url":"https://www.linkedin.com/in/fateh-arif-kerimli/","photo":"/media/people/fateh-arif-kerimli.jpg","suffix":" &amp; Co-Founder"},"Vice President of Community Outreach":{"name":"Hugo Eechaute","url":"https://www.linkedin.com/in/hugoeechaute/","photo":"/media/people/hugo-eechaute.jpg"},"Vice President of Internal Affairs":{"name":"Sophia Kalochoritis","url":"https://www.linkedin.com/in/skalochoritis/","photo":"/media/people/sophia-kalochoritis.jpg"}},"penn":{"Vice President of External Affairs":{"name":"James Horangic","url":"https://www.linkedin.com/in/james-horangic-314026364/","photo":"/media/people/james-horangic.jpg"}}};
   const officers = presCard + VP_ROLES.map((role) => { const o = (OFFICERS[key] || {})[role]; return o ? card(Object.assign({}, o, { role: role + (o.suffix || '') })) : ''; }).join('');
   const interviewing = key !== 'penn' && key !== 'columbia';
-  const MEMBERS = {
-    cornell: [
-      { name: 'Yuvan de Chassey', role: 'Member, Equities: Industrials', url: 'https://www.linkedin.com/in/yuvan-de-buretel-de-chassey/', photo: '/media/people/yuvan-de-chassey.jpg' }
-    ],
-    dartmouth: [
-      { name: 'Maura O&rsquo;Scannlain', role: 'Associate Portfolio Manager, Equities: Retail', url: 'https://www.linkedin.com/in/maura-o-scannlain-110106396/', photo: '/media/people/maura-oscannlain.jpg' },
-      { name: 'Vaibhav Rastogi', role: 'Member, Energy &amp; Infrastructure', photo: '/media/people/vaibhav-rastogi.jpg' }
-    ],
-    yale: [
-      { name: 'Joshua King', role: 'Member, Equities: Financials', url: 'https://www.linkedin.com/in/joshuaking8/', photo: '/media/people/joshua-king.jpg' },
-      { name: 'Kristin Chen', role: 'Member, Real Estate', url: 'https://www.linkedin.com/in/kristin-chen-b797a840b/', photo: '/media/people/kristin-chen.jpg' },
-      { name: 'Johnny Guo', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/johnny-guo-212bb22a5/', photo: '/media/people/johnny-guo.jpg' },
-    ],
-    princeton: [
-      { name: 'Krish Bharwani', role: 'Member, Equities: Financials', url: 'https://www.linkedin.com/in/krish-bharwani-aa0626313/' }
-    ],
-    harvard: [
-      { name: 'Ryan Casey', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/ryancasey-/', photo: '/media/people/ryan-casey.jpg' },
-      { name: 'Buhlebenkosi Mhlongo', role: 'Associate Portfolio Manager, Equities: Retail', url: 'https://www.linkedin.com/in/buhlebenkosi-mhlongo-895285361/', photo: '/media/people/buhlebenkosi-mhlongo.jpg' }
-    ],
-    penn: [
-      { name: 'Nathan Lee', role: 'Associate Portfolio Manager, Venture Capital', url: 'https://www.linkedin.com/in/nathan-lee-161259394/', photo: '/media/people/nathan-lee.jpg' },
-      { name: 'Alessandro Cecchini', role: 'Associate Portfolio Manager, Equities: Tech', url: 'https://www.linkedin.com/in/a-cecchini/', photo: '/media/people/alessandro-cecchini.jpg' },
-      { name: 'Albert Armin', role: 'Head of Risk', url: 'https://www.linkedin.com/in/albert-armin-07110026b/', photo: '/media/people/albert-armin.jpg' },
-      { name: 'Ryan Watach', role: 'Portfolio Manager, Venture Capital', url: 'https://www.linkedin.com/in/ryan-watach/', photo: '/media/people/ryan-watach.jpg' },
-      { name: 'Asher Wan', role: 'Portfolio Manager, Equities: Financials', url: 'https://www.linkedin.com/in/asherwan/', photo: '/media/people/asher-wan.jpg' },
-      { name: 'Arna Rakhimbergenova', role: 'Portfolio Manager, Energy &amp; Infrastructure', url: 'https://www.linkedin.com/in/arnusikon/', photo: '/media/people/arna-rakhimbergenova.jpg' },
-      { name: 'David Bratucu', role: 'Co-Founder &amp; Chief Investment Officer', url: 'https://www.linkedin.com/in/david-bratucu/', photo: '/media/people/david-bratucu.jpg' },
-      { name: 'Giacomo Maffre', role: 'Head of Portfolio Analytics', url: 'https://www.linkedin.com/in/giacomo-maffre/', photo: '/media/people/giacomo-maffre.jpg?v=2' },
-      { name: 'Rasmus Suonio', role: 'Head of Trading &amp; Execution', url: 'https://www.linkedin.com/in/rasmus-suonio/', photo: '/media/people/rasmus-suonio.jpg' },
-      { name: 'Adam Polzien', role: 'Portfolio Manager, Equities: Industrials', url: 'https://www.linkedin.com/in/adam-polzien-0a29a1262/', photo: '/media/people/adam-polzien.jpg' },
-      { name: 'José Galindo', role: 'Member, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/jose-g-galindo/', photo: '/media/people/jose-galindo.jpg' },
-      { name: 'Jonah Begley', role: 'Member &amp; Co-Founder, Equities: Tech', url: 'https://www.linkedin.com/in/jonah-begley-b0b92322a/', photo: '/media/people/jonah-begley.jpg' },
-      { name: 'Stanley Yang', role: 'Associate Portfolio Manager, Venture Capital', url: 'https://www.linkedin.com/in/stanley-yang-933652369/', photo: '/media/people/stanley-yang.jpg' }
-    ],
-    columbia: [
-      { name: 'Paul du Pontavice', role: 'Associate Portfolio Manager, Energy &amp; Infrastructure', url: 'https://www.linkedin.com/in/paul-du-pontavice/', photo: '/media/people/paul-du-pontavice.jpg' },
-      { name: 'Andrew Watcharananan', role: 'Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/andrew-watcharananan-627aa9348/', photo: '/media/people/andrew-watcharananan.jpg' },
-      { name: 'Dean Karuhadej', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/varis-karuhadej-542616330/', photo: '/media/people/dean-karuhadej.jpg' },
-      { name: 'Aituar Kurmambay', role: 'Associate Portfolio Manager, Global Quantitative Strategies', url: 'https://www.linkedin.com/in/aituar-kurmambay-4238bb3a1/', photo: '/media/people/aituar-kurmambay.jpg' },
-      { name: 'Manuel Trelles', role: 'Associate Portfolio Manager, Fixed Income', url: 'https://www.linkedin.com/in/manuel-trelles-a559a437a/', photo: '/media/people/manuel-trelles.jpg' },
-      { name: 'Pavani Rhoads', role: 'Portfolio Manager, Real Estate', url: 'https://www.linkedin.com/in/pavani-rhoads-0348582a5/', photo: '/media/people/pavani-rhoads.jpg' },
-      { name: 'Amelie Piergentili', role: 'Member, Equities: Tech', url: 'https://www.linkedin.com/in/amelie-piergentili-b832072a5/', photo: '/media/people/amelie-piergentili.jpg' },
-      { name: 'Aura Ackerman Sandoval', role: 'Member, Fixed Income', url: 'https://www.linkedin.com/in/aura-ackerman-sandoval-3507b33ba/', photo: '/media/people/aura-ackerman-sandoval.jpg' }
-    ]
-  };
+  const MEMBERS = {"penn":[{"name":"Adam Polzien","role":"Portfolio Manager, Equities: Industrials","url":"https://www.linkedin.com/in/adam-polzien-0a29a1262/","photo":"/media/people/adam-polzien.jpg"},{"name":"Albert Armin","role":"Head of Risk","url":"https://www.linkedin.com/in/albert-armin-07110026b/","photo":"/media/people/albert-armin.jpg"},{"name":"Alessandro Cecchini","role":"Associate Portfolio Manager, Equities: Tech","url":"https://www.linkedin.com/in/a-cecchini/","photo":"/media/people/alessandro-cecchini.jpg"},{"name":"Arna Rakhimbergenova","role":"Portfolio Manager, Energy &amp; Infrastructure","url":"https://www.linkedin.com/in/arnusikon/","photo":"/media/people/arna-rakhimbergenova.jpg"},{"name":"Asher Wan","role":"Portfolio Manager, Equities: Financials","url":"https://www.linkedin.com/in/asherwan/","photo":"/media/people/asher-wan.jpg"},{"name":"David Bratucu","role":"Co-Founder &amp; Chief Investment Officer","url":"https://www.linkedin.com/in/david-bratucu/","photo":"/media/people/david-bratucu.jpg"},{"name":"Giacomo Maffre","role":"Head of Portfolio Analytics","url":"https://www.linkedin.com/in/giacomo-maffre/","photo":"/media/people/giacomo-maffre.jpg?v=2"},{"name":"Rasmus Suonio","role":"Head of Trading &amp; Execution","url":"https://www.linkedin.com/in/rasmus-suonio/","photo":"/media/people/rasmus-suonio.jpg"},{"name":"Ryan Watach","role":"Portfolio Manager, Venture Capital","url":"https://www.linkedin.com/in/ryan-watach/","photo":"/media/people/ryan-watach.jpg"},{"name":"Stanley Yang","role":"Associate Portfolio Manager, Venture Capital","url":"https://www.linkedin.com/in/stanley-yang-933652369/","photo":"/media/people/stanley-yang.jpg"},{"name":"Yi An","role":"Member","photo":"/media/people/yi-an.jpg"}],"columbia":[{"name":"Aituar Kurmambay","role":"Associate Portfolio Manager, Global Quantitative Strategies","url":"https://www.linkedin.com/in/aituar-kurmambay-4238bb3a1/","photo":"/media/people/aituar-kurmambay.jpg"},{"name":"Amelie Piergentili","role":"Member, Equities: Tech","url":"https://www.linkedin.com/in/amelie-piergentili-b832072a5/","photo":"/media/people/amelie-piergentili.jpg"},{"name":"Andrew Watcharananan","role":"Portfolio Manager, Global Quantitative Strategies","url":"https://www.linkedin.com/in/andrew-watcharananan-627aa9348/","photo":"/media/people/andrew-watcharananan.jpg"},{"name":"Aura Ackerman Sandoval","role":"Member, Fixed Income","url":"https://www.linkedin.com/in/aura-ackerman-sandoval-3507b33ba/","photo":"/media/people/aura-ackerman-sandoval.jpg"},{"name":"Dean Karuhadej","role":"Associate Portfolio Manager, Global Quantitative Strategies","url":"https://www.linkedin.com/in/varis-karuhadej-542616330/","photo":"/media/people/dean-karuhadej.jpg"},{"name":"Manuel Trelles","role":"Associate Portfolio Manager, Fixed Income","url":"https://www.linkedin.com/in/manuel-trelles-a559a437a/","photo":"/media/people/manuel-trelles.jpg"},{"name":"Paul du Pontavice","role":"Associate Portfolio Manager, Energy &amp; Infrastructure","url":"https://www.linkedin.com/in/paul-du-pontavice/","photo":"/media/people/paul-du-pontavice.jpg"},{"name":"Pavani Rhoads","role":"Portfolio Manager, Real Estate","url":"https://www.linkedin.com/in/pavani-rhoads-0348582a5/","photo":"/media/people/pavani-rhoads.jpg"}],"harvard":[{"name":"Buhlebenkosi Mhlongo","role":"Associate Portfolio Manager, Equities: Retail","url":"https://www.linkedin.com/in/buhlebenkosi-mhlongo-895285361/","photo":"/media/people/buhlebenkosi-mhlongo.jpg"},{"name":"Ryan Casey","role":"Associate Portfolio Manager, Global Quantitative Strategies","url":"https://www.linkedin.com/in/ryancasey-/","photo":"/media/people/ryan-casey.jpg"}],"yale":[{"name":"Johnny Guo","role":"Associate Portfolio Manager, Global Quantitative Strategies","url":"https://www.linkedin.com/in/johnny-guo-212bb22a5/","photo":"/media/people/johnny-guo.jpg"},{"name":"Joshua King","role":"Member, Equities: Financials","url":"https://www.linkedin.com/in/joshuaking8/","photo":"/media/people/joshua-king.jpg"},{"name":"Kristin Chen","role":"Member, Real Estate","url":"https://www.linkedin.com/in/kristin-chen-b797a840b/","photo":"/media/people/kristin-chen.jpg"}],"princeton":[{"name":"Krish Bharwani","role":"Member, Equities: Financials","url":"https://www.linkedin.com/in/krish-bharwani-aa0626313/"}],"dartmouth":[{"name":"Maura O&rsquo;Scannlain","role":"Associate Portfolio Manager, Equities: Retail","url":"https://www.linkedin.com/in/maura-o-scannlain-110106396/","photo":"/media/people/maura-oscannlain.jpg"},{"name":"Vaibhav Rastogi","role":"Member, Energy &amp; Infrastructure","photo":"/media/people/vaibhav-rastogi.jpg"}],"cornell":[{"name":"Yuvan de Chassey","role":"Member, Equities: Industrials","url":"https://www.linkedin.com/in/yuvan-de-buretel-de-chassey/","photo":"/media/people/yuvan-de-chassey.jpg"}]};
   const memberList = (MEMBERS[key] || []).filter((m) => m.name !== 'First Last');
   const members = memberList.map(card).join('');
 
@@ -97,7 +48,7 @@
   root.innerHTML = [
     '<header>',
       '<a class="logo" href="/"><img src="/media/logo.png" alt="">BASTION<span class="tag">Investment Society</span></a>',
-      '<nav id="nav"><a href="/">Our Purpose</a><a href="/what-we-do">Our Goals</a><a href="/our-fund">Our Fund</a><div class="dd"><a href="/chapters" class="ddt on" aria-haspopup="true">Our Team</a><div class="ddm"><a href="/chapters" class="on">Chapters</a><a href="/investment-team">Committees</a></div></div></nav>',
+      '<nav id="nav"><a href="/">Our Purpose</a><a href="/what-we-do">Our Goals</a><a href="/our-fund">Our Fund</a><div class="dd"><a href="/chapters" class="ddt on" aria-haspopup="true">Our Team</a><div class="ddm"><a href="/chapters" class="on">School Chapter</a><a href="/investment-team">Research Teams</a><a href="/investment-board">Investment Board</a></div></div></nav>',
       '<a class="login" href="#" id="loginBtn">Client Login</a>',
       '<button class="burger" id="burger" aria-label="Menu"></button>',
     '</header>',
@@ -105,7 +56,7 @@
       '<section class="chapter-hero" aria-labelledby="chapter-title">',
         '<div class="chapter-wrap chapter-hero-inner">',
           '<div class="chapter-hero-copy">',
-            '<div class="chapter-breadcrumb"><a href="/chapters/">Our Chapters</a><span aria-hidden="true">/</span><span>' + chapter.name + '</span></div>',
+            '<div class="chapter-breadcrumb"><a href="/chapters/">School Chapter</a><span aria-hidden="true">/</span><span>' + chapter.name + '</span></div>',
             '<img class="chapter-hero-crest" src="' + chapter.crest + '" alt="' + chapter.name + ' crest">',
             '<h1 id="chapter-title">' + chapter.name + '</h1>',
             '<p class="chapter-location">' + chapter.location + '</p>',
