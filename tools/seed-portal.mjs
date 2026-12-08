@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Seeds the student portal: the 42 member accounts from data/people.json, and
+// Seeds the student portal: member accounts from data/people.json, and
 // the eight shared chapter logins (ColumbiaAdmin and so on).
 //
 // Nothing secret lives in this file. This repository is public, so the Society
@@ -89,14 +89,16 @@ if (only.chapterLogins) {
   }
 }
 
-// ---- the 42 member accounts ----------------------------------------------
+// ---- member accounts -----------------------------------------------------
 const members = [];
+const unassigned = [];
 if (only.students) {
   const seen = new Map();
   for (const person of people.people) {
     if (!person.school) continue;
     const where = person.name;
     if (!SCHOOLS.has(person.school)) die('Unknown school for ' + where + ': ' + person.school);
+    if (!person.committee) { unassigned.push(where); continue; }
     if (!COMMITTEES.has(person.committee)) die('Unknown committee for ' + where + ': ' + person.committee);
     const chapterRole = person.chapterRole || 'member';
     const investorRole = person.investorRole || 'member';
@@ -145,7 +147,9 @@ async function call(action, body) {
 }
 
 console.log('\n  Portal: ' + endpoint);
-console.log('  ' + members.length + ' member accounts, ' + chapterLogins.length + ' chapter logins.\n');
+console.log('  ' + members.length + ' member accounts, ' + chapterLogins.length + ' chapter logins.');
+if (unassigned.length) console.log('  Skipped until assigned a research team: ' + unassigned.join(', '));
+console.log();
 
 if (DRY) {
   for (const entry of chapterLogins) console.log('    chapter   ' + entry.username.padEnd(18) + entry.label);
