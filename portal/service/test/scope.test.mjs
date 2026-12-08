@@ -17,7 +17,7 @@ const SOURCE = join(HERE, '../api/portal.js');
 const src = readFileSync(SOURCE, 'utf8')
   .replace(/^import \{[^}]*\} from '@vercel\/blob';$/m,
     'const get = null, put = null; class BlobPreconditionFailedError extends Error {}')
-  + '\nexport { action, adminScope, adminData, migrate, responsibilitiesFor, mergeRoster, slugify, PortalError };\n';
+  + '\nexport { action, applications, adminScope, adminData, migrate, responsibilitiesFor, mergeRoster, slugify, PortalError };\n';
 
 const dir = mkdtempSync(join(tmpdir(), 'portal-test-'));
 const file = join(dir, 'portal.mjs');
@@ -756,6 +756,20 @@ test('an officer sets photos in their chapter only', () => {
   const url = '/media/people/x.jpg';
   call(state, 'cp', { action: 'uploadPhoto', id: 'cm', photoUrl: url });
   throws(() => call(state, 'cp', { action: 'uploadPhoto', id: 'hm', photoUrl: url }), 'another chapter');
+});
+
+console.log('\napplications');
+test('anyone can record an application, and it lands in the right chapter', () => {
+  const state = world();
+  portal.action(state, { action: 'recordApplication', name: 'Pat Doe', school: 'Columbia University', email: 'pat@x.edu', phone: '1', committees: ['Fixed Income'], contribution: 'x' }, '1.2.3.4');
+  portal.action(state, { action: 'recordApplication', name: 'Sam Roe', school: 'Harvard University', email: 'sam@x.edu' }, '1.2.3.4');
+  const columbia = portal.applications(state, portal.adminScope(session(state, 'cp')));
+  assert(columbia.rows.length === 1 && columbia.rows[0].includes('Pat Doe'), 'Columbia should see only its applicant');
+  assert(portal.applications(state, portal.adminScope(MASTER)).rows.length === 2, 'master should see both');
+});
+test('an application without a name or email is refused', () => {
+  const state = world();
+  throws(() => portal.action(state, { action: 'recordApplication', name: '', email: 'x' }, '1.2.3.4'), 'Missing');
 });
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

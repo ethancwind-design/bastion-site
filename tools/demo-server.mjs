@@ -27,11 +27,11 @@ const PORT = Number(argv[argv.indexOf('--port') + 1]) || 8000;
 const source = readFileSync(join(ROOT, 'portal/service/api/portal.js'), 'utf8')
   .replace(/^import \{[^}]*\} from '@vercel\/blob';$/m,
     'const get = null, put = null; class BlobPreconditionFailedError extends Error {}')
-  + '\nexport { action, mergeRoster, adminScope, applicationScope, requireSession, PortalError };\n';
+  + '\nexport { action, mergeRoster, adminScope, applicationScope, applications, requireSession, PortalError };\n';
 const dir = await mkdtemp(join(tmpdir(), 'bastion-demo-'));
 const modulePath = join(dir, 'portal.mjs');
 await writeFile(modulePath, source);
-const { action, mergeRoster, adminScope, applicationScope, requireSession, PortalError } = await import(pathToFileURL(modulePath).href);
+const { action, mergeRoster, adminScope, applicationScope, applications, requireSession, PortalError } = await import(pathToFileURL(modulePath).href);
 
 // ---- seed ------------------------------------------------------------------
 const roles = createRequire(import.meta.url)(join(ROOT, 'portal/roles.js'));
@@ -50,7 +50,11 @@ function login(name) {
   return candidate;
 }
 
-const state = { users: [], deliverables: [], sessions: {}, attempts: {} };
+const state = { users: [], deliverables: [], sessions: {}, attempts: {}, applications: { imported: true, rows: [
+  { Timestamp: '2026-11-24', 'Full Name': 'Faisal Alzarouni', School: 'University of Pennsylvania', 'Phone Number': '2158688626', Email: 'faisal@example.edu' },
+  { Timestamp: '2026-11-25', 'Full Name': 'Priya Raman', School: 'Columbia University', 'Phone Number': '9175550143', Email: 'priya@example.edu' },
+  { Timestamp: '2026-11-27', 'Full Name': 'Ana Ferreira', School: 'Harvard University', 'Phone Number': '6175550117', Email: 'ana@example.edu' }
+] } };
 // DEMO_EMPTY=1 starts with no accounts at all, which is what production looks
 // like before anyone has been seeded. Use it to exercise tools/seed-portal.mjs
 // end to end.
@@ -156,19 +160,8 @@ const server = createServer(async (req, res) => {
         const session = requireSession(state, body.token);
         const scope = applicationScope(session);
         if (!scope) throw new PortalError('Only officers and portfolio managers can read applications.');
-        const headers = ['Timestamp', 'Full Name', 'School', 'Phone Number', 'Why do you want to join Bastion?', 'Email'];
-        const all = [
-          ['2026-11-24', 'Faisal Alzarouni', 'University of Pennsylvania', '2158688626', 'Interested in the fund', 'faisal@example.edu'],
-          ['2026-11-25', 'Priya Raman', 'Columbia University', '9175550143', 'Equities research', 'priya@example.edu'],
-          ['2026-11-26', 'Tom Whitlock', 'Columbia University', '9175550199', 'Existing member', 'tom@example.edu'],
-          ['2026-11-27', 'Ana Ferreira', 'Harvard University', '6175550117', 'Quant strategies', 'ana@example.edu']
-        ];
-        const labels = Object.fromEntries(roles.SCHOOLS.map(s => [s.label.toLowerCase(), s.value]));
-        const rows = scope.society ? all : all.filter(r => scope.schools.includes(labels[r[2].toLowerCase()]));
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-        return res.end(JSON.stringify({ ok: true, data: {
-          headers, rows, hidden: all.length - rows.length, society: scope.society
-        } }));
+        return res.end(JSON.stringify({ ok: true, data: applications(state, scope) }));
       }
 
       // Publishing commits to GitHub, which the demo must never do. It is

@@ -237,6 +237,9 @@
         const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
         const j=await r.json();
         if(!j.ok)throw new Error(j.error||'failed');
+        // A copy for the portal, where officers read applications. The resume
+        // stays in the sheet; a failure here never blocks the applicant.
+        fetch('/api/portal',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'recordApplication',name:d.name,school:d.school,email:d.email,phone:d.phone,contribution:d.contribution,committees:committees.map(c=>c.name)})}).catch(()=>{});
         try{localStorage.removeItem(DKEY)}catch(e){}card.classList.add('sent');window.scrollTo({top:0,behavior:'smooth'});
       }catch(_){
         err.innerHTML='Something went wrong. Please try again, or email <a href="mailto:bastioninvestmentsociety@gmail.com">bastioninvestmentsociety@gmail.com</a>.';

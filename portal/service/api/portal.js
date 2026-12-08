@@ -5,7 +5,7 @@ const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const PHOTO_DIR = 'student-portal/photos/';
-const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto', 'saveMembership']);
+const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto', 'saveMembership', 'recordApplication']);
 const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'serviceAccount', 'industry', 'target1', 'target2', 'target3', 'photo'];
 
 // Kept in step by hand with portal/roles.js on the website: this function is
@@ -384,6 +384,7 @@ function action(state, input, ip) {
     return { data: newSession(state, 'student', user.id, master) };
   }
   if (input.action === 'logout') { delete state.sessions[tokenHash(input.token)]; return { data: {} }; }
+  if (input.action === 'recordApplication') return { data: recordApplication(state, input) };
   const session = requireSession(state, input.token);
 
   // An account still carrying a handed-out password can do exactly one thing:
@@ -782,38 +783,87 @@ async function githubError(verb, response) {
 // does not have those, so the service holds them and fetches on their behalf,
 // then cuts the applications down to the officer's own chapter.
 //
-async function applications(scope) {
-  const user = process.env.APPLICATIONS_USER, pass = process.env.APPLICATIONS_PASS;
-  if (!user || !pass) fail('Applications are not connected to this service yet. The applications sign-in has to be added to it first.');
-
-  const response = await fetch(ADMIN_ENDPOINT, {
-    method: 'POST',
-    headers: { 'content-type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'list', user, pass }),
-    signal: AbortSignal.timeout(20000)
-  });
-  if (!response.ok) fail('The applications sheet could not be reached just now. Try again.');
-  const data = await response.json();
-  if (!data.ok) fail('The applications sheet refused the request.');
-
-  const headers = data.headers || [];
-  let rows = data.rows || [];
-  let hidden = 0;
-
+// Applications are kept in the portal's own private store. The website's
+// form sends a copy here after the Google Sheet accepts it, and the rows that
+// were already in the sheet are copied in once by importApplications. The
+// sheet is never asked to list applications again, so no shared password is
+// needed to read them.
+const APPLICATION_FIELDS = {
+  name: ['full name', 'name'], school: ['school'], email: ['email', 'email address'],
+  phone: ['phone number', 'phone'], committees: ['research teams', 'committees'],
+  contribution: ['building bastion', 'why do you want to join bastion?']
+};
+const APPLICATION_LABELS = { name: 'Full Name', school: 'School', email: 'Email', phone: 'Phone Number', committees: 'Research Teams', contribution: 'Building Bastion' };
+function applicationStore(state) {
+  state.applications ||= { imported: false, rows: [] };
+  return state.applications;
+}
+// Picks the column a field belongs in: the sheet's own name for it when the
+// imported rows have one, so old and new applications line up.
+function applicationColumn(store, field) {
+  const known = new Set(store.rows.flatMap(row => Object.keys(row)));
+  for (const name of known) if (APPLICATION_FIELDS[field].includes(name.trim().toLowerCase())) return name;
+  return APPLICATION_LABELS[field];
+}
+function recordApplication(state, input) {
+  const store = applicationStore(state);
+  if (store.rows.length >= 5000) fail('Applications are full.');
+  const row = { Timestamp: new Date().toISOString() };
+  const limits = { name: 120, school: 160, email: 200, phone: 40, committees: 400, contribution: 2000 };
+  for (const [field, max] of Object.entries(limits)) {
+    let value = input[field];
+    if (Array.isArray(value)) value = value.map(item => String(item || '')).join(', ');
+    row[applicationColumn(store, field)] = String(value || '').trim().slice(0, max);
+  }
+  const name = row[applicationColumn(store, 'name')], email = row[applicationColumn(store, 'email')];
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Missing name or email.');
+  store.rows.push(row);
+  return { recorded: true };
+}
+function applications(state, scope) {
+  const all = applicationStore(state).rows;
+  let rows = all;
   if (!scope.society) {
-    const column = headers.findIndex(header => String(header).trim().toLowerCase() === 'school');
     const allowed = new Set(scope.schools);
-    const before = rows.length;
-    // With no school column there is no way to tell whose applicant is whose,
-    // so an officer is shown none rather than all.
-    rows = column < 0 ? [] : rows.filter(row => {
-      const key = SCHOOL_BY_LABEL[String(row[column] || '').trim().toLowerCase()];
+    rows = all.filter(row => {
+      const column = Object.keys(row).find(key => key.trim().toLowerCase() === 'school');
+      const key = column && SCHOOL_BY_LABEL[String(row[column] || '').trim().toLowerCase()];
       return key && allowed.has(key);
     });
-    hidden = before - rows.length;
   }
-
-  return { headers, rows, hidden, society: scope.society };
+  const headers = [];
+  for (const row of rows) for (const key of Object.keys(row)) if (!headers.includes(key)) headers.push(key);
+  return { headers, rows: rows.map(row => headers.map(header => row[header] ?? '')), hidden: all.length - rows.length, society: scope.society };
+}
+// One-time copy of what is already in the sheet, using the sign-in stored on
+// the server. Anyone may trigger it: it reveals nothing and runs once.
+async function importApplications() {
+  const { state } = await readState();
+  const store = applicationStore(state);
+  if (store.imported) return { data: { imported: false, count: store.rows.length } };
+  const user = process.env.APPLICATIONS_USER, pass = process.env.APPLICATIONS_PASS;
+  if (!user || !pass) fail('The applications sign-in is not on this service.');
+  const response = await fetch(ADMIN_ENDPOINT, {
+    method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'list', user, pass }), signal: AbortSignal.timeout(25000)
+  });
+  const data = response.ok ? await response.json() : null;
+  if (!data || !data.ok) fail('The applications sheet did not answer.');
+  const headers = (data.headers || []).map(String);
+  const old = (data.rows || []).map(values => Object.fromEntries(headers.map((header, i) => [header, values[i] instanceof Object ? JSON.stringify(values[i]) : String(values[i] ?? '')])));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { state, etag } = await readState();
+    const store = applicationStore(state);
+    if (store.imported) return { data: { imported: false, count: store.rows.length } };
+    store.rows = [...old, ...store.rows]; store.imported = true;
+    try {
+      await put(DATA_PATH, JSON.stringify(state), { access: 'private', addRandomSuffix: false, allowOverwrite: true, ifMatch: etag, contentType: 'application/json' });
+      return { data: { imported: true, count: store.rows.length } };
+    } catch (error) {
+      if (!(error instanceof BlobPreconditionFailedError) || attempt === 4) throw error;
+    }
+  }
+  fail('The portal is busy. Please try again.');
 }
 
 async function perform(input, ip) {
@@ -840,13 +890,14 @@ async function perform(input, ip) {
   }
 
   // Reading applications reaches the Apps Script and changes nothing here.
+  if (input.action === 'importApplications') return importApplications();
   if (input.action === 'applications') {
     const { state } = await readState();
     const session = requireSession(state, input.token);
     if (session.kind === 'student' && session.user.mustChangePassword) return { error: 'password-change-required' };
     const scope = applicationScope(session);
     if (!scope) fail('Only officers and portfolio managers can read applications.');
-    return { data: await applications(scope) };
+    return { data: applications(state, scope) };
   }
 
   // Publishing talks to GitHub, so it sits outside the retry loop: the commit
