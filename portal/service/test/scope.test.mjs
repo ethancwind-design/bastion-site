@@ -158,13 +158,20 @@ test('chapter officer may not edit a student at another school', () => {
   const state = world();
   throws(() => asUser(state, 'cp', { ...valid, id: 'hm', username: 'rcasey', school: 'harvard' }), 'another chapter');
 });
-test('chapter officer may not grant portal administrator', () => {
+test('a chapter officer asking for portal administrator gets nothing', () => {
   const state = world();
-  throws(() => asUser(state, 'cp', { ...valid, isAdmin: true }), 'Only a Society administrator');
+  asUser(state, 'cp', { ...valid, isAdmin: true });
+  assert(state.users.find(u => u.username === 'newperson').isAdmin === false, 'isAdmin was granted from the form');
 });
-test('chapter officer may not promote themselves', () => {
+test('a chapter officer cannot promote themselves', () => {
   const state = world();
-  throws(() => asUser(state, 'cp', { ...valid, id: 'cp', username: 'ldicrescenzo', isAdmin: true }), 'Only a Society administrator');
+  asUser(state, 'cp', { ...valid, id: 'cp', username: 'ldicrescenzo', isAdmin: true });
+  assert(state.users.find(u => u.id === 'cp').isAdmin === false, 'officer promoted themselves');
+});
+test('every saved account is active', () => {
+  const state = world();
+  asUser(state, 'cp', { ...valid, active: false });
+  assert(state.users.find(u => u.username === 'newperson').active === true, 'account left inactive');
 });
 test('an unknown school is refused', () => {
   const state = world();
@@ -652,6 +659,90 @@ test('a migrated legacy president administers their chapter', () => {
   });
   const scope = portal.adminScope({ kind: 'student', userId: 'old', user: state.users[0] });
   assert(scope && JSON.stringify(scope.schools) === '["columbia"]', 'legacy president lost their scope');
+});
+
+console.log('\nportfolio managers and committees');
+const call = (state, id, input) => {
+  state.sessions = { [require_hash('t')]: { kind: 'student', userId: id, expires: Date.now() + 1e6 } };
+  return portal.action(state, { token: 't', ...input }, '1.2.3.4');
+};
+const pmWorld = () => {
+  const state = world();
+  state.users.push(user({ id: 'pm', username: 'apm', school: 'penn', committee: 'quantitative-strategies', investorRole: 'pm' }));
+  state.users.push(user({ id: 'pm2', username: 'apm2', school: 'yale', committee: 'quantitative-strategies', investorRole: 'pm' }));
+  return state;
+};
+test('a PM sees their committee’s deliverables and no others', () => {
+  const state = pmWorld();
+  const ids = call(state, 'pm', { action: 'adminData' }).data.deliverables.map(d => d.id);
+  assert(ids.includes('d-gqs') && ids.includes('d-har'), 'committee work missing');
+  assert(!ids.includes('d-col'), 'another committee’s work leaked');
+});
+test('a PM receives no logins', () => {
+  const state = pmWorld();
+  assert(call(state, 'pm', { action: 'adminData' }).data.users.every(u => !('username' in u)), 'username leaked to a PM');
+});
+test('a PM can add a deliverable for their committee only', () => {
+  const state = pmWorld();
+  call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'quantitative-strategies' });
+  throws(() => call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'equities-retail' }), 'another committee');
+});
+test('a member cannot manage deliverables', () => {
+  const state = pmWorld();
+  throws(() => call(state, 'hm', { action: 'adminData' }), 'Only officers and portfolio managers');
+});
+test('a PM cannot add or edit students', () => {
+  const state = pmWorld();
+  throws(() => call(state, 'pm', { action: 'saveUser', ...valid }), 'Administrator access required');
+});
+test('a PM changes standing on their committee but cannot move people', () => {
+  const state = pmWorld();
+  call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'quantitative-strategies', investorRole: 'apm' });
+  assert(state.users.find(u => u.id === 'hm').investorRole === 'apm', 'standing not changed');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'venture-capital', investorRole: 'member' }), 'Only chapter officers');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'quantitative-strategies', investorRole: 'pm' }), 'standing');
+});
+test('a PM cannot change another PM or another committee', () => {
+  const state = pmWorld();
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'pm2', committee: 'quantitative-strategies', investorRole: 'member' }), 'cannot change');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'cm', committee: 'equities-retail', investorRole: 'apm' }), 'cannot change');
+});
+test('an officer moves only their own chapter’s students', () => {
+  const state = pmWorld();
+  call(state, 'cp', { action: 'saveMembership', id: 'cm', committee: 'fixed-income', investorRole: 'pm' });
+  assert(state.users.find(u => u.id === 'cm').committee === 'fixed-income', 'not moved');
+  throws(() => call(state, 'cp', { action: 'saveMembership', id: 'hm', committee: 'fixed-income', investorRole: 'member' }), 'cannot change');
+});
+test('every member can read the committee directory, without contact details', () => {
+  const state = pmWorld();
+  const data = call(state, 'hm', { action: 'committees' }).data;
+  const quant = data.committees.find(c => c.slug === 'quantitative-strategies').members;
+  assert(quant.length === 3, 'expected 3 on quant, got ' + quant.length);
+  assert(quant.every(m => !('email' in m) && !('phone' in m)), 'contact details leaked');
+  assert(quant.every(m => m.edit === null), 'a member was given edit rights');
+});
+test('access follows the role', () => {
+  const state = pmWorld();
+  const member = call(state, 'hm', { action: 'me' }).data.access;
+  const pm = call(state, 'pm', { action: 'me' }).data.access;
+  const vp = call(state, 'cm', { action: 'me' }).data.access;
+  assert(!member.students && !member.manageDeliverables && !member.applications && !member.inquiries, 'member has admin access');
+  assert(!pm.students && pm.manageDeliverables && pm.applications && !pm.inquiries, 'PM access wrong');
+  assert(vp.students && vp.manageDeliverables && vp.applications && vp.inquiries && vp.calendar, 'VP access wrong');
+});
+test('a student can set their own photo but not someone else’s', () => {
+  const state = pmWorld();
+  const url = '/api/portal?photo=0123abcd-0123-4567-89ab-0123456789ab.jpg';
+  call(state, 'hm', { action: 'uploadPhoto', photoUrl: url });
+  assert(state.users.find(u => u.id === 'hm').photo === url, 'own photo not set');
+  throws(() => call(state, 'hm', { action: 'uploadPhoto', id: 'cm', photoUrl: url }), 'Administrator access required');
+  throws(() => call(state, 'hm', { action: 'uploadPhoto', photoUrl: 'https://evil.example/x.jpg' }), 'could not be stored');
+});
+test('an officer sets photos in their chapter only', () => {
+  const state = pmWorld();
+  const url = '/media/people/x.jpg';
+  call(state, 'cp', { action: 'uploadPhoto', id: 'cm', photoUrl: url });
+  throws(() => call(state, 'cp', { action: 'uploadPhoto', id: 'hm', photoUrl: url }), 'another chapter');
 });
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

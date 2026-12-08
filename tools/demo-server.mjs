@@ -27,11 +27,11 @@ const PORT = Number(argv[argv.indexOf('--port') + 1]) || 8000;
 const source = readFileSync(join(ROOT, 'portal/service/api/portal.js'), 'utf8')
   .replace(/^import \{[^}]*\} from '@vercel\/blob';$/m,
     'const get = null, put = null; class BlobPreconditionFailedError extends Error {}')
-  + '\nexport { action, mergeRoster, adminScope, requireSession, PortalError };\n';
+  + '\nexport { action, mergeRoster, adminScope, applicationScope, requireSession, PortalError };\n';
 const dir = await mkdtemp(join(tmpdir(), 'bastion-demo-'));
 const modulePath = join(dir, 'portal.mjs');
 await writeFile(modulePath, source);
-const { action, mergeRoster, adminScope, requireSession, PortalError } = await import(pathToFileURL(modulePath).href);
+const { action, mergeRoster, adminScope, applicationScope, requireSession, PortalError } = await import(pathToFileURL(modulePath).href);
 
 // ---- seed ------------------------------------------------------------------
 const roles = createRequire(import.meta.url)(join(ROOT, 'portal/roles.js'));
@@ -135,6 +135,14 @@ const server = createServer(async (req, res) => {
 
   if (url.split('?')[0] === '/api/portal') {
     if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    // Pictures, served the way production serves them from the private store.
+    if (req.method === 'GET') {
+      const name = new URL(url, 'http://demo').searchParams.get('photo') || '';
+      const blob = blobs.get(name);
+      if (!blob) return res.writeHead(404).end();
+      res.writeHead(200, { 'content-type': blob.type, 'cache-control': 'no-store' });
+      return res.end(blob.bytes);
+    }
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     let body;
@@ -147,8 +155,8 @@ const server = createServer(async (req, res) => {
       // partner inquiries are shown to everyone.
       if (body.action === 'applications') {
         const session = requireSession(state, body.token);
-        const scope = adminScope(session);
-        if (!scope) throw new PortalError('Administrator access required.');
+        const scope = applicationScope(session);
+        if (!scope) throw new PortalError('Only officers and portfolio managers can read applications.');
         const headers = ['Timestamp', 'Full Name', 'School', 'Phone Number', 'Why do you want to join Bastion?', 'Email'];
         const all = [
           ['2026-11-24', 'Faisal Alzarouni', 'University of Pennsylvania', '2158688626', 'Interested in the fund', 'faisal@example.edu'],
@@ -182,26 +190,21 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(JSON.stringify({ ok: true, data: {
           published: false,
-          message: 'Demo: nothing was published. A real publish would make ' + counts + '.',
-          log: []
+          message: 'Demo: nothing was published. A real publish would make ' + counts + '.'
         } }));
       }
       // perform() puts the picture in Vercel Blob before the synchronous
       // write records its URL. The demo has no storage account, so it keeps
-      // the bytes in memory and serves them back from /demo-blob/ — the URL
+      // the bytes in memory and serves them from GET /api/portal — the URL
       // written into the state is the same shape production would store.
-      if (body.action === 'uploadPhoto' && body.clear !== true && !body.image) {
-        const path = String(body.photoUrl || '');
-        if (!/^\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?$/i.test(path) || path.includes('..')) throw new PortalError('Choose a JPEG or PNG image.');
-        body = { ...body, image: '', photoUrl: path };
-      } else if (body.action === 'uploadPhoto' && body.clear !== true) {
+      if (body.action === 'uploadPhoto' && body.clear !== true && body.image) {
         const match = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ''));
         if (!match) throw new PortalError('Choose a JPEG or PNG image.');
         const bytes = Buffer.from(match[2], 'base64');
         if (bytes.length > 1500000) throw new PortalError('That image is too large. Try a smaller one.');
-        const name = 'student-portal/photos/' + Date.now() + '-' + randomUUID().slice(0, 8) + (match[1] === 'png' ? '.png' : '.jpg');
+        const name = randomUUID() + (match[1] === 'png' ? '.png' : '.jpg');
         blobs.set(name, { bytes, type: 'image/' + match[1] });
-        body = { ...body, image: '', photoUrl: 'https://demo0000.public.blob.vercel-storage.com/' + name };
+        body = { ...body, image: '', photoUrl: '/api/portal?photo=' + name };
       }
       const result = action(state, body, '127.0.0.1');
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -212,15 +215,6 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ ok: false, error: message }));
     }
-  }
-
-  // The pictures uploaded in this run, served back so the portal and the team
-  // pages can show them. Production reads these from Vercel Blob.
-  if (url.startsWith('/demo-blob/')) {
-    const blob = blobs.get(decodeURIComponent(url.slice('/demo-blob/'.length).split('?')[0]));
-    if (!blob) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('No such picture'); }
-    res.writeHead(200, { 'content-type': blob.type, 'cache-control': 'no-store' });
-    return res.end(blob.bytes);
   }
 
   // Point the portal at this server instead of the deployed function, without

@@ -31,8 +31,8 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
 (function(){
   if(!bastionAdminSession())return;
   const n=document.getElementById('nav');if(!n||n.querySelector('.nav-admin'))return;
-  const a=document.createElement('a');a.href='/portal/admin/';a.className='nav-admin';a.textContent='Admin';
-  if(location.pathname.replace(/\/$/,'')==='/portal/admin')a.classList.add('on');
+  const a=document.createElement('a');a.href='/portal/';a.className='nav-admin';a.textContent='Portal';
+  if(location.pathname.replace(/\/$/,'')==='/portal')a.classList.add('on');
   n.appendChild(a);
 })();
 // Client Login pop-up. Administrators continue to use the existing sign-in.
@@ -96,24 +96,12 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
         const api=await loadApi();
         let s=null;
         try{s=await api.request('studentLogin',{username:user,password:pass})}catch(x){s=null}
-        if(s&&s.token){
-          let d;
-          try{d=await api.request('adminData',{token:s.token})}
-          catch(x){
-            // Still on a password an administrator chose: the portal page asks
-            // for a new one before anything else opens.
-            if(x.message==='password-change-required'){api.setToken(s.token);location.href='/portal/';return}
-            await api.request('logout',{token:s.token});err.textContent='That account does not manage a chapter.';btn.disabled=false;return;
-          }
-          if(!d.scope){
-            await api.request('logout',{token:s.token});err.textContent='That account does not manage a chapter.';btn.disabled=false;return;
-          }
-          api.setToken(s.token);api.setAdminToken(s.token);
-          location.href='/portal/admin.html';return;
-        }
+        // Any portal account opens the same portal; what it can manage
+        // follows from its role.
+        if(s&&s.token){api.setToken(s.token);location.href='/portal/';return}
         // Not a portal account, so fall back to the Society-wide sign-in.
         const d=await bastionAdminFetch(user,pass);
-        if(d.ok){sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}));location.href='/portal/admin/';return}
+        if(d.ok){api.clear();api.clearAdmin();sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}));location.href='/portal/';return}
         err.textContent=d.error==='locked'?'Too many attempts. Try again in 10 minutes.':'We could not sign you in.';
       }else{
         const api=await loadApi();const d=await api.request('studentLogin',{username:user,password:pass});

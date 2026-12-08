@@ -1,13 +1,31 @@
-# Student portal
+# Bastion portal
 
-The portal uses the existing applications admin login and a separate Vercel function with private Vercel Blob storage. The function is deployed in the `horangic/bastion-student-portal-api` Vercel project. The frontend connects to it using `portal/config.json`. Student account and profile data stay in the private store.
+One page, `/portal/`, for every account. Sign in through **Client Login** on the website. The sidebar shows only what the account can open. The server checks every action again.
 
-Admins sign in through **Client Login**, select **Administrator sign in**, and use **Manage student portal** in the applications admin. They can create student accounts, set passwords and committee details, assign deliverables, and approve or return submissions. A student account can also be granted portal administrator access. Portal administrators can manage accounts and deliverables. Access to application and inquiry data still uses the existing administrator login.
+## Who sees what
 
-Admins assign a portal type to each account. Chapter members and chapter leadership share the same portal features. Chapter presidents can view their chapter’s profiles, move members between member and leadership access, manage chapter events, and message their chapter or national leadership. Members and national leaders can reply to their chapter presidents. Events and profile access are limited to the president’s chapter. Existing accounts without a portal type default to Chapter Member, or Admin when they already had administrator access.
+| Account | Sidebar |
+| --- | --- |
+| Member | Profile, Courses, Responsibilities, Deliverables, Calendar, Committees, Slack |
+| Committee PM | Member pages. Deliverables also lets them manage their committee's work. Applications for their school. In Committees, they can change standing (APM or Member) on their own committee. |
+| President or VP | Member pages, plus Students, Applications and Partner Inquiries for their chapter. They can edit the calendar and manage deliverables. In Committees, they can move their chapter's students. |
+| Chapter login (Brown, Yale…) | Courses, Deliverables, Calendar, Committees, Students, Applications, Partner Inquiries for that chapter |
+| Society administrator | The same pages, for every chapter |
 
-Students set their industry and three target firms once. An administrator can reset this setup if a correction is needed. Students can update their display name and photo. The first account created for a committee adds three labeled example deliverables. The planned meetings show illustrative dates, and curriculum materials will be added later.
+Admin rights come from the chapter role. There are no checkboxes for them.
 
-The function source and lockfile are in `portal/service/`. Its Vercel project is connected to a private Blob store using `BLOB_READ_WRITE_TOKEN`. Deploy from that directory to the existing backend project when changing the function. Vercel's Hobby limits apply to storage operations. The website remains a separate deployment.
+## Storage
 
-Chapter presidents also get a Chapter Members list and a Chapter Calendar in their portal. Events they add appear under Planned Meetings for everyone in their chapter. Messaging: members can message their chapter president, presidents can message their chapter and national leadership (Society-wide portal administrators), and national leadership can message presidents. Chapter roles themselves are set in the portal manager.
+- The API is `api/portal.mjs`. It re-exports `portal/service/api/portal.js`.
+- State is kept in private Vercel Blob (`BLOB_READ_WRITE_TOKEN`).
+- Photos are cropped to 500 × 500 in the browser. They are stored privately under `student-portal/photos/` and served from `/api/portal?photo=<id>`.
+
+## Publish to website
+
+On the Students page, **Publish to website** commits `data/people.json` through the GitHub API (`GITHUB_TOKEN`). A workflow then rebuilds the team pages.
+
+If GitHub refuses the commit, the message shows GitHub's status and reason. The token must come from an account that can push to the repository. It also needs **Contents: read and write**.
+
+## Local demo
+
+`node tools/demo-server.mjs` runs the site with seeded accounts. The demo passwords are listed in the console. Nothing reaches production.

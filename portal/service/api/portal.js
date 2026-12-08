@@ -4,7 +4,8 @@ import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from
 const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf8S6YmUPRGSe6agOHyMK9cB9wwMdCgqHth16wcEjSkdfMlWqdK8SwA/exec';
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
-const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto']);
+const PHOTO_DIR = 'student-portal/photos/';
+const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto', 'saveMembership']);
 const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'serviceAccount', 'industry', 'target1', 'target2', 'target3', 'photo'];
 
 // Kept in step by hand with portal/roles.js on the website: this function is
@@ -97,14 +98,62 @@ function requireAdmin(session) {
   if (!scope) fail('Administrator access required.');
   return scope;
 }
+// A committee's portfolio manager runs that committee: its deliverables, the
+// standing of the people on it, and the applications from their own school.
+// Chapter officers are never PMs (leadership sits on committees as members),
+// so the two kinds of access do not overlap.
+function pmCommittee(session) {
+  const user = session.kind === 'student' ? session.user : null;
+  return user && !user.serviceAccount && user.investorRole === 'pm' && COMMITTEES.includes(user.committee) ? user.committee : '';
+}
+// Who may manage deliverables: officers for their chapter, a PM for their
+// committee. Everything deliverable-shaped is checked against this.
+function manageScope(session) {
+  const scope = adminScope(session);
+  if (scope) return scope;
+  const committee = pmCommittee(session);
+  return committee ? { society: false, schools: [], committees: [committee] } : null;
+}
+function requireManage(session) {
+  const scope = manageScope(session);
+  if (!scope) fail('Only officers and portfolio managers can manage deliverables.');
+  return scope;
+}
+// The scope applications are filtered by: an officer's chapter, or the
+// school of the PM reading them.
+function applicationScope(session) {
+  const scope = adminScope(session);
+  if (scope) return scope;
+  return pmCommittee(session) ? { society: false, schools: [session.user.school] } : null;
+}
+// What the signed-in person can open. The portal's sidebar is built from this
+// and nothing else, and every action re-checks on its own.
+function accessFor(session) {
+  const admin = adminScope(session);
+  const committee = pmCommittee(session);
+  const user = session.kind === 'student' ? session.user : null;
+  return {
+    kind: session.kind === 'admin' ? 'society' : user && user.serviceAccount ? 'chapter' : 'member',
+    society: !!(admin && admin.society),
+    schools: admin ? admin.schools : [],
+    students: !!admin,
+    manageDeliverables: !!(admin || committee),
+    applications: !!(admin || committee),
+    inquiries: !!admin,
+    calendar: !!(user && isOfficer(user)),
+    pmCommittee: committee
+  };
+}
 // Chapter presidents run their chapter's calendar and roster. National
 // leadership is the Society-wide portal administrators.
-function isPresident(user) { return !!user && user.chapterRole === 'president' && SCHOOLS.includes(user.school); }
-function isNational(user) { return !!user && user.isAdmin === true; }
+function isOfficer(user) {
+  if (!user || !SCHOOLS.includes(user.school)) return false;
+  return user.serviceAccount === true || !!(CHAPTER_ROLES[user.chapterRole] || {}).admin;
+}
 function sameChapter(a, b) { return !!a.school && a.school === b.school; }
-function requirePresident(session) {
+function requireOfficer(session) {
   const user = requireStudent(session);
-  if (!isPresident(user)) fail('Chapter president access required.');
+  if (!isOfficer(user)) fail('Only chapter officers can change the calendar.');
   return user;
 }
 function chapterEvents(state, user) {
@@ -133,20 +182,54 @@ function dashboard(state, user) {
       ({ name, chapterRole, investorRole, email, phone, photo })),
     deliverables,
     events: chapterEvents(state, user),
-    president: isPresident(user),
-    national: isNational(user)
+    access: accessFor({ kind: 'student', user })
   };
 }
 // Rows outside the caller's scope never leave the server, so a chapter
 // officer's browser is not trusted to hide another school's students.
 function adminData(state, scope) {
-  if (scope.society) return { users: state.users.map(safeUser), deliverables: state.deliverables, scope, publishes: publishLog(state, scope) };
+  if (scope.committees) {
+    const users = state.users.filter(user => user.active && !user.serviceAccount && scope.committees.includes(user.committee));
+    const ids = new Set(users.map(user => user.id));
+    const deliverables = state.deliverables.filter(task => task.assignee ? ids.has(task.assignee) : scope.committees.includes(task.committee));
+    return { users: users.map(user => { const row = safeUser(user); delete row.username; return row; }), deliverables, scope };
+  }
+  if (scope.society) return { users: state.users.map(safeUser), deliverables: state.deliverables, scope };
   const visible = state.users.filter(user => scope.schools.includes(user.school));
   const ids = new Set(visible.map(user => user.id));
   const committees = new Set(visible.map(user => committeeKey(user.committee)).filter(Boolean));
   const deliverables = state.deliverables.filter(task =>
     task.assignee ? ids.has(task.assignee) : committees.has(committeeKey(task.committee)));
-  return { users: visible.map(safeUser), deliverables, scope, publishes: publishLog(state, scope) };
+  return { users: visible.map(safeUser), deliverables, scope };
+}
+// Photos are kept in the private Blob store and served by this function at
+// /api/portal?photo=<id>. Older ones may be public Blob URLs or site paths.
+const PHOTO_URL = /^(\/api\/portal\?photo=[a-f0-9-]{36}\.(jpg|png)|https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[\w./%-]+|\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?)$/i;
+
+// Who may change a student's committee or standing. Officers move their own
+// chapter's students anywhere; a PM changes standings on their committee but
+// cannot make another PM or touch one.
+function membershipRights(session, user) {
+  const admin = adminScope(session);
+  if (admin && admin.schools.includes(user.school)) return { move: true, roles: INVESTOR_ROLES };
+  const committee = pmCommittee(session);
+  if (committee && user.committee === committee && user.investorRole !== 'pm') return { move: false, roles: ['apm', 'member'] };
+  return null;
+}
+// Every committee and who sits on it, for everyone signed in. Contact
+// details stay out: the committee page is a directory, not a phone book.
+function committeesData(state, session) {
+  const people = state.users.filter(user => user.active && !user.serviceAccount && user.committee);
+  return {
+    committees: COMMITTEES.map(slug => ({
+      slug,
+      members: people.filter(user => user.committee === slug).map(user => ({
+        id: user.id, name: user.name, school: user.school, classYear: user.classYear,
+        chapterRole: user.chapterRole, investorRole: user.investorRole, photo: user.photo,
+        edit: membershipRights(session, user)
+      }))
+    }))
+  };
 }
 function seedExamples(state, committee) {
   ['Produce an investment research outline (Example)', 'Develop an investment thesis (Example)', 'Prepare a stock pitch (Example)'].forEach((title, index) => {
@@ -166,10 +249,6 @@ function saveUser(state, input, scope) {
   if (!SCHOOLS.includes(school)) fail('Choose a school.');
   if (!scope.schools.includes(school)) fail('You can only manage your own chapter.');
 
-  // Society-wide portal administrator is not a grant a chapter officer can
-  // hand out, to themselves or to anyone else.
-  const wantsAdmin = input.isAdmin === true;
-  if (wantsAdmin && !scope.society) fail('Only a Society administrator can grant portal administrator access.');
 
   // A shared chapter login (Columbia, Yale and the like) is a way in, not a
   // member: it holds no role, no committee and no standing, it never reaches
@@ -208,8 +287,10 @@ function saveUser(state, input, scope) {
   // Derived from the role rather than typed in, so the same role reads the
   // same way at every chapter. A chapter login has no role and no duties.
   user.responsibilities = service ? '' : responsibilitiesFor(chapterRole, investorRole);
-  user.username = username; user.active = input.active === true;
-  user.isAdmin = scope.society ? wantsAdmin : (user.isAdmin === true);
+  // Every account is live, and what it may administer follows from its
+  // chapter role. Society-wide access is never handed out from the form.
+  user.username = username; user.active = true;
+  user.isAdmin = user.isAdmin === true;
   user.serviceAccount = service;
 
   if (input.password) {
@@ -238,6 +319,12 @@ function saveUser(state, input, scope) {
 // on that committee.
 function requireTaskInScope(state, task, scope) {
   if (scope.society) return;
+  if (scope.committees) {
+    const owner = task.assignee ? state.users.find(item => item.id === task.assignee) : null;
+    const committee = task.assignee ? (owner && owner.committee) : task.committee;
+    if (!scope.committees.includes(committee)) fail('That deliverable belongs to another committee.');
+    return;
+  }
   if (task.assignee) {
     const owner = state.users.find(item => item.id === task.assignee);
     if (!owner || !scope.schools.includes(owner.school)) fail('That deliverable belongs to another chapter.');
@@ -331,6 +418,21 @@ function action(state, input, ip) {
   if (input.action === 'updateProfile') {
     const user = requireStudent(session);
     user.name = clean(input.name, 'name', 120, true);
+    // Contact details and the professional profile are the student's own to
+    // keep current. Only fields actually sent are changed.
+    if (input.email !== undefined) {
+      const email = clean(input.email, 'email address', 200);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail('Check your email address.');
+      user.email = email;
+    }
+    if (input.phone !== undefined) {
+      const phone = clean(input.phone, 'phone number', 60);
+      if (phone && (phone.match(/\d/g) || []).length < 7) fail('Check your phone number.');
+      user.phone = phone;
+    }
+    for (const key of ['industry', 'target1', 'target2', 'target3']) {
+      if (input[key] !== undefined) user[key] = clean(input[key], key, key === 'industry' ? 160 : 200);
+    }
     if (typeof input.photo === 'string') {
       if (input.photo && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(input.photo) || input.photo.length > 45000)) fail('Please choose a smaller image.');
       user.photo = input.photo;
@@ -344,9 +446,9 @@ function action(state, input, ip) {
     task.status = 'Submitted'; task.completedBy = user.id; task.completedAt = new Date().toISOString(); task.reviewedAt = '';
     return { data: dashboard(state, user) };
   }
-  if (input.action === 'chapterData') return { data: chapterData(state, requirePresident(session)) };
+  if (input.action === 'chapterData') return { data: chapterData(state, requireOfficer(session)) };
   if (input.action === 'saveChapterEvent') {
-    const president = requirePresident(session);
+    const president = requireOfficer(session);
     let event = input.id ? state.events.find(item => item.id === input.id && item.school === president.school) : null;
     if (input.id && !event) fail('Event not found.');
     const isNew = !event;
@@ -361,37 +463,66 @@ function action(state, input, ip) {
     return { data: chapterData(state, president) };
   }
   if (input.action === 'deleteChapterEvent') {
-    const president = requirePresident(session);
+    const president = requireOfficer(session);
     const index = state.events.findIndex(item => item.id === input.id && item.school === president.school);
     if (index < 0) fail('Event not found.');
     state.events.splice(index, 1);
     return { data: chapterData(state, president) };
   }
+  // Who is signed in and what they can open. Members also get their own
+  // dashboard; chapter logins and the Society administrator do not have one.
+  if (input.action === 'me') {
+    const access = accessFor(session);
+    return { data: access.kind === 'member' ? dashboard(state, session.user) : { access, school: session.user ? session.user.school : '' } };
+  }
+  if (input.action === 'committees') return { data: committeesData(state, session) };
+  if (input.action === 'saveMembership') {
+    const user = state.users.find(item => item.id === input.id && item.active && !item.serviceAccount);
+    if (!user) fail('Student not found.');
+    const edit = membershipRights(session, user);
+    if (!edit) fail('You cannot change this student’s committee.');
+    const committee = String(input.committee || '').trim();
+    const investorRole = String(input.investorRole || '').trim();
+    if (!COMMITTEES.includes(committee)) fail('Choose a committee.');
+    if (!edit.roles.includes(investorRole)) fail('Choose a committee standing.');
+    if (!edit.move && committee !== user.committee) fail('Only chapter officers can move a student to another committee.');
+    user.committee = committee; user.investorRole = investorRole;
+    user.responsibilities = responsibilitiesFor(user.chapterRole, user.investorRole);
+    return { data: committeesData(state, session) };
+  }
+  // A picture for an account: the student's own, or one an officer sets for
+  // a student in their chapter. perform() has already stored the bytes.
+  if (input.action === 'uploadPhoto') {
+    const own = session.kind === 'student' && (!input.id || input.id === session.user.id);
+    const user = own ? session.user : state.users.find(item => item.id === input.id);
+    if (!user) fail('Student not found.');
+    if (!own && !requireAdmin(session).schools.includes(user.school)) fail('That student belongs to another chapter.');
+    if (input.clear === true) { user.photo = ''; return { data: { photo: '' } }; }
+    const url = String(input.photoUrl || '');
+    if (!PHOTO_URL.test(url) || url.includes('..')) fail('That image could not be stored.');
+    user.photo = url;
+    return { data: { photo: url } };
+  }
+  // Deliverables are run by officers and by a committee's PM.
+  if (['adminData', 'saveDeliverable', 'reviewDeliverable'].includes(input.action)) {
+    const manage = requireManage(session);
+    if (input.action === 'adminData') return { data: adminData(state, manage) };
+    if (input.action === 'saveDeliverable') return { data: saveDeliverable(state, input, manage) };
+    const task = state.deliverables.find(item => item.id === input.id);
+    if (!task || task.status !== 'Submitted') fail('This deliverable is not awaiting review.');
+    requireTaskInScope(state, task, manage);
+    if (!['Approved', 'Open'].includes(input.status)) fail('Choose a review action.');
+    task.status = input.status; task.reviewedAt = new Date().toISOString();
+    if (task.status === 'Open') { task.completedBy = ''; task.completedAt = ''; }
+    return { data: adminData(state, manage) };
+  }
   const scope = requireAdmin(session);
-  if (input.action === 'adminData') return { data: adminData(state, scope) };
   if (input.action === 'saveUser') return { data: saveUser(state, input, scope) };
   if (input.action === 'resetProfile') {
     const user = state.users.find(item => item.id === input.id);
     if (!user) fail('Student not found.');
     if (!scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
     user.setupDone = false; user.industry = ''; user.target1 = ''; user.target2 = ''; user.target3 = '';
-    return { data: adminData(state, scope) };
-  }
-  if (input.action === 'uploadPhoto') {
-    const user = state.users.find(item => item.id === input.id);
-    if (!user) fail('Student not found.');
-    if (!scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
-    if (input.clear === true) { user.photo = ''; return { data: adminData(state, scope) }; }
-    // perform() has already stored the picture and replaced the image data
-    // with the URL the Blob store returned, because this function is
-    // synchronous and runs inside the write-retry loop.
-    const url = String(input.photoUrl || '');
-    // Either a picture just stored in the Blob bucket, or one the public team
-    // pages already publish for this person (/media/people/<slug>.jpg).
-    const stored = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[\w./%-]+$/i.test(url);
-    const onSite = /^\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?$/i.test(url) && !url.includes('..');
-    if (!stored && !onSite) fail('That image could not be stored.');
-    user.photo = url;
     return { data: adminData(state, scope) };
   }
   if (input.action === 'deleteUser') {
@@ -416,16 +547,6 @@ function action(state, input, ip) {
     for (const task of state.deliverables) if (task.assignee === user.id) { task.assignee = ''; task.committee = task.committee || user.committee; }
     return { data: adminData(state, scope) };
   }
-  if (input.action === 'saveDeliverable') return { data: saveDeliverable(state, input, scope) };
-  if (input.action === 'reviewDeliverable') {
-    const task = state.deliverables.find(item => item.id === input.id);
-    if (!task || task.status !== 'Submitted') fail('This deliverable is not awaiting review.');
-    requireTaskInScope(state, task, scope);
-    if (!['Approved', 'Open'].includes(input.status)) fail('Choose a review action.');
-    task.status = input.status; task.reviewedAt = new Date().toISOString();
-    if (task.status === 'Open') { task.completedBy = ''; task.completedAt = ''; }
-    return { data: adminData(state, scope) };
-  }
   fail('Unknown request.');
 }
 // Accounts created before roles became structured hold free text: school
@@ -446,8 +567,9 @@ const COMMITTEE_BY_LABEL = {
 };
 function migrate(state) {
   state.events ||= [];
-  // The portal had a direct-messaging feature once; drop whatever it left.
+  // The portal had direct messages and a publish log once; drop both.
   delete state.messages;
+  delete state.publishes;
   for (const user of state.users) {
     // Accounts that predate service accounts are all real people.
     if (typeof user.serviceAccount !== 'boolean') user.serviceAccount = false;
@@ -586,12 +708,12 @@ async function github(path, options = {}) {
 
 async function publish(state, scope, session) {
   const read = await github('contents/' + PUBLISH_PATH + '?ref=' + encodeURIComponent(PUBLISH_BRANCH));
-  if (!read.ok) fail(read.status === 404 ? 'The website roster could not be found.' : 'The website could not be reached just now. Try again.');
+  if (!read.ok) fail(await githubError('read the roster from', read));
   const file = await read.json();
   const current = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
 
   const { roster, added, updated, removed } = mergeRoster(current, state, scope);
-  if (!added.length && !updated.length && !removed.length) return { data: { published: false, message: 'The website already matches the portal.', log: publishLog(state, scope) } };
+  if (!added.length && !updated.length && !removed.length) return { data: { published: false, message: 'The website already matches the portal.' } };
 
   const who = session.kind === 'admin' ? 'the Society administrator' : (session.user.name || session.user.username);
   const chapters = scope.society ? 'the Society' : scope.schools.join(', ');
@@ -611,29 +733,28 @@ async function publish(state, scope, session) {
     })
   });
   if (write.status === 409) fail('The website changed while you were publishing. Try again.');
-  if (!write.ok) fail('The website refused the update. Nothing was changed.');
+  if (!write.ok) fail(await githubError('save the roster to', write));
 
-  state.publishes = state.publishes || [];
-  state.publishes.unshift({
-    at: new Date().toISOString(), by: who, scope: chapters,
-    added: added.length, updated: updated.length, removed: removed.length,
-    names: [...added, ...updated, ...removed].slice(0, 40)
-  });
   // Only the ones that actually went: another chapter's officer still has
   // theirs to publish.
   if (removed.length) {
     const gone = new Set(removed.map(name => slugify(name)));
     state.removed = (state.removed || []).filter(slug => !gone.has(slug));
   }
-  state.publishes = state.publishes.slice(0, 200);
 
-  return { data: { published: true, added: added.length, updated: updated.length, log: publishLog(state, scope) } };
+  const parts = [added.length && added.length + ' added', updated.length && updated.length + ' updated', removed.length && removed.length + ' removed'].filter(Boolean);
+  return { data: { published: true, changed: removed.length > 0, message: 'Published: ' + parts.join(', ') + '. The website updates in about a minute.' } };
 }
 
-// Officers see their own chapter's history; the Society administrator sees all.
-function publishLog(state, scope) {
-  const all = state.publishes || [];
-  return (scope.society ? all : all.filter(entry => scope.schools.some(school => entry.scope.includes(school)))).slice(0, 20);
+// Says what GitHub actually answered, so a failed publish can be fixed
+// rather than guessed at. The usual cause is a token without write access.
+async function githubError(verb, response) {
+  let detail = '';
+  try { detail = String((await response.json()).message || ''); } catch (error) { /* no body */ }
+  const fix = [401, 403, 404].includes(response.status)
+    ? ' The GITHUB_TOKEN on the Vercel project needs Contents: read and write on ' + REPO + ', from an account that can push to it.'
+    : '';
+  return 'Could not ' + verb + ' GitHub (' + response.status + (detail ? ': ' + detail : '') + ').' + fix + ' Nothing was changed.';
 }
 
 // -------------------------------------------------------------- applications
@@ -688,25 +809,22 @@ async function perform(input, ip) {
   // Storing the picture is a network call, so it happens once, here, before
   // the synchronous write that records the URL against the student. The
   // browser has already shrunk it, so what arrives is small.
-  if (input.action === 'uploadPhoto' && input.clear !== true && !input.image) {
-    // No picture to store: the caller is pointing the account at one the
-    // website already publishes. Only a path on this site is taken on trust
-    // here — a Blob URL has to be one this request just wrote.
-    const path = String(input.photoUrl || '');
-    if (!/^\/media\/[\w./-]+\.(jpe?g|png|webp)(\?[\w=&.-]*)?$/i.test(path) || path.includes('..')) {
-      return { error: 'Choose a JPEG or PNG image.' };
-    }
-    input = { ...input, image: '', photoUrl: path };
-  } else if (input.action === 'uploadPhoto' && input.clear !== true) {
+  if (input.action === 'uploadPhoto' && input.clear !== true && input.image) {
     const match = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(input.image || ''));
     if (!match) return { error: 'Choose a JPEG or PNG image.' };
     const bytes = Buffer.from(match[2], 'base64');
     if (!bytes.length) return { error: 'That image was empty.' };
     if (bytes.length > 1500000) return { error: 'That image is too large. Try a smaller one.' };
-    const stored = await put('student-portal/photos/' + Date.now() + '.' + (match[1] === 'png' ? 'png' : 'jpg'), bytes, {
-      access: 'public', addRandomSuffix: true, contentType: 'image/' + match[1]
-    });
-    input = { ...input, image: '', photoUrl: stored.url };
+    const name = randomUUID() + (match[1] === 'png' ? '.png' : '.jpg');
+    try {
+      // Private, like the portal's state: the store does not accept public
+      // files, which is why pictures used to fail. They are served back
+      // through this function instead.
+      await put(PHOTO_DIR + name, bytes, { access: 'private', addRandomSuffix: false, contentType: 'image/' + match[1] });
+    } catch (error) {
+      return { error: 'The photograph could not be stored (' + (error && error.message || 'storage error') + ').' };
+    }
+    input = { ...input, image: '', photoUrl: '/api/portal?photo=' + name };
   }
 
   // Reading applications reaches the Apps Script and changes nothing here.
@@ -714,7 +832,9 @@ async function perform(input, ip) {
     const { state } = await readState();
     const session = requireSession(state, input.token);
     if (session.kind === 'student' && session.user.mustChangePassword) return { error: 'password-change-required' };
-    return { data: await applications(requireAdmin(session)) };
+    const scope = applicationScope(session);
+    if (!scope) fail('Only officers and portfolio managers can read applications.');
+    return { data: await applications(scope) };
   }
 
   // Publishing talks to GitHub, so it sits outside the retry loop: the commit
@@ -725,7 +845,7 @@ async function perform(input, ip) {
     if (session.kind === 'student' && session.user.mustChangePassword) return { error: 'password-change-required' };
     const scope = requireAdmin(session);
     const result = await publish(state, scope, session);
-    if (result.data.published) {
+    if (result.data.changed) {
       await put(DATA_PATH, JSON.stringify(state), { access: 'private', addRandomSuffix: false, allowOverwrite: true, ifMatch: etag, contentType: 'application/json' });
     }
     return result;
@@ -744,12 +864,30 @@ async function perform(input, ip) {
   }
   fail('The portal is busy. Please try again.');
 }
+// Photos live in the private store, so they are read here and sent on. The
+// names are random UUIDs, so a photo URL is as private as it needs to be.
+async function servePhoto(req, res) {
+  const name = new URL(req.url || '/', 'http://portal').searchParams.get('photo') || '';
+  if (!/^[a-f0-9-]{36}\.(jpg|png)$/.test(name)) return res.status(404).end();
+  try {
+    const blob = await get(PHOTO_DIR + name, { access: 'private' });
+    if (!blob) return res.status(404).end();
+    const bytes = Buffer.from(await new Response(blob.stream).arrayBuffer());
+    res.setHeader('Content-Type', name.endsWith('.png') ? 'image/png' : 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.status(200).end(bytes);
+  } catch (error) {
+    console.error('Photo read failed:', error && error.message);
+    return res.status(404).end();
+  }
+}
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method === 'GET') return servePhoto(req, res);
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Use POST.' });
   try {
     const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
