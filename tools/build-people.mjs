@@ -77,7 +77,7 @@ function buildInvestmentTeam(html) {
 function chapterLiterals() {
   const presidents = {}, officers = {}, members = {};
   for (const p of data.people) {
-    if (!p.school) continue;
+    if (!p.school || p.hiddenFromChapter === p.school) continue;
     const entry = { name: enc(p.name) };
     if (p.linkedin) entry.url = p.linkedin;
     if (p.photo) entry.photo = p.photo;
