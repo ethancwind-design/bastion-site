@@ -106,7 +106,7 @@
       <div class="in">
         <h1>Apply</h1>
         <p class="sub">Apply for an interview with the Bastion Investment Society.</p>
-        <p class="notice"><b>Applications open January 20.</b> Please don't submit an application until the spring semester begins. You can apply to up to two committees, ranked by preference. Your answers are saved in the browser.</p>
+        <p class="notice"><b>Applications open January 20.</b> Please don't submit an application until the spring semester begins. You can apply to up to two research teams, ranked by preference. Your answers are saved in the browser.</p>
         <form id="application-form" novalidate>
           <div class="sec">
             <h3>About you</h3>
@@ -124,9 +124,9 @@
               <span class="wc"><span></span><span class="count">0 / 100 words</span></span></label>
           </div>
           <div class="sec">
-            <h3>Choose your committees</h3>
-            <p class="lede">Pick one or two. Your first pick is your first choice; use Swap to change the order. Each committee asks two short questions.</p>
-            <div class="chips" id="chips" role="group" aria-label="Committees"></div>
+            <h3>Choose your research teams</h3>
+            <p class="lede">Pick one or two. Your first pick is your first choice; use Swap to change the order. Each research team asks two short questions.</p>
+            <div class="chips" id="chips" role="group" aria-label="Research teams"></div>
             <p class="chip-note" id="chipNote">You can choose up to two.</p>
             <div id="cblocks"></div>
           </div>
@@ -162,7 +162,7 @@
       vids[0].play().catch(()=>{});
     })();
 
-    // Committees come from the Committees page, so new committees appear here automatically.
+    // Teams come from the Research Teams page, so new teams appear here automatically.
     const FALLBACK=['Global Quantitative Strategies','Venture Capital','Equities: Tech','Equities: Retail','Equities: Financials','Equities: Industrials','Energy & Infrastructure','Fixed Income','Real Estate'];
     const PROMPTS={
       'Global Quantitative Strategies':['Describe a systematic strategy or signal you would want to test. What data would you use, and how would you know whether it works?','Pick one factor or market anomaly (for example momentum, value, or carry). Do you think it still works today? Why or why not?'],
@@ -175,7 +175,7 @@
       'Fixed Income':['Where do you think interest rates or credit spreads are heading over the next year, and why?','Pick one bond (government or corporate). Would you buy it at today’s yield? Why or why not?'],
       'Real Estate':['Which property type or market do you think is most mispriced right now, and why?','Pick one REIT or one property market and give us your view: buy, hold, or sell, and why.']
     };
-    const promptFor=c=>PROMPTS[c]||['Tell us about an idea you have for the '+c+' committee.','Pick one company or asset this committee would cover and give us your view.'];
+    const promptFor=c=>PROMPTS[c]||['Tell us about an idea you have for the '+c+' research team.','Pick one company or asset this team would cover and give us your view.'];
     const chips=document.getElementById('chips'),blocks=document.getElementById('cblocks'),note=document.getElementById('chipNote');
     let chosen=[];
     const words=t=>(String(t).trim().match(/\S+/g)||[]).length;
@@ -199,7 +199,7 @@
     }
     function refreshChips(){
       chips.querySelectorAll('.chip').forEach(b=>{const k=chosen.indexOf(b.dataset.c),on=k>=0;b.setAttribute('aria-pressed',on);b.disabled=!on&&chosen.length>=2;let o=b.querySelector('.ord');if(on){if(!o){o=document.createElement('span');o.className='ord';b.appendChild(o)}o.textContent=k===0?'1st':'2nd'}else if(o)o.remove()});
-      note.textContent=chosen.length>=2?'You have chosen two committees. Unselect one to change.':'You can choose up to two.';
+      note.textContent=chosen.length>=2?'You have chosen two research teams. Unselect one to change.':'You can choose up to two.';
     }
     function buildChips(list){chips.innerHTML=list.map(c=>'<button type="button" class="chip" aria-pressed="false" data-c="'+esc(c)+'"><span class="box" aria-hidden="true"></span>'+esc(c)+'</button>').join('');chips.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>toggle(b.dataset.c,b)))}
     buildChips(FALLBACK);
@@ -222,11 +222,11 @@
       for(const k of ['name','school','email','phone','contribution']){if(!String(d[k]||'').trim()){err.textContent='Please fill in every field.';form.elements[k].focus();return}}
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())){err.textContent='Please enter a valid email.';form.elements.email.focus();return}
       if(words(d.contribution)>100){err.textContent='Please keep "Building Bastion" to 100 words.';return}
-      if(!chosen.length){err.textContent='Please choose at least one committee.';chips.scrollIntoView({block:'center'});return}
+      if(!chosen.length){err.textContent='Please choose at least one research team.';chips.scrollIntoView({block:'center'});return}
       const committees=[];
       for(const b of blocks.querySelectorAll('.cblock')){const [ti,tv]=b.querySelectorAll('textarea');const p=promptFor(b.dataset.committee);
         if(!ti.value.trim()||!tv.value.trim()){err.textContent='Please answer both questions for '+b.dataset.committee+'.';(ti.value.trim()?tv:ti).focus();return}
-        if(words(ti.value)>250||words(tv.value)>250){err.textContent='Please keep each committee answer to 250 words.';return}
+        if(words(ti.value)>250||words(tv.value)>250){err.textContent='Please keep each research team answer to 250 words.';return}
         committees.push({name:b.dataset.committee,ideaPrompt:p[0],idea:ti.value.trim(),viewPrompt:p[1],view:tv.value.trim()})}
       const f=document.getElementById('resume').files[0];
       if(!f){err.textContent='Please attach your resume.';return}

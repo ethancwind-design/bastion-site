@@ -22,6 +22,7 @@
 .pintro p{color:var(--mute);font-size:18px;line-height:1.75;max-width:620px;padding-top:12px}
 .pgroup{padding:var(--section-space) var(--pad) calc(var(--section-space) * 1.1)}
 .pgroup.alt{background:var(--soft)}
+.board-members .pgrid{margin-top:0}
 .pgroup h2{font-size:clamp(38px,3.8vw,58px);color:var(--blue);line-height:1.1}
 .gnote{color:var(--mute);font-size:17px;margin-top:14px;max-width:760px}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:70px 0;margin-top:60px}
