@@ -33,8 +33,6 @@
     const src = photo || sitePhotos[R.slugify(name)] || '';
     return PHOTO.test(src) ? '<img src="' + esc(src) + '" alt="">' : esc(initials(name));
   }
-  const fmtDay = v => { if (!v) return 'No deadline'; const d = new Date(v + 'T12:00:00'); return isNaN(d) ? v : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
-  const fmtTime = v => new Date(v).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const standing = p => (p.chapterRole && p.chapterRole !== 'member') ? R.chapterRoleLabel(p.chapterRole) : (R.investorRoleLabel(p.investorRole) || 'Member');
   const request = (action, payload) => api.request(action, Object.assign({ token }, payload || {}));
   const view = html => { $('view').innerHTML = html; };
@@ -125,30 +123,26 @@
 
   // ------------------------------------------------------------ navigation
   function pages() {
-    const m = access.kind === 'member';
     const main = [];
-    if (m) main.push(['profile', 'Profile']);
-    main.push(['courses', 'Courses']);
-    if (m) main.push(['responsibilities', 'Responsibilities']);
-    if (m || access.manageDeliverables) main.push(['deliverables', 'Deliverables']);
-    if (m || access.calendar) main.push(['calendar', 'Calendar']);
-    main.push(['committees', 'Committees']);
-    if (m) main.push(['slack', 'Slack']);
+    if (access.kind === 'member') main.push(['home', 'Home']);
+    main.push(['courses', 'Courses'], ['responsibilities', 'Responsibilities']);
     const admin = [];
     if (access.students) admin.push(['students', 'Students']);
     if (access.applications) admin.push(['applications', 'Applications']);
-    if (access.inquiries) admin.push(['inquiries', 'Partner Inquiries']);
-    return { main, admin };
+    // The master page leads with the administration it exists for.
+    return access.kind === 'master' ? { main: admin, admin: [], extra: main } : { main, admin, extra: [] };
   }
   function buildNav() {
-    const { main, admin } = pages();
+    const { main, admin, extra } = pages();
     const link = ([id, label]) => '<a href="#' + id + '" data-page="' + id + '">' + esc(label) + '</a>';
-    $('nav').innerHTML = main.map(link).join('') + (admin.length ? '<div class="group">ADMINISTRATION</div>' + admin.map(link).join('') : '');
+    $('nav').innerHTML = main.map(link).join('')
+      + (admin.length ? '<div class="group">ADMINISTRATION</div>' + admin.map(link).join('') : '')
+      + (extra.length ? '<div class="group">PORTAL</div>' + extra.map(link).join('') : '');
   }
   const RENDER = {};
   function route() {
-    const { main, admin } = pages();
-    const all = [...main, ...admin];
+    const { main, admin, extra } = pages();
+    const all = [...main, ...admin, ...extra];
     const [page, arg] = location.hash.slice(1).split('/');
     const known = all.find(([id]) => id === page);
     const target = known ? page : all[0][0];
@@ -166,23 +160,39 @@
     access = member.access;
   }
 
-  // ------------------------------------------------------------ profile
-  RENDER.profile = function () {
+  // ------------------------------------------------------------ home
+  const GOALS = [
+    ['Internal goal', 'Recruit and train analysts each spring, research ideas in teams, and publish one strong quarterly report. Ideas chosen from it go into Locust Partners, our $115K long-only fund.'],
+    ['External goal', 'Build lasting partnerships with firms: research for partners, mentorship calls with professionals, and treks to see the work up close.'],
+    ['Community goal', 'Bring every chapter together: a spring break trip, a celebration when the Q1 report is published, and help with each other’s recruiting.']
+  ];
+  const PLAN = [
+    ['Jan – Feb', 'Recruiting and the internal curriculum'],
+    ['March', 'Team research on one or two ideas per member'],
+    ['Early April', 'Quarter close: review and edit the report'],
+    ['Mid-April', 'Q1 report published'],
+    ['May', 'Chosen ideas go into Locust Partners']
+  ];
+  const contact = t => (t.email ? '<a href="mailto:' + esc(t.email) + '">' + esc(t.email) + '</a>' : '') + (t.phone ? '<br>' + esc(t.phone) : '');
+  const personRow = (t, sub) => '<div class="person"><div class="av">' + avatar(t.name, t.photo) + '</div><div><h3>' + esc(t.name) + '</h3><p>' + esc(sub) + '</p></div><div class="note" style="font-size:12px;text-align:right">' + contact(t) + '</div></div>';
+  RENDER.home = function () {
     const p = member.profile;
-    const sub = [R.schoolLabel(p.school), p.classYear ? 'Class of ' + p.classYear : '', R.chapterRoleLabel(p.chapterRole)].filter(Boolean).join(' · ');
+    const sub = [R.schoolLabel(p.school), p.classYear ? 'Class of ' + p.classYear : '', standing(p)].filter(Boolean).join(' · ');
     const team = member.team.filter(t => t.name !== p.name);
+    const leaders = (member.leaders || []).filter(t => t.name !== p.name);
     view('<div class="profile-top"><div class="av big">' + avatar(p.name, p.photo) + '</div><div><h1>' + esc(p.name) + '</h1><p>' + esc(sub) + '</p></div>'
       + '<div class="actions"><button class="btn ghost" id="editProfile">Edit profile</button></div></div>'
-      + '<div class="grid2"><section class="card"><h2>Contact</h2><dl>'
+      + '<section class="card"><h2>Our goals and plan</h2><div class="goals">' + GOALS.map(([t, d]) => '<div><h3>' + esc(t) + '</h3><p>' + esc(d) + '</p></div>').join('') + '</div>'
+      + '<div class="plan">' + PLAN.map(([w, d]) => '<div><b>' + esc(w) + '</b><span>' + esc(d) + '</span></div>').join('') + '</div>'
+      + '<p class="note" style="margin-top:16px;font-size:13px">Day-to-day work runs in Slack. The workspace link will be posted here.</p></section>'
+      + '<div class="grid2"><section class="card"><h2>Your details</h2><dl>'
       + '<dt>Email</dt><dd>' + esc(p.email || '—') + '</dd><dt>Phone</dt><dd>' + esc(p.phone || '—') + '</dd>'
-      + '<dt>School</dt><dd>' + esc(R.schoolLabel(p.school) || '—') + '</dd><dt>Committee</dt><dd>' + esc(R.committeeLabel(p.committee) || 'To be assigned') + '</dd></dl></section>'
+      + '<dt>Committee</dt><dd>' + esc(R.committeeLabel(p.committee) || 'To be assigned') + '</dd><dt>Standing</dt><dd>' + esc(R.investorRoleLabel(p.investorRole) || '—') + '</dd></dl></section>'
       + '<section class="card"><h2>Professional profile</h2><dl><dt>Industry focus</dt><dd>' + esc(p.industry || '—') + '</dd>'
       + '<dt>Target firms</dt><dd>' + ([p.target1, p.target2, p.target3].filter(Boolean).map(esc).join('<br>') || '—') + '</dd></dl></section></div>'
-      + '<section class="card"><h2>Your committee</h2><p class="note" style="margin:-8px 0 8px">' + esc([R.committeeLabel(p.committee), R.investorRoleLabel(p.investorRole)].filter(Boolean).join(' · ') || 'Not assigned yet') + '</p>'
-      + (team.length ? team.map(t => '<div class="person"><div class="av">' + avatar(t.name, t.photo) + '</div><div><h3>' + esc(t.name) + '</h3><p>' + esc(standing(t)) + '</p></div>'
-        + '<div class="note" style="font-size:12px;text-align:right">' + (t.email ? '<a href="mailto:' + esc(t.email) + '">' + esc(t.email) + '</a>' : '') + (t.phone ? '<br>' + esc(t.phone) : '') + '</div></div>').join('')
-        : '<p class="note">Your committee will appear here once you are assigned.</p>')
-      + '</section>');
+      + '<section class="card"><h2>Your chapter contacts</h2>' + (leaders.length ? leaders.map(t => personRow(t, R.chapterRoleLabel(t.chapterRole))).join('') : '<p class="note">Your chapter’s officers will appear here.</p>') + '</section>'
+      + '<section class="card"><h2>Your committee</h2><p class="note" style="margin:-8px 0 8px">' + esc(R.committeeLabel(p.committee) || 'Not assigned yet') + '</p>'
+      + (team.length ? team.map(t => personRow(t, standing(t))).join('') : '<p class="note">Your committee will appear here once you are assigned.</p>') + '</section>');
     $('editProfile').addEventListener('click', editProfile);
   };
   function editProfile() {
@@ -224,189 +234,75 @@
   };
 
   // ------------------------------------------------------------ responsibilities
-  RENDER.responsibilities = function () {
-    const p = member.profile;
-    const chapter = R.RESPONSIBILITIES[p.chapterRole] || [];
-    const committee = R.INVESTOR_RESPONSIBILITIES[p.investorRole] || [];
-    const list = items => '<ul class="plain">' + items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>';
-    view('<div class="head"><div><h1>Responsibilities</h1><p>What your roles ask of you.</p></div></div>'
-      + '<section class="card"><h2>' + esc(R.chapterRoleLabel(p.chapterRole) || 'Member') + '</h2><p class="note" style="margin:-8px 0 12px">' + esc(R.schoolLabel(p.school)) + ' chapter</p>' + list(chapter) + '</section>'
-      + (committee.length ? '<section class="card"><h2>' + esc(R.investorRoleLabel(p.investorRole)) + '</h2><p class="note" style="margin:-8px 0 12px">' + esc(R.committeeLabel(p.committee)) + '</p>' + list(committee) + '</section>' : ''));
-  };
-
-  // ------------------------------------------------------------ deliverables
-  const statusPill = s => '<span class="pill ' + esc(String(s).toLowerCase()) + '">' + esc(s === 'Submitted' ? 'In review' : s) + '</span>';
-  RENDER.deliverables = async function () {
-    let html = '<div class="head"><div><h1>Deliverables</h1><p>' + (member ? 'Work assigned to you and your committee.' : 'Assign work and review what comes back.') + '</p></div>'
-      + (access.manageDeliverables ? '<div class="actions"><button class="btn" id="addTask">Add deliverable</button></div>' : '') + '</div>';
-    if (member) {
-      const tasks = member.deliverables;
-      html += '<section class="card"><h2>Yours</h2>' + (tasks.length ? tasks.map(t => '<div class="row"><div><h3>' + esc(t.title) + '</h3><p>Due ' + esc(fmtDay(t.deadline)) + ' · ' + (t.assignee ? 'Assigned to you' : 'Whole committee') + '</p></div>'
-        + statusPill(t.status) + (t.status === 'Open' ? '<button class="btn ghost" data-done="' + esc(t.id) + '">Mark complete</button>' : '') + '</div>').join('')
-        : '<p class="note">Nothing assigned yet.</p>') + '<p class="msg" id="mineMsg"></p></section>';
+  RENDER.responsibilities = async function () {
+    view('<div class="head"><div><h1>Responsibilities</h1><p>Every role in the Society, what it asks, and who holds it.</p></div></div><p class="note">Loading…</p>');
+    const people = (await request('directory')).people.sort((a, b) => a.name.localeCompare(b.name));
+    const mine = member && member.profile;
+    const card = (title, duties, holders, isMine) => '<section class="card' + (isMine ? ' mine' : '') + '"><h2>' + esc(title) + (isMine ? ' <span class="pill">You</span>' : '') + '</h2>'
+      + '<ul class="plain">' + duties.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>'
+      + '<p class="holders"><b>' + holders.length + (holders.length === 1 ? ' person' : ' people') + ':</b> ' + (holders.map(esc).join(', ') || 'No one yet') + '</p></section>';
+    let html = '<div class="head"><div><h1>Responsibilities</h1><p>Every role in the Society, what it asks, and who holds it.</p></div></div><h2 class="sub">Chapter roles</h2>';
+    for (const role of R.CHAPTER_ROLES) {
+      const holders = people.filter(x => x.chapterRole === role.value).map(x => x.name + ' (' + (R.schoolLabel(x.school) || x.school) + ')');
+      html += card(role.label, R.RESPONSIBILITIES[role.value] || [], holders, mine && mine.chapterRole === role.value);
     }
-    if (access.manageDeliverables) html += '<section class="card"><h2>' + (member ? 'Manage' : 'All deliverables') + '</h2><div id="manage"><p class="note">Loading…</p></div><p class="msg" id="manageMsg"></p></section>';
+    html += '<h2 class="sub">Committee roles</h2>';
+    for (const role of R.INVESTOR_ROLES.filter(r => (R.INVESTOR_RESPONSIBILITIES[r.value] || []).length)) {
+      const holders = people.filter(x => x.investorRole === role.value).map(x => x.name + ' (' + (R.committeeLabel(x.committee) || 'No committee') + ')');
+      html += card(role.label, R.INVESTOR_RESPONSIBILITIES[role.value], holders, mine && mine.investorRole === role.value);
+    }
     view(html);
-    $('view').querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', async () => {
-      b.disabled = true;
-      try { member = await request('completeDeliverable', { id: b.dataset.done }); access = member.access; route(); }
-      catch (error) { message($('mineMsg'), error.message, true); b.disabled = false; }
-    }));
-    if (!access.manageDeliverables) return;
-    let data = await request('adminData');
-    const name = id => (data.users.find(u => u.id === id) || {}).name || 'Unknown';
-    const draw = () => {
-      const tasks = data.deliverables.slice().sort((a, b) => (a.status === 'Submitted' ? -1 : 0) - (b.status === 'Submitted' ? -1 : 0) || String(a.deadline).localeCompare(b.deadline));
-      $('manage').innerHTML = tasks.length ? '<table class="table"><thead><tr><th>Deliverable</th><th>For</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>'
-        + tasks.map(t => '<tr><td>' + esc(t.title) + (t.completedBy ? '<div class="note" style="font-size:12px">Submitted by ' + esc(name(t.completedBy)) + '</div>' : '') + '</td><td>' + esc(t.assignee ? name(t.assignee) : R.committeeLabel(t.committee)) + '</td><td>' + esc(fmtDay(t.deadline)) + '</td><td>' + statusPill(t.status) + '</td><td style="white-space:nowrap;text-align:right">'
-          + (t.status === 'Submitted' ? '<button class="link" data-review="Approved" data-id="' + esc(t.id) + '">Approve</button> · <button class="link" data-review="Open" data-id="' + esc(t.id) + '">Return</button> · ' : '')
-          + '<button class="link" data-edit="' + esc(t.id) + '">Edit</button></td></tr>').join('') + '</tbody></table>'
-        : '<p class="note">No deliverables yet.</p>';
-    };
-    draw();
-    $('manage').addEventListener('click', async event => {
-      const review = event.target.closest('[data-review]'), edit = event.target.closest('[data-edit]');
-      if (edit) taskDialog(data, data.deliverables.find(t => t.id === edit.dataset.edit), result => { data = result; draw(); });
-      if (review) {
-        review.disabled = true;
-        try { data = await request('reviewDeliverable', { id: review.dataset.id, status: review.dataset.review }); draw(); }
-        catch (error) { message($('manageMsg'), error.message, true); review.disabled = false; }
-      }
-    });
-    $('addTask').addEventListener('click', () => taskDialog(data, null, result => { data = result; draw(); }));
-  };
-  function taskDialog(data, task, done) {
-    const committees = data.scope.committees ? R.COMMITTEES.filter(c => data.scope.committees.includes(c.value)) : R.COMMITTEES;
-    const students = data.users.filter(u => u.active !== false && !u.serviceAccount && u.name).sort((a, b) => a.name.localeCompare(b.name));
-    const current = task ? (task.assignee ? 'u:' + task.assignee : 'c:' + task.committee) : 'c:' + committees[0].value;
-    const target = '<optgroup label="Whole committee">' + committees.map(c => '<option value="c:' + esc(c.value) + '"' + (current === 'c:' + c.value ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('') + '</optgroup>'
-      + (students.length ? '<optgroup label="One student">' + students.map(u => '<option value="u:' + esc(u.id) + '"' + (current === 'u:' + u.id ? ' selected' : '') + '>' + esc(u.name) + '</option>').join('') + '</optgroup>' : '');
-    const d = openDialog('<h2>' + (task ? 'Edit deliverable' : 'Add deliverable') + '</h2><form class="form">'
-      + '<label class="full">Deliverable<input name="title" required maxlength="240" value="' + esc(task ? task.title : '') + '"></label>'
-      + '<label>Assign to<select name="target">' + target + '</select></label>'
-      + '<label>Deadline<input name="deadline" type="date" required value="' + esc(task ? task.deadline : '') + '"></label>'
-      + '<p class="msg" style="grid-column:1/-1"></p><div class="buttons"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div></form>');
-    const form = d.querySelector('form');
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const values = Object.fromEntries(new FormData(form));
-      const [kind, value] = values.target.split(/:(.*)/);
-      try {
-        done(await request('saveDeliverable', { id: task ? task.id : '', title: values.title, deadline: values.deadline, assignee: kind === 'u' ? value : '', committee: kind === 'c' ? value : '' }));
-        d.close();
-      } catch (error) { message(form.querySelector('.msg'), error.message, true); }
-    });
-  }
-
-  // ------------------------------------------------------------ calendar
-  RENDER.calendar = async function () {
-    const edit = access.calendar;
-    let events = member ? member.events : [];
-    if (edit) events = (await request('chapterData')).events;
-    const draw = () => {
-      const upcoming = events.filter(e => new Date(e.startsAt) >= new Date(Date.now() - 3 * 3600e3));
-      const past = events.filter(e => !upcoming.includes(e)).reverse().slice(0, 10);
-      const row = e => { const d = new Date(e.startsAt); return '<div class="row"><div class="date"><span>' + d.toLocaleString('en-US', { month: 'short' }).toUpperCase() + '</span><b>' + d.getDate() + '</b></div><div><h3>' + esc(e.title) + '</h3><p>' + esc([fmtTime(e.startsAt), e.location].filter(Boolean).join(' · ')) + '</p>' + (e.description ? '<p>' + esc(e.description) + '</p>' : '') + '</div>'
-        + (edit ? '<button class="link" data-edit="' + esc(e.id) + '">Edit</button><button class="link" style="color:#b3261e" data-delete="' + esc(e.id) + '">Delete</button>' : '') + '</div>'; };
-      view('<div class="head"><div><h1>Calendar</h1><p>Your chapter’s meetings and events, in your local time.</p></div>' + (edit ? '<div class="actions"><button class="btn" id="addEvent">Add event</button></div>' : '') + '</div>'
-        + '<section class="card"><h2>Upcoming</h2>' + (upcoming.length ? upcoming.map(row).join('') : '<p class="note">No meetings planned yet.' + (edit ? ' Add one to let your chapter know.' : '') + '</p>') + '<p class="msg" id="calMsg"></p></section>'
-        + (past.length ? '<section class="card"><h2>Past</h2>' + past.map(row).join('') + '</section>' : ''));
-      if (!edit) return;
-      $('addEvent').addEventListener('click', () => eventDialog(null));
-      $('view').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => eventDialog(events.find(e => e.id === b.dataset.edit))));
-      $('view').querySelectorAll('[data-delete]').forEach(b => b.addEventListener('click', async () => {
-        if (!confirm('Delete this event?')) return;
-        try { events = (await request('deleteChapterEvent', { id: b.dataset.delete })).events; draw(); }
-        catch (error) { message($('calMsg'), error.message, true); }
-      }));
-    };
-    const eventDialog = event => {
-      let local = '';
-      if (event) { const d = new Date(event.startsAt); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); local = d.toISOString().slice(0, 16); }
-      const d = openDialog('<h2>' + (event ? 'Edit event' : 'Add event') + '</h2><form class="form">'
-        + '<label class="full">Title<input name="title" required maxlength="200" value="' + esc(event ? event.title : '') + '"></label>'
-        + '<label>Date and time<input name="startsAt" type="datetime-local" required value="' + esc(local) + '"></label>'
-        + '<label>Location<input name="location" maxlength="200" value="' + esc(event ? event.location : '') + '"></label>'
-        + '<label class="full">Details<textarea name="description" rows="3" maxlength="2000">' + esc(event ? event.description : '') + '</textarea></label>'
-        + '<p class="msg" style="grid-column:1/-1"></p><div class="buttons"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div></form>');
-      const form = d.querySelector('form');
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        const values = Object.fromEntries(new FormData(form));
-        try {
-          events = (await request('saveChapterEvent', { ...values, id: event ? event.id : '', startsAt: new Date(values.startsAt).toISOString() })).events;
-          d.close(); draw();
-        } catch (error) { message(form.querySelector('.msg'), error.message, true); }
-      });
-    };
-    draw();
-  };
-
-  // ------------------------------------------------------------ committees
-  const ORDER = { pm: 0, apm: 1, member: 2 };
-  RENDER.committees = async function () {
-    let data = await request('committees');
-    const draw = () => {
-      view('<div class="head"><div><h1>Committees</h1><p>Every research committee and who sits on it.</p></div></div>'
-        + data.committees.map(c => {
-          const people = c.members.slice().sort((a, b) => (ORDER[a.investorRole] ?? 3) - (ORDER[b.investorRole] ?? 3) || a.name.localeCompare(b.name));
-          return '<section class="card committee"><h2>' + esc(R.committeeLabel(c.slug)) + '<span>' + people.length + (people.length === 1 ? ' member' : ' members') + '</span></h2>'
-            + (people.length ? people.map(p => '<div class="person"><div class="av">' + avatar(p.name, p.photo) + '</div><div><h3>' + esc(p.name) + '</h3><p>' + esc([R.investorRoleLabel(p.investorRole), R.schoolLabel(p.school)].filter(Boolean).join(' · ')) + '</p></div>'
-              + (p.edit ? '<button class="link" data-edit="' + esc(p.id) + '">Edit</button>' : '') + '</div>').join('') : '<p class="note">No one yet.</p>')
-            + '</section>';
-        }).join(''));
-      $('view').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
-        const person = data.committees.flatMap(c => c.members).find(p => p.id === b.dataset.edit);
-        const d = openDialog('<h2>' + esc(person.name) + '</h2><form class="form">'
-          + '<label>Committee<select name="committee"' + (person.edit.move ? '' : ' disabled') + '>' + options(R.COMMITTEES, R.COMMITTEES.find(c => c.value === data.committees.find(x => x.members.includes(person)).slug).value) + '</select></label>'
-          + '<label>Standing<select name="investorRole">' + options(R.INVESTOR_ROLES.filter(r => person.edit.roles.includes(r.value)), person.investorRole) + '</select></label>'
-          + (person.edit.move ? '' : '<p class="note" style="grid-column:1/-1;font-size:12px">Chapter officers can move people between committees.</p>')
-          + '<p class="msg" style="grid-column:1/-1"></p><div class="buttons"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div></form>');
-        const form = d.querySelector('form');
-        form.addEventListener('submit', async e => {
-          e.preventDefault();
-          try {
-            data = await request('saveMembership', { id: person.id, committee: form.elements.committee.value, investorRole: form.elements.investorRole.value });
-            d.close(); draw(); refreshMember().catch(() => {});
-          } catch (error) { message(form.querySelector('.msg'), error.message, true); }
-        });
-      }));
-    };
-    draw();
-  };
-
-  // ------------------------------------------------------------ slack
-  RENDER.slack = function () {
-    view('<div class="head"><div><h1>Slack</h1><p>Where Bastion talks day to day.</p></div></div>'
-      + '<section class="card"><h2>Coming soon</h2><p class="note">The Bastion Slack workspace is being set up. The link to join will appear here.</p></section>');
   };
 
   // ------------------------------------------------------------ students
+  let schoolTab = 'all';
   RENDER.students = async function () {
     let data = await request('adminData');
     const many = data.scope.society || data.scope.schools.length > 1;
+    const tabs = many ? '<div class="tabs" id="tabs">' + [{ value: 'all', label: 'All' }, ...R.SCHOOLS.filter(x => data.scope.schools.includes(x.value))]
+      .map(t => '<button type="button" data-school="' + esc(t.value) + '">' + esc(t.value === 'all' ? 'All' : t.label.replace(/^University of /, '').replace(/ (University|College)$/, '')) + '</button>').join('') + '</div>' : '';
     view('<div class="head"><div><h1>Students</h1><p>' + esc(many ? 'Every chapter.' : R.schoolLabel(data.scope.schools[0]) + ' chapter.') + '</p></div>'
       + '<div class="actions"><input type="search" id="find" placeholder="Search"><button class="btn ghost" id="publish">Publish to website</button><button class="btn" id="addStudent">Add student</button></div></div>'
-      + '<p class="msg" id="pubMsg" style="margin:-12px 0 12px"></p><div class="wrap" id="list"></div>');
+      + tabs + '<p class="msg" id="pubMsg" style="margin:0 0 12px"></p><div class="wrap" id="list"></div>');
     const draw = () => {
       const term = $('find').value.trim().toLowerCase();
+      document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.school === schoolTab));
       const rows = data.users.filter(u => !u.serviceAccount)
+        .filter(u => !many || schoolTab === 'all' || u.school === schoolTab)
         .filter(u => !term || [u.name, u.username, R.committeeLabel(u.committee), R.schoolLabel(u.school)].join(' ').toLowerCase().includes(term))
         .sort((a, b) => a.name.localeCompare(b.name));
       $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th>Login</th><th></th></tr></thead><tbody>'
         + rows.map(u => '<tr><td style="width:56px"><div class="av">' + avatar(u.name, u.photo) + '</div></td><td><b>' + esc(u.name) + '</b><div class="note" style="font-size:12px">' + esc(u.email || '') + '</div></td>'
           + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td><td>' + esc(u.username) + '</td>'
-          + '<td style="text-align:right"><button class="link" data-edit="' + esc(u.id) + '">Edit</button></td></tr>').join('') + '</tbody></table>'
-        : '<p class="note" style="padding:20px">No students yet. Add the first one.</p>';
+          + '<td class="nowrap"><button class="link" data-edit="' + esc(u.id) + '">Edit</button></td></tr>').join('') + '</tbody></table>'
+          + '<p class="note" style="padding:12px 16px;font-size:12px">' + rows.length + (rows.length === 1 ? ' student' : ' students') + '</p>'
+        : '<p class="note" style="padding:20px">No students here yet.</p>';
     };
     draw();
+    if (many) $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-school]'); if (b) { schoolTab = b.dataset.school; draw(); } });
     $('find').addEventListener('input', draw);
     $('list').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) studentDialog(data, data.users.find(u => u.id === b.dataset.edit), result => { data = result; draw(); }); });
     $('addStudent').addEventListener('click', () => studentDialog(data, null, result => { data = result; draw(); }));
+    // Publishing shows exactly what would change on the website first, and
+    // only commits once that has been confirmed.
     $('publish').addEventListener('click', async () => {
-      const b = $('publish'); b.disabled = true; message($('pubMsg'), 'Publishing…');
-      try { message($('pubMsg'), (await request('publish')).message); }
-      catch (error) { message($('pubMsg'), error.message, true); }
+      const b = $('publish'); b.disabled = true; message($('pubMsg'), 'Checking what would change…');
+      try {
+        const plan = await request('publish', { preview: true });
+        message($('pubMsg'), '');
+        if (plan.preview === undefined) { message($('pubMsg'), plan.message); b.disabled = false; return; }
+        const total = plan.added.length + plan.updated.length + plan.removed.length;
+        if (!total) { message($('pubMsg'), 'The website already matches the portal.'); b.disabled = false; return; }
+        const list = (title, names, warn) => names.length ? '<h3 style="margin-top:14px' + (warn ? ';color:#b3261e' : '') + '">' + esc(title) + ' (' + names.length + ')</h3><p class="note" style="font-size:13px">' + names.map(esc).join(', ') + '</p>' : '';
+        const d = openDialog('<h2>Publish to website</h2><p class="note">These changes will go live on the team pages.</p>'
+          + list('Added', plan.added) + list('Updated', plan.updated) + list('Removed from the website', plan.removed, true)
+          + '<div class="form"><p class="msg" style="grid-column:1/-1"></p><div class="buttons"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" data-go>Publish</button></div></div>');
+        d.querySelector('[data-go]').addEventListener('click', async e => {
+          e.target.disabled = true; message(d.querySelector('.msg'), 'Publishing…');
+          try { const done = await request('publish'); d.close(); message($('pubMsg'), done.message); }
+          catch (error) { message(d.querySelector('.msg'), error.message, true); e.target.disabled = false; }
+        });
+      } catch (error) { message($('pubMsg'), error.message, true); }
       b.disabled = false;
     });
   };
@@ -503,7 +399,6 @@
     if (!s.society && $('intro')) $('intro').textContent = 'Applicants to your chapter. Newest first.';
     return { headers: s.headers, rows: s.rows };
   });
-  RENDER.inquiries = sheetPage('Partner Inquiries', 'Firms and individuals who have contacted the Society. Newest first.', s => s.inquiries);
 
   // ------------------------------------------------------------ first sign-in
   function changePassword() {
@@ -540,13 +435,6 @@
   $('signOut').addEventListener('click', async () => { await api.signOutAll(); location.href = '/'; });
 
   async function start() {
-    // The Society administrator signs in through the applications sheet;
-    // exchange that for a portal session once, then forget the password.
-    const legacy = (() => { try { return JSON.parse(sessionStorage.getItem('bastionAdmin') || 'null'); } catch (e) { return null; } })();
-    if (!token && legacy && legacy.pass) {
-      try { token = (await api.request('adminLogin', { username: legacy.user, password: legacy.pass })).token; api.setAdminToken(token); } catch (error) { /* falls through to signed out */ }
-      sessionStorage.setItem('bastionAdmin', JSON.stringify({ user: legacy.user }));
-    }
     if (!token) { view('<div class="head"><div><h1>Signed out</h1><p>Use <a href="/">Client Login</a> on the website to open the portal.</p></div></div>'); $('signOut').textContent = 'Back to website'; return; }
     let result;
     try { [result] = await Promise.all([request('me'), loadSitePhotos()]); }
@@ -558,7 +446,7 @@
     access = result.access;
     member = access.kind === 'member' ? result : null;
     $('who').textContent = member ? member.profile.name.toUpperCase()
-      : access.kind === 'chapter' ? (R.schoolLabel(result.school) + ' chapter').toUpperCase() : 'SOCIETY ADMINISTRATOR';
+      : access.kind === 'chapter' ? (R.schoolLabel(result.school) + ' chapter').toUpperCase() : 'MASTER ADMINISTRATION';
     buildNav();
     route();
     if (member && !member.profile.setupDone) setupProfile();

@@ -63,13 +63,12 @@ function safeUser(user) { return Object.fromEntries(USER_FIELDS.map(key => [key,
 function tokenHash(value) { return hash(String(value || '')); }
 function requireSession(state, token) {
   const session = state.sessions[tokenHash(token)];
-  if (!session || session.expires < Date.now()) fail('Please sign in again.');
-  if (session.kind === 'student') {
-    const user = state.users.find(item => item.id === session.userId && item.active);
-    if (!user) fail('This account is inactive.');
-    return { ...session, user };
-  }
-  return session;
+  // Every session belongs to a portal account. The old shared admin sign-in
+  // is gone, so any session left over from it simply stops working.
+  if (!session || session.expires < Date.now() || session.kind !== 'student') fail('Please sign in again.');
+  const user = state.users.find(item => item.id === session.userId && item.active);
+  if (!user) fail('This account is inactive.');
+  return { ...session, user };
 }
 function requireStudent(session) {
   if (session.kind !== 'student') fail('Student sign-in required.');
@@ -80,9 +79,10 @@ function requireStudent(session) {
 // a chapter president or internal/external vice president covers their own
 // school and nothing else.
 function adminScope(session) {
-  if (session.kind === 'admin') return { society: true, schools: SCHOOLS.slice() };
+  // The whole Society is visible only through the master sign-in. The same
+  // person signing in normally sees their own chapter, like any officer.
+  if (session.master && isMaster(session.user)) return { society: true, schools: SCHOOLS.slice() };
   const user = session.user;
-  if (user && user.isAdmin) return { society: true, schools: SCHOOLS.slice() };
   // A shared chapter login has no role to grant it anything: administering
   // the one chapter it belongs to is the whole of what it is for.
   if (user && user.serviceAccount && SCHOOLS.includes(user.school)) {
@@ -92,6 +92,12 @@ function adminScope(session) {
     return { society: false, schools: [user.school] };
   }
   return null;
+}
+// Who may use the master sign-in: accounts marked isAdmin, and the founder's
+// login by default. Set PORTAL_MASTER_ADMINS to change the list.
+const MASTER_ADMINS = new Set(String(process.env.PORTAL_MASTER_ADMINS || 'ewind').split(',').map(name => name.trim().toLowerCase()).filter(Boolean));
+function isMaster(user) {
+  return !!user && !user.serviceAccount && (user.isAdmin === true || MASTER_ADMINS.has(String(user.username || '').toLowerCase()));
 }
 function requireAdmin(session) {
   const scope = adminScope(session);
@@ -133,13 +139,12 @@ function accessFor(session) {
   const committee = pmCommittee(session);
   const user = session.kind === 'student' ? session.user : null;
   return {
-    kind: session.kind === 'admin' ? 'society' : user && user.serviceAccount ? 'chapter' : 'member',
+    kind: session.master && admin && admin.society ? 'master' : user && user.serviceAccount ? 'chapter' : 'member',
     society: !!(admin && admin.society),
     schools: admin ? admin.schools : [],
     students: !!admin,
     manageDeliverables: !!(admin || committee),
     applications: !!(admin || committee),
-    inquiries: !!admin,
     calendar: !!(user && isOfficer(user)),
     pmCommittee: committee
   };
@@ -167,10 +172,10 @@ function chapterData(state, user) {
   });
   return { members, events: chapterEvents(state, user) };
 }
-function newSession(state, kind, userId = '') {
+function newSession(state, kind, userId = '', master = false) {
   for (const [key, session] of Object.entries(state.sessions)) if (session.expires < Date.now()) delete state.sessions[key];
   const token = randomBytes(32).toString('base64url');
-  state.sessions[tokenHash(token)] = { kind, userId, expires: Date.now() + SESSION_MS };
+  state.sessions[tokenHash(token)] = { kind, userId, master, expires: Date.now() + SESSION_MS };
   return { token };
 }
 function dashboard(state, user) {
@@ -182,6 +187,9 @@ function dashboard(state, user) {
       ({ name, chapterRole, investorRole, email, phone, photo })),
     deliverables,
     events: chapterEvents(state, user),
+    // The people a member goes to first: their chapter's officers.
+    leaders: state.users.filter(item => item.active && !item.serviceAccount && item.school === user.school && (CHAPTER_ROLES[item.chapterRole] || {}).admin)
+      .map(({ name, chapterRole, email, phone, photo }) => ({ name, chapterRole, email, phone, photo })),
     access: accessFor({ kind: 'student', user })
   };
 }
@@ -309,7 +317,6 @@ function saveUser(state, input, scope) {
   } else if (!user.passwordHash) fail('Enter a password for the new account.');
 
   if (isNew) {
-    if (!knownCommittee) seedExamples(state, committee);
     state.users.push(user);
   }
   return adminData(state, scope);
@@ -357,7 +364,8 @@ function saveDeliverable(state, input, scope) {
 }
 function action(state, input, ip) {
   state.events ||= [];
-  if (input.action === 'studentLogin') {
+  if (input.action === 'studentLogin' || input.action === 'adminLogin') {
+    const master = input.action === 'adminLogin';
     const username = clean(input.username, 'student name', 100, true).toLowerCase();
     const password = String(input.password || '');
     if (password.length > 200) fail('Invalid student name or password.');
@@ -366,14 +374,15 @@ function action(state, input, ip) {
     const attempts = state.attempts[key] || { count: 0, expires: 0 };
     if (attempts.expires > Date.now() && attempts.count >= 8) return { error: 'Too many attempts. Try again in 10 minutes.' };
     const user = state.users.find(item => item.username.toLowerCase() === username);
-    if (!matchesPassword(password, user) || !user?.active) {
+    // The master door only opens for the Society's own administrators. Anyone
+    // else gets the same answer as a wrong password, and it counts as one.
+    if (!matchesPassword(password, user) || !user?.active || (master && !isMaster(user))) {
       state.attempts[key] = { count: (attempts.expires > Date.now() ? attempts.count : 0) + 1, expires: Date.now() + 600000 };
-      return { error: 'Invalid student name or password.' };
+      return { error: master ? 'Invalid username or password.' : 'Invalid student name or password.' };
     }
     delete state.attempts[key];
-    return { data: newSession(state, 'student', user.id) };
+    return { data: newSession(state, 'student', user.id, master) };
   }
-  if (input.action === 'adminLogin') return { data: newSession(state, 'admin') };
   if (input.action === 'logout') { delete state.sessions[tokenHash(input.token)]; return { data: {} }; }
   const session = requireSession(state, input.token);
 
@@ -476,6 +485,13 @@ function action(state, input, ip) {
     return { data: access.kind === 'member' ? dashboard(state, session.user) : { access, school: session.user ? session.user.school : '' } };
   }
   if (input.action === 'committees') return { data: committeesData(state, session) };
+  // Everyone in the Society and the role they hold, for the responsibilities
+  // page. Names and roles only.
+  if (input.action === 'directory') {
+    return { data: { people: state.users.filter(user => user.active && !user.serviceAccount).map(user => ({
+      name: user.name, school: user.school, committee: user.committee, chapterRole: user.chapterRole, investorRole: user.investorRole
+    })) } };
+  }
   if (input.action === 'saveMembership') {
     const user = state.users.find(item => item.id === input.id && item.active && !item.serviceAccount);
     if (!user) fail('Student not found.');
@@ -706,16 +722,19 @@ async function github(path, options = {}) {
   return response;
 }
 
-async function publish(state, scope, session) {
+async function publish(state, scope, session, preview = false) {
   const read = await github('contents/' + PUBLISH_PATH + '?ref=' + encodeURIComponent(PUBLISH_BRANCH));
   if (!read.ok) fail(await githubError('read the roster from', read));
   const file = await read.json();
   const current = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
 
   const { roster, added, updated, removed } = mergeRoster(current, state, scope);
+  // A look before the leap: exactly who would be added, changed and taken
+  // off the website, with nothing written.
+  if (preview) return { data: { preview: true, added, updated, removed } };
   if (!added.length && !updated.length && !removed.length) return { data: { published: false, message: 'The website already matches the portal.' } };
 
-  const who = session.kind === 'admin' ? 'the Society administrator' : (session.user.name || session.user.username);
+  const who = session.user.name || session.user.username;
   const chapters = scope.society ? 'the Society' : scope.schools.join(', ');
   const message = 'Update roster from the student portal\n\n'
     + (added.length ? 'Added: ' + added.join(', ') + '\n' : '')
@@ -758,12 +777,11 @@ async function githubError(verb, response) {
 }
 
 // -------------------------------------------------------------- applications
-// Applications and partner inquiries live in the Apps Script sheet, which
+// Applications live in the Apps Script sheet, which
 // only answers to the Society administrator's credentials. A chapter officer
 // does not have those, so the service holds them and fetches on their behalf,
 // then cuts the applications down to the officer's own chapter.
 //
-// Partner inquiries are not cut down: every administrator sees all of them.
 async function applications(scope) {
   const user = process.env.APPLICATIONS_USER, pass = process.env.APPLICATIONS_PASS;
   if (!user || !pass) fail('Applications are not connected to this service yet. The applications sign-in has to be added to it first.');
@@ -779,7 +797,6 @@ async function applications(scope) {
   if (!data.ok) fail('The applications sheet refused the request.');
 
   const headers = data.headers || [];
-  const inquiries = data.inquiries || { headers: [], rows: [] };
   let rows = data.rows || [];
   let hidden = 0;
 
@@ -796,15 +813,10 @@ async function applications(scope) {
     hidden = before - rows.length;
   }
 
-  return { headers, rows, inquiries, hidden, society: scope.society };
+  return { headers, rows, hidden, society: scope.society };
 }
 
-async function verifyAdmin(input) {
-  const response = await fetch(ADMIN_ENDPOINT, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'list', user: input.username, pass: input.password }), signal: AbortSignal.timeout(15000) });
-  if (!response.ok || !(await response.json()).ok) fail('Administrator sign-in failed.');
-}
 async function perform(input, ip) {
-  if (input.action === 'adminLogin') await verifyAdmin(input);
 
   // Storing the picture is a network call, so it happens once, here, before
   // the synchronous write that records the URL against the student. The
@@ -844,7 +856,7 @@ async function perform(input, ip) {
     const session = requireSession(state, input.token);
     if (session.kind === 'student' && session.user.mustChangePassword) return { error: 'password-change-required' };
     const scope = requireAdmin(session);
-    const result = await publish(state, scope, session);
+    const result = await publish(state, scope, session, input.preview === true);
     if (result.data.changed) {
       await put(DATA_PATH, JSON.stringify(state), { access: 'private', addRandomSuffix: false, allowOverwrite: true, ifMatch: etag, contentType: 'application/json' });
     }

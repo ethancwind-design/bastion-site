@@ -49,41 +49,12 @@
   <figure class="wt-photo"><img src="/media/work-together.jpg" alt="" loading="lazy"></figure>
   <div class="wt-body">
     <h2 id="wt-heading">Let&rsquo;s work together.</h2>
-    <p class="wt-lead">Interested in working together? Fill out some information and we will be in touch shortly!</p>
-    <form id="wtForm" novalidate>
-      <fieldset class="wt-name"><legend>Name</legend>
-        <label>First Name <span>(required)</span><input name="first" autocomplete="given-name" required></label>
-        <label>Last Name <span>(required)</span><input name="last" autocomplete="family-name" required></label>
-      </fieldset>
-      <label class="wt-big">Company <span>(required)</span><input name="company" autocomplete="organization" required></label>
-      <label class="wt-big">Email <span>(required)</span><input name="email" type="email" autocomplete="email" required></label>
-      <label class="wt-big">Message <span>(required)</span><textarea name="message" rows="4" required></textarea></label>
-      <input class="wt-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button type="submit" class="wt-send">Send</button>
-      <p class="wt-err" id="wtErr" role="alert"></p>
-    </form>
-    <p class="wt-thanks" id="wtThanks" hidden>Thank you!</p>
+    <p class="wt-lead">Interested in working together? Email us and we will be in touch shortly.</p>
+    <a class="wt-send" style="display:inline-block;text-decoration:none;margin-top:26px" href="mailto:bastioninvestmentsociety@gmail.com?subject=Partnering%20with%20Bastion">Email bastioninvestmentsociety@gmail.com</a>
+<p class="wt-thanks" id="wtThanks" hidden>Thank you!</p>
   </div>
 </section>
-<script>
-(function(){
-  const f=document.getElementById('wtForm');if(!f)return;
-  const err=document.getElementById('wtErr'),btn=f.querySelector('.wt-send');
-  f.addEventListener('submit',async e=>{
-    e.preventDefault();err.textContent='';
-    const d=Object.fromEntries(new FormData(f).entries());
-    if(!d.first.trim()||!d.last.trim()||!d.company.trim()||!d.email.trim()||!d.message.trim()){err.textContent='Please fill in every field.';return}
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())){err.textContent='Please enter a valid email.';return}
-    btn.disabled=true;btn.textContent='Sending...';
-    try{
-      const r=await fetch(BASTION_ADMIN_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'contact'},d))}).then(x=>x.json());
-      if(r.ok){f.hidden=true;document.getElementById('wtThanks').hidden=false}
-      else{err.textContent='Something went wrong. Please try again.'}
-    }catch(x){err.textContent='We could not reach the server. Please try again.'}
-    btn.disabled=false;btn.textContent='Send';
-  });
-})();
-</script>
+
 <section class="names-band" aria-label="People we have met"><div class="cx-row r0"><div class="cx-run"><span>Jonah Begley</span> <span>Andrew Watcharananan</span> <span>Ryan Casey</span> <span>James Horangic</span> <span>Adam Polzien</span> <span>Albert Armin</span> <span>Rasmus Suonio</span> <span>Fateh Arif Kerimli</span> <span>Manuel Trelles</span> <span>Daniel Adibi</span> <span>Sisi Xu</span> <span>Jonah Begley</span> <span>Andrew Watcharananan</span> <span>Ryan Casey</span> <span>James Horangic</span> <span>Adam Polzien</span> <span>Albert Armin</span> <span>Rasmus Suonio</span> <span>Fateh Arif Kerimli</span> <span>Manuel Trelles</span> <span>Daniel Adibi</span> <span>Sisi Xu</span></div></div><div class="cx-row r1"><div class="cx-run"><span>Johnny Guo</span> <span>Aituar Kurmambay</span> <span>Stanley Yang</span> <span>Arna Rakhimbergenova</span> <span>David Bratucu</span> <span>Hugo Eechaute</span> <span>Krish Bharwani</span> <span>Amelie Piergentili</span> <span>Luke Pierce</span> <span>Karen Park</span> <span>Alessandro Cecchini</span> <span>Nathan Lee</span> <span>Yuvan de Chassey</span> <span>Maura O&rsquo;Scannlain</span> <span>Kristin Chen</span> <span>Joshua King</span> <span>Paul du Pontavice</span> <span>Johnny Guo</span> <span>Aituar Kurmambay</span> <span>Stanley Yang</span> <span>Arna Rakhimbergenova</span> <span>David Bratucu</span> <span>Hugo Eechaute</span> <span>Krish Bharwani</span> <span>Amelie Piergentili</span> <span>Luke Pierce</span> <span>Karen Park</span> <span>Alessandro Cecchini</span> <span>Nathan Lee</span> <span>Yuvan de Chassey</span> <span>Maura O&rsquo;Scannlain</span> <span>Kristin Chen</span> <span>Joshua King</span> <span>Paul du Pontavice</span></div></div><div class="cx-row r2"><div class="cx-run"><span>Dean Karuhadej</span> <span>Ryan Watach</span> <span>Asher Wan</span> <span>Pavani Rhoads</span> <span>Giacomo Maffre</span> <span>Sophia Kalochoritis</span> <span>Buhlebenkosi Mhlongo</span> <span>Aura Ackerman Sandoval</span> <span>Ethan Wind</span> <span>Lela DiCrescenzo</span> <span>Dean Karuhadej</span> <span>Ryan Watach</span> <span>Asher Wan</span> <span>Pavani Rhoads</span> <span>Giacomo Maffre</span> <span>Sophia Kalochoritis</span> <span>Buhlebenkosi Mhlongo</span> <span>Aura Ackerman Sandoval</span> <span>Ethan Wind</span> <span>Lela DiCrescenzo</span></div></div></section>
 <section class="cx" id="news" aria-label="News">
   <div class="cx-head">

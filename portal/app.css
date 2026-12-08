@@ -130,3 +130,24 @@ input[type=search]{height:36px;padding:0 12px;border:1px solid var(--line);borde
   h1{font-size:32px}
   dl{grid-template-columns:1fr}
 }
+
+/* home */
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.goals p{color:var(--muted);margin-top:6px;font-size:13px}
+.plan{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.plan b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
+.plan span{font-size:13px;color:var(--muted)}
+
+/* responsibilities */
+h2.sub{margin:8px 0 14px;font-size:20px}
+.holders{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.holders b{color:var(--ink)}
+.card.mine{border-color:var(--blue);box-shadow:inset 3px 0 0 var(--blue)}
+
+/* students */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 14px}
+.tabs button{padding:7px 13px;border:1px solid var(--line);border-radius:20px;background:#fff;font-size:13px}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.nowrap,.table td.nowrap{white-space:nowrap;text-align:right;width:1%}
+
+@media(max-width:820px){.goals,.plan{grid-template-columns:1fr}}

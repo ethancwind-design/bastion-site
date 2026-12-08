@@ -65,9 +65,16 @@ const world = () => {
 };
 const session = (state, id) => ({ kind: 'student', userId: id, user: state.users.find(u => u.id === id) });
 
+// The master sign-in: the founder's account, signed in through the admin door.
+const MASTER = { kind: 'student', master: true, user: { username: 'ewind', active: true } };
+function plantMaster(state) {
+  if (!state.users.some(u => u.id === 'ms')) state.users.push(user({ id: 'ms', username: 'ewind', school: 'penn', chapterRole: 'president', mustChangePassword: false }));
+  state.sessions = { [require_hash('t')]: { kind: 'student', userId: 'ms', master: true, expires: Date.now() + 1e6 } };
+}
+
 console.log('\nadminScope');
-test('applications administrator covers every school', () => {
-  const scope = portal.adminScope({ kind: 'admin' });
+test('the master sign-in covers every school', () => {
+  const scope = portal.adminScope(MASTER);
   assert(scope.society === true, 'should be society-wide');
   assert(scope.schools.length === 8, 'should cover all eight schools');
 });
@@ -87,17 +94,23 @@ test('ordinary member is not an administrator', () => {
   const state = world();
   assert(portal.adminScope(session(state, 'hm')) === null, 'member should get no admin scope');
 });
-test('explicit portal administrator covers every school', () => {
+test('an administrator signing in normally sees only their own chapter', () => {
   const state = world();
-  state.users[3].isAdmin = true;
-  const scope = portal.adminScope(session(state, 'hm'));
-  assert(scope.society === true, 'explicit grant should be society-wide');
+  state.users[0].isAdmin = true;
+  const scope = portal.adminScope(session(state, 'cp'));
+  assert(scope.society === false && scope.schools.join() === 'columbia', 'the normal sign-in reached the whole Society');
+});
+test('the master sign-in only opens for a master administrator', () => {
+  const state = world();
+  state.users[0].password = 'x';
+  const outsider = { kind: 'student', master: true, user: state.users[0] };
+  assert(portal.adminScope(outsider).society === false, 'a non-administrator reached the whole Society');
 });
 
 console.log('\nadminData');
 test('society administrator sees every student', () => {
   const state = world();
-  const data = portal.adminData(state, portal.adminScope({ kind: 'admin' }));
+  const data = portal.adminData(state, portal.adminScope(MASTER));
   assert(data.users.length === 4, 'expected 4 students, got ' + data.users.length);
 });
 test('chapter officer never receives another school’s students', () => {
@@ -126,7 +139,7 @@ const save = (state, sess, input) => portal.action(state, { action: 'saveUser', 
 const valid = { username: 'newperson', name: 'New Person', school: 'columbia', classYear: '2030', chapterRole: 'member', committee: 'equities-retail', investorRole: 'member', active: true, password: 'a-long-enough-password' };
 
 function asAdmin(state, input) {
-  state.sessions = { [require_hash('t')]: { kind: 'admin', userId: '', expires: Date.now() + 1e6 } };
+  plantMaster(state);
   return save(state, null, input);
 }
 // The module hashes tokens with sha256; mirror that to plant a session.
@@ -140,7 +153,7 @@ function asUser(state, id, input) {
 test('society administrator may add a student at any school', () => {
   const state = world();
   const result = asAdmin(state, { ...valid, school: 'harvard' });
-  assert(result.data.users.length === 5, 'student was not added');
+  assert(result.data.users.some(u => u.username === 'newperson' && u.school === 'harvard'), 'student was not added');
 });
 test('chapter officer may add a student at their own school', () => {
   const state = world();
@@ -251,7 +264,7 @@ test('a short replacement is refused', () => {
 test('the Society administrator is not gated', () => {
   const state = world();
   state.users.forEach(u => { u.mustChangePassword = true; });
-  state.sessions = { [require_hash('t')]: { kind: 'admin', userId: '', expires: Date.now() + 1e6 } };
+  plantMaster(state);
   const result = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
   assert(!result.error, 'the applications administrator was gated');
 });
@@ -284,7 +297,7 @@ test('a chapter officer cannot remove a portal administrator', () => {
 test('the Society administrator can remove a portal administrator', () => {
   const state = world();
   state.users[1].isAdmin = true;
-  state.sessions = { [require_hash('t')]: { kind: 'admin', userId: '', expires: Date.now() + 1e6 } };
+  plantMaster(state);
   del(state, 'cm');
   assert(!state.users.some(u => u.id === 'cm'), 'the administrator is still there');
 });
@@ -460,7 +473,7 @@ test('the Society administrator may publish every chapter', () => {
   state.users[2].email = 'changed@example.edu';
   state.users[2].classYear = '2028';
   const harvard = siteEntry({ slug: 'daniel-adibi', name: 'Daniel Adibi', school: 'harvard', classYear: '2026' });
-  const { roster: out } = portal.mergeRoster(roster(harvard), state, portal.adminScope({ kind: 'admin' }));
+  const { roster: out } = portal.mergeRoster(roster(harvard), state, portal.adminScope(MASTER));
   assert(out.people.find(p => p.slug === 'daniel-adibi').classYear === '2028', 'the Society publish did not land');
 });
 test('a student removed in the portal comes off the website', () => {
@@ -516,7 +529,7 @@ test('a student with no website entry is added', () => {
 test('an inactive student is left off the website', () => {
   const state = world();
   state.users.forEach(u => { u.active = false; });
-  const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope({ kind: 'admin' }));
+  const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope(MASTER));
   assert(out.people.length === 0 && added.length === 0, 'an inactive student reached the website');
 });
 // Shared chapter logins (ColumbiaAdmin and the like). They sign in and
@@ -524,7 +537,7 @@ test('an inactive student is left off the website', () => {
 test('a service account is left off the website', () => {
   const state = world();
   asAdmin(state, { ...valid, name: 'Columbia Admin', username: 'ColumbiaAdmin', school: 'columbia', chapterRole: 'president', serviceAccount: true, password: 'Nimbus-Pinnacle-0000#' });
-  const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope({ kind: 'admin' }));
+  const { roster: out, added } = portal.mergeRoster(roster(), state, portal.adminScope(MASTER));
   assert(!added.includes('Columbia Admin'), 'the service account was published as a person');
   assert(!out.people.some(p => p.slug === 'columbia-admin'), 'the service account reached the roster');
 });
@@ -557,7 +570,7 @@ test('a blank class year does not reach the website as a value', () => {
   // onto a single slug and the last one written would be the one found.
   state.users[0].name = 'Yearless Person';
   state.users[0].classYear = '';
-  const { roster: out } = portal.mergeRoster(roster(), state, portal.adminScope({ kind: 'admin' }));
+  const { roster: out } = portal.mergeRoster(roster(), state, portal.adminScope(MASTER));
   const person = out.people.find(p => p.slug === 'yearless-person');
   assert(person, 'the account did not reach the roster at all');
   assert(person.classYear === '', 'expected a blank class year, got ' + JSON.stringify(person.classYear));
@@ -726,9 +739,9 @@ test('access follows the role', () => {
   const member = call(state, 'hm', { action: 'me' }).data.access;
   const pm = call(state, 'pm', { action: 'me' }).data.access;
   const vp = call(state, 'cm', { action: 'me' }).data.access;
-  assert(!member.students && !member.manageDeliverables && !member.applications && !member.inquiries, 'member has admin access');
-  assert(!pm.students && pm.manageDeliverables && pm.applications && !pm.inquiries, 'PM access wrong');
-  assert(vp.students && vp.manageDeliverables && vp.applications && vp.inquiries && vp.calendar, 'VP access wrong');
+  assert(!member.students && !member.manageDeliverables && !member.applications, 'member has admin access');
+  assert(!pm.students && pm.manageDeliverables && pm.applications, 'PM access wrong');
+  assert(vp.students && vp.manageDeliverables && vp.applications && vp.calendar, 'VP access wrong');
 });
 test('a student can set their own photo but not someone else’s', () => {
   const state = pmWorld();

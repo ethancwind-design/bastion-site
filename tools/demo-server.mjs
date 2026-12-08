@@ -151,8 +151,7 @@ const server = createServer(async (req, res) => {
     try {
       // The applications sheet is a Google Apps Script the demo has no
       // credentials for, so it answers with invented applicants. The scoping
-      // is the real rule: an officer sees only their own chapter's, and
-      // partner inquiries are shown to everyone.
+      // is the real rule: an officer sees only their own chapter's.
       if (body.action === 'applications') {
         const session = requireSession(state, body.token);
         const scope = applicationScope(session);
@@ -168,11 +167,7 @@ const server = createServer(async (req, res) => {
         const rows = scope.society ? all : all.filter(r => scope.schools.includes(labels[r[2].toLowerCase()]));
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(JSON.stringify({ ok: true, data: {
-          headers, rows, hidden: all.length - rows.length, society: scope.society,
-          inquiries: { headers: ['Timestamp', 'First Name', 'Last Name', 'Company', 'Email', 'Message'], rows: [
-            ['2026-11-20', 'Dana', 'Kerr', 'Northfield Capital', 'dana@example.com', 'Interested in sponsoring a trek.'],
-            ['2026-11-28', 'Sam', 'Oduya', 'Harrow Partners', 'sam@example.com', 'Would like to speak at a chapter event.']
-          ] }
+          headers, rows, hidden: all.length - rows.length, society: scope.society
         } }));
       }
 
@@ -185,6 +180,10 @@ const server = createServer(async (req, res) => {
         if (!scope) throw new PortalError('Administrator access required.');
         const current = JSON.parse(readFileSync(join(ROOT, 'data/people.json'), 'utf8'));
         const { added, updated, removed } = mergeRoster(current, state, scope);
+        if (body.preview === true) {
+          res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+          return res.end(JSON.stringify({ ok: true, data: { preview: true, added, updated, removed } }));
+        }
         const counts = [added.length ? added.length + ' added' : '', updated.length ? updated.length + ' updated' : '',
           removed.length ? removed.length + ' removed' : ''].filter(Boolean).join(', ') || 'no change';
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });

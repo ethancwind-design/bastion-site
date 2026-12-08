@@ -25,17 +25,7 @@ addEventListener('scroll',onScroll,{passive:true});onScroll();
 
 // Admin sign-in: credentials are checked by the Apps Script (not in this file); data loads only after sign-in.
 const BASTION_ADMIN_ENDPOINT='https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf8S6YmUPRGSe6agOHyMK9cB9wwMdCgqHth16wcEjSkdfMlWqdK8SwA/exec';
-function bastionAdminFetch(user,pass){return fetch(BASTION_ADMIN_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'list',user:user,pass:pass})}).then(r=>r.json())}
-function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bastionAdmin')||'null')}catch(e){return null}}
-// Show an Admin tab in the menu while signed in.
-(function(){
-  if(!bastionAdminSession())return;
-  const n=document.getElementById('nav');if(!n||n.querySelector('.nav-admin'))return;
-  const a=document.createElement('a');a.href='/portal/';a.className='nav-admin';a.textContent='Portal';
-  if(location.pathname.replace(/\/$/,'')==='/portal')a.classList.add('on');
-  n.appendChild(a);
-})();
-// Client Login pop-up. Administrators continue to use the existing sign-in.
+// Client Login pop-up: Student Login only.
 (function(){
   const m=document.createElement('div');m.className='modal';m.id='loginModal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','loginTitle');
   m.innerHTML=`<div class="modal-card"><button class="modal-x" id="loginX" aria-label="Close"></button>
@@ -50,7 +40,7 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
       <button class="enter" type="submit">Sign in</button>
       <div class="login-err" id="loginErr" role="alert"></div>
     </form>
-    <button class="login-switch" type="button">Admin login</button></div>`;
+    </div>`;
   document.body.appendChild(m);
   let admin=false, apiPromise;
   const loadApi=()=>apiPromise||(apiPromise=new Promise((resolve,reject)=>{
@@ -70,18 +60,27 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
   // single line, and a two-line intro shifts the form down.
   function setIntro(){
     m.querySelector('.login-intro').textContent=admin
-      ? 'Sign in to manage your chapter.'
+      ? 'Sign in to the master administration.'
       : 'Sign in to your student portal.';
   }
-  m.querySelector('.login-switch').onclick=()=>{
-    admin=!admin;
-    document.getElementById('loginTitle').textContent=admin?'Admin Login':'Student Login';
-    document.getElementById('loginUserLabel').textContent=admin?'Username':'Student Name';
-    document.getElementById('loginPasswordLabel').textContent=admin?'Password':'Student Password';
-    m.querySelector('.login-switch').textContent=admin?'Student login':'Admin login';
-    setIntro();
-    document.getElementById('loginErr').textContent='';
+  // There is no admin button. The master sign-in opens from a hidden gesture
+  // on the footer bird (see below) and only accepts the Society's own
+  // administrators; the server refuses everyone else.
+  window.bastionAdminLogin=()=>{
+    admin=true;
+    document.getElementById('loginTitle').textContent='Admin Login';
+    document.getElementById('loginUserLabel').textContent='Username';
+    document.getElementById('loginPasswordLabel').textContent='Password';
+    setIntro();open();
   };
+  const toStudent=()=>{
+    admin=false;
+    document.getElementById('loginTitle').textContent='Student Login';
+    document.getElementById('loginUserLabel').textContent='Student Name';
+    document.getElementById('loginPasswordLabel').textContent='Student Password';
+    setIntro();
+  };
+  document.querySelectorAll('#loginBtn').forEach(b=>b.addEventListener('click',toStudent));
   document.getElementById('loginForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const f=e.target,err=document.getElementById('loginErr'),btn=f.querySelector('.enter');
@@ -90,19 +89,8 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
     btn.disabled=true;err.textContent='Signing in...';
     try{
       if(admin){
-        // Try the portal's own accounts first: a chapter login such as Yale,
-        // or an officer signing in with their student credentials. The server
-        // decides from the account alone which chapter it administers.
-        const api=await loadApi();
-        let s=null;
-        try{s=await api.request('studentLogin',{username:user,password:pass})}catch(x){s=null}
-        // Any portal account opens the same portal; what it can manage
-        // follows from its role.
-        if(s&&s.token){api.setToken(s.token);location.href='/portal/';return}
-        // Not a portal account, so fall back to the Society-wide sign-in.
-        const d=await bastionAdminFetch(user,pass);
-        if(d.ok){api.clear();api.clearAdmin();sessionStorage.setItem('bastionAdmin',JSON.stringify({user:user,pass:pass}));location.href='/portal/';return}
-        err.textContent=d.error==='locked'?'Too many attempts. Try again in 10 minutes.':'We could not sign you in.';
+        const api=await loadApi();const d=await api.request('adminLogin',{username:user,password:pass});
+        api.setToken(d.token);location.href='/portal/';return;
       }else{
         const api=await loadApi();const d=await api.request('studentLogin',{username:user,password:pass});
         api.setToken(d.token);location.href='/portal/';return;
@@ -121,4 +109,24 @@ function bastionAdminSession(){try{return JSON.parse(sessionStorage.getItem('bas
   s.className='apply-band';
   s.innerHTML='<a class="apply-band-btn" href="/application.html">Apply</a>';
   f.parentNode.insertBefore(s,f);
+})();
+
+// Master admin door. Hold Shift, P and Q and double-click the bird in the
+// footer; then press Shift, P, Q in that order within ten seconds.
+(function(){
+  const held=new Set();let armedUntil=0,seq=[];
+  addEventListener('keydown',e=>{
+    held.add(e.key.length===1?e.key.toLowerCase():e.key);
+    if(e.repeat||Date.now()>armedUntil)return;
+    const k=e.key==='Shift'?'Shift':e.key.toLowerCase();
+    if(k===seq[seq.length-1])return;
+    seq.push(k);seq=seq.slice(-3);
+    if(seq.join()==='Shift,p,q'){armedUntil=0;seq=[];window.bastionAdminLogin&&window.bastionAdminLogin()}
+  });
+  addEventListener('keyup',e=>{held.delete(e.key.length===1?e.key.toLowerCase():e.key)});
+  addEventListener('blur',()=>held.clear());
+  document.addEventListener('dblclick',e=>{
+    if(!e.target.closest('footer .row img'))return;
+    if(e.shiftKey&&held.has('p')&&held.has('q')){armedUntil=Date.now()+10000;seq=[];getSelection().removeAllRanges()}
+  });
 })();
