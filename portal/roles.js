@@ -17,14 +17,14 @@
     { value: 'vp-internal', label: 'Vice President of Internal Affairs', admin: true },
     { value: 'vp-external', label: 'Vice President of External Affairs', admin: true },
     { value: 'vp-outreach', label: 'Vice President of Community Outreach', admin: true },
-    { value: 'member', label: 'Member', admin: false }
+    { value: 'member', label: 'Analyst', admin: false }
   ];
 
   // A member's standing on their research committee.
   const INVESTOR_ROLES = [
     { value: 'pm', label: 'Portfolio Manager' },
     { value: 'apm', label: 'Associate Portfolio Manager' },
-    { value: 'member', label: 'Member' }
+    { value: 'member', label: 'Analyst' }
   ];
 
   const SCHOOLS = [

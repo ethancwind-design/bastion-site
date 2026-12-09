@@ -22,7 +22,7 @@
     ['REIT Modeling', 'Analyzing and modeling real estate investment trusts.'],
     ['Private Equity Deal Process', 'The stages of a private equity transaction.'],
     ['Sourcing and Structuring Deals', 'Finding opportunities and structuring transactions.'],
-    ['Books', 'Books and primers selected for members.']
+    ['Books', 'Books and primers selected for analysts.']
   ];
   const BANDS = ['#0a205a', '#234da7', '#3d6b8f', '#1f4f4a', '#5a4a7a', '#7a4a3a', '#2f5d8a', '#45556e', '#14365e', '#6b5a2e'];
 
@@ -33,7 +33,7 @@
     const src = photo || sitePhotos[R.slugify(name)] || '';
     return PHOTO.test(src) ? '<img src="' + esc(src) + '" alt="">' : esc(initials(name));
   }
-  const standing = p => (p.chapterRole && p.chapterRole !== 'member') ? R.chapterRoleLabel(p.chapterRole) : (R.investorRoleLabel(p.investorRole) || 'Member');
+  const standing = p => (p.chapterRole && p.chapterRole !== 'member') ? R.chapterRoleLabel(p.chapterRole) : (R.investorRoleLabel(p.investorRole) || 'Analyst');
   const request = (action, payload) => api.request(action, Object.assign({ token }, payload || {}));
   const view = html => { $('view').innerHTML = html; };
   const message = (el, text, error) => { if (!el) return; el.textContent = text || ''; el.classList.toggle('err', !!error); };
@@ -168,7 +168,7 @@
   ];
   const PLAN = [
     ['Jan – Feb', 'Recruiting and the internal curriculum'],
-    ['March', 'Team research on one or two ideas per member'],
+    ['March', 'Team research on one or two ideas per analyst'],
     ['Early April', 'Quarter close: review and edit the report'],
     ['Mid-April', 'Q1 report published'],
     ['May', 'Chosen ideas go into Locust Partners']
@@ -238,19 +238,19 @@
   // The same three goals as the Our Goals page on the website, in full.
   const GOAL_DETAIL = [
     ['Internal goal', 'Train strong analysts and publish one excellent report each quarter.', [
-      ['Recruiting & Education', 'January – February', 'Each chapter recruits new analysts at its school through applications and interviews. New members then complete the internal curriculum, with sessions led by senior members.'],
-      ['Team Research', 'March', 'Every member joins a research team and does deep research on one or two ideas within its coverage, using alternative data from our partnership with ARGOS ATLAS.'],
-      ['Quarter Close & Review', 'Early April', 'After the quarter closes, the teams come together to review and edit one strong report. We aim for it to stand on par with Wharton Magazine, Harvard Business Review, Barron’s and J.P. Morgan’s Outlook, so every member’s name and best thinking reaches readers.'],
+      ['Recruiting & Education', 'January – February', 'Each chapter recruits new analysts at its school through applications and interviews. New analysts then complete the internal curriculum, with sessions led by senior analysts.'],
+      ['Team Research', 'March', 'Every analyst joins a research team and does deep research on one or two ideas within its coverage, using alternative data from our partnership with ARGOS ATLAS.'],
+      ['Quarter Close & Review', 'Early April', 'After the quarter closes, the teams come together to review and edit one strong report. We aim for it to stand on par with Wharton Magazine, Harvard Business Review, Barron’s and J.P. Morgan’s Outlook, so every analyst’s name and best thinking reaches readers.'],
       ['Q1 Report Published', 'Mid-April', 'Bastion publishes the quarterly report internally, and may also publish it externally.'],
-      ['Investment', 'May', 'If a member’s idea is chosen, it goes into Locust Partners, our $115K long-only equity fund, sized for a holding period of up to 12 months.']]],
-    ['External goal', 'Build lasting partnerships so members learn directly from professionals.', [
+      ['Investment', 'May', 'If an analyst’s idea is chosen, it goes into Locust Partners, our $115K long-only equity fund, sized for a holding period of up to 12 months.']]],
+    ['External goal', 'Build lasting partnerships so analysts learn directly from professionals.', [
       ['Partnerships', '', 'Long-lasting partnerships with outside firms and conferences. Through formal partnerships, our analysts take on deep research into investment ideas for partner firms.'],
-      ['Mentorship Calls', '', 'People at other firms who want to give back hold online mentorship calls with members working on research, valuation and careers.'],
-      ['Treks', '', 'Members visit partner firms in person to see the day-to-day work of investment professionals up close.']]],
+      ['Mentorship Calls', '', 'People at other firms who want to give back hold online mentorship calls with analysts working on research, valuation and careers.'],
+      ['Treks', '', 'Analysts visit partner firms in person to see the day-to-day work of investment professionals up close.']]],
     ['Community goal', 'One society across every chapter.', [
-      ['Spring Break', 'March', 'A trip or event during spring break that brings members from every school together.'],
+      ['Spring Break', 'March', 'A trip or event during spring break that brings analysts from every school together.'],
       ['Q1 Celebration', 'Mid-April', 'When the Q1 report is published, every chapter and every research team gets together for one celebration.'],
-      ['Recruiting', '', 'Members help each other through recruiting by sharing advice, practicing interviews and making introductions.']]]
+      ['Recruiting', '', 'Analysts help each other through recruiting by sharing advice, practicing interviews and making introductions.']]]
   ];
   RENDER.goals = function () {
     const mine = member && member.profile;

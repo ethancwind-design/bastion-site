@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const data = JSON.parse(readFileSync(join(ROOT, 'data/people.json'), 'utf8'));
 const roles = createRequire(import.meta.url)(join(ROOT, 'portal/roles.js'));
 
-const INVESTOR_LABEL = { pm: 'Portfolio Manager', apm: 'Associate Portfolio Manager', member: 'Member' };
+const INVESTOR_LABEL = { pm: 'Portfolio Manager', apm: 'Associate Portfolio Manager', member: 'Analyst' };
 const VP_LABEL = {
   'vp-internal': 'Vice President of Internal Affairs',
   'vp-external': 'Vice President of External Affairs',
@@ -33,7 +33,7 @@ const committeeLabel = slug => (data.committees.find(c => c.slug === slug) || {}
 
 // ---------------------------------------------------------------- committees
 function committeeCard(p, delay) {
-  const role = enc(INVESTOR_LABEL[p.investorRole] || 'Member') + (p.suffix ? ' ' + enc(p.suffix) : '');
+  const role = enc(INVESTOR_LABEL[p.investorRole] || 'Analyst') + (p.suffix ? ' ' + enc(p.suffix) : '');
   const name = enc(p.name);
   const portrait = p.photo
     ? '<div class="ph pic"><img src="' + p.photo + '" alt="' + name + '" loading="lazy"></div>'
@@ -47,7 +47,7 @@ function committeeCard(p, delay) {
 
 function openSeatCard(seat, delay) {
   return '<article class="pc d' + delay + '"><h3>First Last</h3><p class="pt">'
-    + enc(INVESTOR_LABEL[seat.investorRole] || 'Member')
+    + enc(INVESTOR_LABEL[seat.investorRole] || 'Analyst')
     + '</p><p class="ps">School</p><div class="ph"><span></span></div></article>';
 }
 
@@ -94,7 +94,7 @@ function chapterLiterals() {
       // otherwise the committee standing.
       const role = p.societyRole
         ? enc(p.societyRole)
-        : enc(INVESTOR_LABEL[p.investorRole] || 'Member')
+        : enc(INVESTOR_LABEL[p.investorRole] || 'Analyst')
           + (p.suffix ? ' ' + enc(p.suffix) : '')
           + (p.committee ? ', ' + enc(committeeLabel(p.committee)) : '');
       members[p.school] = members[p.school] || [];

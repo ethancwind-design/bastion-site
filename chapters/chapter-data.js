@@ -81,7 +81,7 @@ window.BASTION_CHAPTERS = {
     "photo": "/media/chapter-landmarks/brown.jpg",
     "landmark": "University Hall",
     "photoPosition": "50% 50%",
-    "intro": "Brown is a chapter with zero members. The Society is currently interviewing candidates for leadership roles at this chapter.",
+    "intro": "Brown is a chapter with zero analysts. The Society is currently interviewing candidates for leadership roles at this chapter.",
     "credit": {
       "author": "Filetime",
       "source": "https://commons.wikimedia.org/wiki/File:University_Hall_(Brown)_2.jpg",
