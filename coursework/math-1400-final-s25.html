@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Math 1400 Final &mdash; Spring 2025</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap">
+<link rel="stylesheet" href="/coursework/coursework.css">
+</head>
+<body>
+
+<div class="ch"><div class="wrap">
+  <a class="mark" href="/coursework/">Coursework</a>
+  <span class="sub">Math 1400 &middot; Final Exam</span>
+  <a class="back" href="/coursework/">&larr; All tests</a>
+</div></div>
+
+<main class="wrap">
+
+  <div class="head">
+    <p class="kicker">Spring 2025 &middot; May 7, 2025</p>
+    <h1>Math 1400 &mdash; Final Exam</h1>
+    <p>Eight problems, equally weighted at 12.5 points each, two hours, one page of notes, no calculator. Graded below against the official solution key, giving credit for correct method even where the answer never landed.</p>
+  </div>
+
+  <div class="summary">
+    <div class="big">43<small>/100</small></div>
+    <dl>
+      <div><dt>Full credit</dt><dd>1 of 8</dd></div>
+      <div><dt>Partial</dt><dd>5 of 8</dd></div>
+      <div><dt>Near zero</dt><dd>2 of 8</dd></div>
+    </dl>
+    <div class="files">
+      <a href="/coursework/assets/math-1400-final-s25/exam-with-solutions.pdf" target="_blank" rel="noopener">Exam + solution key (PDF)</a>
+      <a href="#pages">All six pages of my work</a>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <section class="q">
+    <div class="q-head"><h2>1. Integration by parts</h2><span class="pts full">12.5 / 12.5</span></div>
+    <p class="prompt">Evaluate <code>&int; x&sup2; sinh(x) dx</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Started down a Maclaurin-series path, dropped it, and ran integration by parts twice &mdash; <code>u = x&sup2;</code>, then <code>u = 2x</code> &mdash; cleanly.</p>
+        <span class="ans">x&sup2;cosh x &minus; 2x sinh x + 2cosh x + C</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Correct, and it matches the key exactly. The constant of integration is there, which the note in the margin was worrying about &mdash; yes, you need it.</p>
+        <ul><li>The series detour at the top costs nothing; it was abandoned, not submitted as the answer.</li></ul>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q1.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q1.jpg" alt="Handwritten work for problem 1" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q1.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q1.jpg" alt="Solution key for problem 1" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="q">
+    <div class="q-head"><h2>2. Limit of a recursive sequence</h2><span class="pts part">4 / 12.5</span></div>
+    <p class="prompt">With <code>a&#8320; = &radic;3</code> and <code>a&#8345; = &radic;(3 + 2a&#8345;&#8331;&#8321;)</code>, and <code>lim a&#8345; = L</code>, find <code>L</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Set up <code>L = lim &radic;(3 + 2a&#8345;&#8331;&#8321;)</code> and squared, which is the right move. Then the algebra went sideways: <code>2a&#8345;&#8331;&#8321;</code> became <code>a&#8320; + lim a&#8345;</code>, so the equation turned into <code>L&sup2; = 3 + &radic;3 + L</code> and out came a quadratic-formula mess.</p>
+        <span class="ans">L = (&minus;1 + &radic;(13 + 4&radic;3)) / 2</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>The one line that mattered: <code>lim a&#8345;&#8331;&#8321; = L</code> too, so <code>2a&#8345;&#8331;&#8321; &rarr; 2L</code>, not <code>a&#8320; + L</code>. The initial value <code>&radic;3</code> never appears in the limit equation at all.</p>
+        <ul>
+          <li><code>L&sup2; = 3 + 2L &rarr; L&sup2; &minus; 2L &minus; 3 = 0 &rarr; (L&minus;3)(L+1) = 0</code>.</li>
+          <li><code>L = &minus;1</code> is thrown out because every <code>a&#8345; &gt; 0</code>. That discard is worth points on its own and it is missing.</li>
+        </ul>
+        <span class="ans">L = 3</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q2.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q2.jpg" alt="Handwritten work for problem 2" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q2.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q2.jpg" alt="Solution key for problem 2" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="q">
+    <div class="q-head"><h2>3. Maclaurin series of a composition</h2><span class="pts low">3 / 12.5</span></div>
+    <p class="prompt">Compute the Maclaurin series for <code>f(x) = cosh(&radic;(1+2x) &minus; 1)</code> through degree 4 with a big-<em>O</em> term. Does <code>f</code> have a local min, local max, or neither at <code>x = 0</code>?</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Wrote the <code>cosh</code> series correctly and squared <code>&radic;(1+2x) &minus; 1</code> by hand, which left <code>&radic;(1+2x)</code> sitting inside the answer. Then squared that mess again for the <code>u&#8308;</code> term, ran out of room, and quit.</p>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>The structure was right &mdash; outer <code>cosh</code> series, inner substitution &mdash; but the inner function was never turned into a polynomial, so nothing could collapse. The missing step is the binomial series:</p>
+        <ul>
+          <li><code>(1+t)<sup>1/2</sup> = 1 + t/2 &minus; t&sup2;/8 + &hellip;</code> with <code>t = 2x</code>, giving <code>u = x &minus; x&sup2;/2 + x&sup3;/2 &minus; 5x&#8308;/8 + O(x&#8309;)</code>.</li>
+          <li>Then <code>u&sup2; = x&sup2; &minus; x&sup3; + (5/4)x&#8308; + O(x&#8309;)</code> and <code>u&#8308; = x&#8308; + O(x&#8309;)</code>, both now plain polynomials.</li>
+          <li>The local min / max half of the question was never answered. The <code>+x&sup2;/2</code> leading term makes it a local minimum.</li>
+        </ul>
+        <span class="ans">f(x) = 1 + x&sup2;/2 &minus; x&sup3;/2 + (2/3)x&#8308; + O(x&#8309;) &mdash; local minimum</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q3.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q3.jpg" alt="Handwritten work for problem 3" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q3.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q3.jpg" alt="Solution key for problem 3" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="q">
+    <div class="q-head"><h2>4. Interval of convergence</h2><span class="pts part">9 / 12.5</span></div>
+    <p class="prompt">Find the interval of convergence of <code>&Sigma; n(x&minus;10)&#8319; / 2&#8319;</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Rewrote the series as <code>&Sigma; n&middot;[(x&minus;10)/2]&#8319;</code> and used the geometric condition <code>|(x&minus;10)/2| &lt; 1</code>.</p>
+        <span class="ans">8 &lt; x &lt; 12</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Right interval. Two things cost credit:</p>
+        <ul>
+          <li>The <code>n</code> out front was ignored. It happens not to change the radius, but the justification should be the ratio test, where <code>(n+1)/n &rarr; 1</code> is shown to vanish, not a geometric-series rule applied to a non-geometric series.</li>
+          <li>The endpoints were never tested, and that is most of the point of the problem. At <code>x = 8</code> the series is <code>&Sigma; n(&minus;1)&#8319;</code> and at <code>x = 12</code> it is <code>&Sigma; n</code>; both diverge by the <em>n</em>th-term test, so both stay out.</li>
+        </ul>
+        <span class="ans">(8, 12), both endpoints excluded</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q4.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q4.jpg" alt="Handwritten work for problem 4" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q4.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q4.jpg" alt="Solution key for problem 4" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="q">
+    <div class="q-head"><h2>5. Surface area of revolution</h2><span class="pts low">1.5 / 12.5</span></div>
+    <p class="prompt">The curve <code>y = x&sup2;/2 + x + 1</code>, <code>&minus;1 &le; x &le; 1</code>, is rotated about the line <code>x = &minus;1</code>. Find the area of the resulting surface.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Integrated <code>(x&sup2;/2 + x + 1)&middot;x</code> from 0.5 to 2.5 and ground through a long arithmetic chain that never resolved.</p>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>This is the one to go back to, because nothing in the setup was a surface-area integral. Three pieces were all missing at once:</p>
+        <ul>
+          <li>No <code>2&pi;</code>, and no arc-length element. Surface area is <code>2&pi;&int;r&middot;ds</code> where <code>ds = &radic;(1 + (y&prime;)&sup2;) dx</code>, not <code>&int;y&middot;x dx</code>.</li>
+          <li>The radius is the distance to the axis <code>x = &minus;1</code>, so <code>r = x + 1</code>, not <code>x</code>.</li>
+          <li>The limits are the given ones, <code>&minus;1</code> to <code>1</code>. The 0.5 and 2.5 came from reading <em>y</em> values off the sketch.</li>
+          <li>With <code>y&prime; = x + 1</code> it all collapses: <code>2&pi;&int;&#8331;&#8321;&sup1;(x+1)&radic;(1+(x+1)&sup2;) dx</code>, substitute <code>u = 1 + (x+1)&sup2;</code> and it is a one-line <code>&radic;u</code> integral from 1 to 5.</li>
+        </ul>
+        <span class="ans">(2&pi;/3)(5&radic;5 &minus; 1)</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q5.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q5.jpg" alt="Handwritten work for problem 5" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q5.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q5.jpg" alt="Solution key for problem 5" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="q">
+    <div class="q-head"><h2>6. Alternating series error bound</h2><span class="pts part">9 / 12.5</span></div>
+    <p class="prompt">How many terms of <code>&Sigma; (&minus;1)&#8319; / (4n&sup2;)</code> are needed so the partial sum is within 0.0001 of the sum? Will that partial sum be greater or less than the series?</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Used the alternating-series error bound, reduced <code>1/10000 &lt; 1/(4n&sup2;)</code> down to <code>50 &lt; n</code>, and concluded 51 terms. Then argued from the sign pattern that the partial sum sits above the true sum.</p>
+        <span class="ans">51 terms, greater</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Method correct, second half correct, off by one on the count. The error after <code>N</code> terms is bounded by the <em>next</em> term, <code>b&#8345;&#8330;&#8321; = 1/(4(N+1)&sup2;)</code>, so the inequality to solve is <code>1/(4(N+1)&sup2;) &lt; 1/10000 &rarr; N+1 &gt; 50 &rarr; N &gt; 49</code>.</p>
+        <ul>
+          <li>Writing the bound in terms of <code>a&#8345;</code> instead of <code>a&#8345;&#8330;&#8321;</code> is what shifted it by one.</li>
+          <li>&ldquo;Greater&rdquo; is right and the reasoning holds: the series starts with a negative term, so even partial sums land above <code>S</code>, and <code>S &minus; S&#8325;&#8320; = a&#8325;&#8321; + a&#8325;&#8322; + &hellip; &lt; 0</code>.</li>
+        </ul>
+        <span class="ans">50 terms, and the partial sum is greater than the series</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q6.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q6.jpg" alt="Handwritten work for problem 6" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q6.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q6.jpg" alt="Solution key for problem 6" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="q">
+    <div class="q-head"><h2>7. Falling powers and the discrete FTC</h2><span class="pts low">2 / 12.5</span></div>
+    <p class="prompt">(a) Find <code>&Sigma;<sub>k=1</sub><sup>n</sup> k&sup2;</code>. (b) If <code>&int;<sub>i&minus;1</sub><sup>i</sup> f(x) dx = i&sup2;</code> for each <code>1 &le; i &le; N</code>, find <code>&int;&#8320;<sup>N</sup> f(x) dx</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) Restated the sum and stopped. (b) Wrote the splitting <code>&int;&#8320;<sup>N</sup> = &Sigma;<sub>i=1</sub><sup>N</sup> &int;<sub>i&minus;1</sub><sup>i</sup></code>, then &ldquo;IDK lmao.&rdquo;</p>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Part (b)&rsquo;s first line is the key insight and it is on the page, which is what the 2 points are for &mdash; the two halves are the same problem, and one line more finishes it.</p>
+        <ul>
+          <li>In falling powers <code>k&sup2; = k<sup>(2)</sup> + k<sup>(1)</sup></code>, so the discrete FTC gives <code>[k<sup>(3)</sup>/3 + k<sup>(2)</sup>/2]</code> evaluated from 1 to <code>n+1</code>.</li>
+          <li>(b) is then just (a) with <code>N</code>: each piece is <code>i&sup2;</code>, so the integral is <code>&Sigma;<sub>i=1</sub><sup>N</sup> i&sup2;</code>, the exact sum from (a).</li>
+        </ul>
+        <span class="ans">(n+1)n(n&minus;1)/3 + (n+1)n/2, and the same with N for (b)</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q7.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q7.jpg" alt="Handwritten work for problem 7" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q7.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q7.jpg" alt="Solution key for problem 7" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="q">
+    <div class="q-head"><h2>8. Expected value from a probability</h2><span class="pts low">2 / 12.5</span></div>
+    <p class="prompt">The probability that a plane takes off within the next <code>t</code> minutes is <code>t/(1+t)</code>. Find the expected time until it takes off.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Wrote <code>E(X) = &int; t/(1+t) dt</code>, set it equal to 1/2, and tried to solve <code>&int;&#8320;<sup>a</sup> t/(1+t) dt = 0.5</code> by parts. Noted &ldquo;I don&rsquo;t know how to integrate.&rdquo;</p>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Two separate things went wrong, and the first one is the expensive one: <code>t/(1+t)</code> is the <em>cumulative</em> probability <code>F(t)</code>, not the density. The density is its derivative.</p>
+        <ul>
+          <li><code>f(t) = F&prime;(t) = 1/(1+t)&sup2;</code> by the quotient rule.</li>
+          <li><code>E[T] = &int;&#8320;<sup>&infin;</sup> t&middot;f(t) dt = &int;&#8320;<sup>&infin;</sup> t/(1+t)&sup2; dt</code>. Split <code>t = (t+1) &minus; 1</code> and it becomes <code>&int; 1/(1+t) &minus; 1/(1+t)&sup2; dt</code>, which is elementary.</li>
+          <li>Setting the integral to 0.5 was solving for the median, a different quantity.</li>
+          <li>The answer is that the integral diverges &mdash; the <code>ln(1+b)</code> term runs away &mdash; so the expected wait is infinite. Writing the limit <code>b &rarr; &infin;</code> was the right instinct and is where the 2 points came from.</li>
+        </ul>
+        <span class="ans">E[T] = &infin; (the expectation diverges)</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-final-s25/work_q8.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/work_q8.jpg" alt="Handwritten work for problem 8" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Official solution</figcaption><a href="/coursework/assets/math-1400-final-s25/key_q8.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/key_q8.jpg" alt="Solution key for problem 8" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <section class="q" id="pages">
+    <div class="q-head"><h2>All six pages, as turned in</h2></div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Page 1 &mdash; problem 7</figcaption><a href="/coursework/assets/math-1400-final-s25/pages/page-1.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/pages/page-1.jpg" alt="Full scan, page 1" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Page 2 &mdash; problem 3</figcaption><a href="/coursework/assets/math-1400-final-s25/pages/page-2.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/pages/page-2.jpg" alt="Full scan, page 2" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Page 3 &mdash; problem 8</figcaption><a href="/coursework/assets/math-1400-final-s25/pages/page-3.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/pages/page-3.jpg" alt="Full scan, page 3" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Page 4 &mdash; problem 6</figcaption><a href="/coursework/assets/math-1400-final-s25/pages/page-4.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/pages/page-4.jpg" alt="Full scan, page 4" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Page 5 &mdash; problems 4 and 5</figcaption><a href="/coursework/assets/math-1400-final-s25/pages/page-5.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/pages/page-5.jpg" alt="Full scan, page 5" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Page 6 &mdash; problems 1 and 2</figcaption><a href="/coursework/assets/math-1400-final-s25/pages/page-6.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-final-s25/pages/page-6.jpg" alt="Full scan, page 6" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <footer class="cf">
+    Graded against the official solution key with partial credit for correct method. 12.5 points per problem, eight problems.
+  </footer>
+
+</main>
+</body>
+</html>
