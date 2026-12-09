@@ -181,7 +181,7 @@
     const team = member.team.filter(t => t.name !== p.name);
     const leaders = (member.leaders || []).filter(t => t.name !== p.name);
     view('<div class="profile-top"><div class="av big">' + avatar(p.name, p.photo) + '</div><div><h1>' + esc(p.name) + '</h1><p>' + esc(sub) + '</p></div>'
-      + '<div class="actions"><button class="btn ghost" id="editProfile">Edit profile</button></div></div>'
+      + '<div class="actions"><button class="btn ghost" id="changePassword">Change password</button><button class="btn ghost" id="editProfile">Edit profile</button></div></div>'
       + '<section class="card"><h2>Our goals and plan</h2><div class="goals">' + GOALS.map(([t, d]) => '<div><h3>' + esc(t) + '</h3><p>' + esc(d) + '</p></div>').join('') + '</div>'
       + '<div class="plan">' + PLAN.map(([w, d]) => '<div><b>' + esc(w) + '</b><span>' + esc(d) + '</span></div>').join('') + '</div>'
       + '<p class="note" style="margin-top:16px;font-size:13px">Day-to-day work runs in Slack. The workspace link will be posted here.</p></section>'
@@ -194,6 +194,7 @@
       + '<section class="card"><h2>Your committee</h2><p class="note" style="margin:-8px 0 8px">' + esc(R.committeeLabel(p.committee) || 'Not assigned yet') + '</p>'
       + (team.length ? team.map(t => personRow(t, standing(t))).join('') : '<p class="note">Your committee will appear here once you are assigned.</p>') + '</section>');
     $('editProfile').addEventListener('click', editProfile);
+    $('changePassword').addEventListener('click', () => changePassword(false));
   };
   function editProfile() {
     const p = member.profile;
@@ -271,9 +272,9 @@
         .filter(u => !many || schoolTab === 'all' || u.school === schoolTab)
         .filter(u => !term || [u.name, u.username, R.committeeLabel(u.committee), R.schoolLabel(u.school)].join(' ').toLowerCase().includes(term))
         .sort((a, b) => a.name.localeCompare(b.name));
-      $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th>Login</th><th></th></tr></thead><tbody>'
+      $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th>Login</th><th>Password</th><th></th></tr></thead><tbody>'
         + rows.map(u => '<tr><td style="width:56px"><div class="av">' + avatar(u.name, u.photo) + '</div></td><td><b>' + esc(u.name) + '</b><div class="note" style="font-size:12px">' + esc(u.email || '') + '</div></td>'
-          + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td><td>' + esc(u.username) + '</td>'
+          + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td><td>' + esc(u.username) + '</td><td>' + (u.visiblePassword ? '<code>' + esc(u.visiblePassword) + '</code>' : '<span class="note" style="font-size:12px">Not known</span>') + '</td>'
           + '<td class="nowrap"><button class="link" data-edit="' + esc(u.id) + '">Edit</button></td></tr>').join('') + '</tbody></table>'
           + '<p class="note" style="padding:12px 16px;font-size:12px">' + rows.length + (rows.length === 1 ? ' student' : ' students') + '</p>'
         : '<p class="note" style="padding:20px">No students here yet.</p>';
@@ -314,7 +315,7 @@
     const d = openDialog('<h2>' + (isNew ? 'Add student' : esc(u.name)) + '</h2><form class="form" autocomplete="off"><div class="photo-pick"></div>'
       + input('name', 'Full name', u.name, { full: true, attrs: ' required maxlength="120"' })
       + input('username', 'Login', u.username, { attrs: ' required maxlength="100"' })
-      + '<label>Password<input name="password" type="password" autocomplete="new-password" minlength="10"' + (isNew ? ' required' : ' placeholder="Leave blank to keep"') + '><small>At least 10 characters. They choose their own when they first sign in.</small></label>'
+      + '<label>Password<input name="password" type="text" autocomplete="off" spellcheck="false" value="' + esc(u.visiblePassword || '') + '"' + (isNew ? ' required' : ' placeholder="Not known yet: type one to set it"') + '><small>They pick their own at first sign-in and are told you can see it.</small></label>'
       + (schools.length > 1 ? '<label>School<select name="school">' + options(schools, u.school) + '</select></label>' : '<input type="hidden" name="school" value="' + esc(schools[0].value) + '">')
       + input('classYear', 'Class year', u.classYear, { attrs: ' maxlength="30" placeholder="2028"' })
       + input('email', 'Email', u.email, { attrs: ' type="email" maxlength="200"' })
@@ -352,6 +353,9 @@
       const button = form.querySelector('.buttons .btn:last-child');
       button.disabled = true; message(out, 'Saving…');
       let result;
+      // An unchanged password is not sent, so saving other details does not
+      // make the member choose a new one.
+      if (!isNew && values.password === (u.visiblePassword || '')) delete values.password;
       try { result = await request('saveUser', { ...values, id: isNew ? '' : u.id }); }
       catch (error) { message(out, error.message, true); button.disabled = false; return; }
       done(result);
@@ -401,18 +405,23 @@
   });
 
   // ------------------------------------------------------------ first sign-in
-  function changePassword() {
-    const d = openDialog('<h2>Choose your password</h2><p class="note" style="margin:-8px 0 16px">Your account was set up with a temporary password. Choose your own to continue.</p><form class="form">'
-      + '<label class="full">New password<input name="password" type="password" minlength="10" required autocomplete="new-password"></label>'
-      + '<label class="full">Confirm<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label>'
-      + '<p class="msg" style="grid-column:1/-1"></p><div class="buttons"><button class="btn">Continue</button></div></form>');
-    d.oncancel = e => e.preventDefault();
+  // Shown whenever a member chooses a password: administrators can read it.
+  const PASSWORD_NOTICE = '<p class="notice">Heads up: your chapter’s officers and the Society administrator can see your portal password at any time. Don’t reuse a password from another account.</p>';
+  function changePassword(forced) {
+    const d = openDialog('<h2>' + (forced ? 'Choose your password' : 'Change password') + '</h2>'
+      + (forced ? '<p class="note" style="margin:-8px 0 16px">Your account was set up with a password an administrator chose. Pick your own to continue.</p>' : '')
+      + '<form class="form">' + PASSWORD_NOTICE
+      + '<label class="full">New password<input name="password" type="text" required autocomplete="off" spellcheck="false"></label>'
+      + '<p class="msg" style="grid-column:1/-1"></p><div class="buttons">' + (forced ? '' : '<button type="button" class="btn ghost" data-close>Cancel</button>') + '<button class="btn">Save password</button></div></form>');
+    d.oncancel = forced ? e => e.preventDefault() : null;
     const form = d.querySelector('form');
     form.addEventListener('submit', async e => {
       e.preventDefault();
-      if (form.elements.password.value !== form.elements.confirm.value) { message(form.querySelector('.msg'), 'Those two passwords are different.', true); return; }
-      try { await request('changePassword', { password: form.elements.password.value }); d.oncancel = null; d.close(); start(); }
-      catch (error) { message(form.querySelector('.msg'), error.message, true); }
+      try {
+        await request('changePassword', { password: form.elements.password.value });
+        d.oncancel = null; d.close();
+        if (forced) start(); else { await refreshMember(); route(); }
+      } catch (error) { message(form.querySelector('.msg'), error.message, true); }
     });
   }
   function setupProfile() {
@@ -439,7 +448,7 @@
     let result;
     try { [result] = await Promise.all([request('me'), loadSitePhotos()]); }
     catch (error) {
-      if (error.message === 'password-change-required') { view(''); changePassword(); return; }
+      if (error.message === 'password-change-required') { view(''); changePassword(true); return; }
       view('<div class="head"><div><h1>Please sign in again</h1><p>' + esc(error.message) + ' <a href="/">Return to the website</a>.</p></div></div>');
       return;
     }

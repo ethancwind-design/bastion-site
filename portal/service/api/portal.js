@@ -5,8 +5,8 @@ const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const PHOTO_DIR = 'student-portal/photos/';
-const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto', 'saveMembership', 'recordApplication']);
-const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'serviceAccount', 'industry', 'target1', 'target2', 'target3', 'photo'];
+const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto', 'saveMembership', 'recordApplication', 'masterResume']);
+const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'serviceAccount', 'industry', 'target1', 'target2', 'target3', 'photo', 'visiblePassword'];
 
 // Kept in step by hand with portal/roles.js on the website: this function is
 // deployed as its own Vercel project and cannot import from the site.
@@ -200,7 +200,7 @@ function adminData(state, scope) {
     const users = state.users.filter(user => user.active && !user.serviceAccount && scope.committees.includes(user.committee));
     const ids = new Set(users.map(user => user.id));
     const deliverables = state.deliverables.filter(task => task.assignee ? ids.has(task.assignee) : scope.committees.includes(task.committee));
-    return { users: users.map(user => { const row = safeUser(user); delete row.username; return row; }), deliverables, scope };
+    return { users: users.map(user => { const row = safeUser(user); delete row.username; delete row.visiblePassword; return row; }), deliverables, scope };
   }
   if (scope.society) return { users: state.users.map(safeUser), deliverables: state.deliverables, scope };
   const visible = state.users.filter(user => scope.schools.includes(user.school));
@@ -303,8 +303,11 @@ function saveUser(state, input, scope) {
 
   if (input.password) {
     const password = String(input.password);
-    if (password.length < 10 || password.length > 200) fail('Passwords must be 10 to 200 characters.');
+    if (!password || password.length > 200) fail('Enter a password.');
     user.salt = randomBytes(32).toString('hex'); user.passwordHash = passwordHash(password, user.salt);
+    // Administrators can see every member's password. Members are told so
+    // when they first sign in and whenever they change it.
+    user.visiblePassword = password;
     // A password someone else chose is a handout, not the student's own, so
     // they set their own before they reach the portal. Officers hold chapter
     // administration, which makes this matter more, not less.
@@ -381,7 +384,23 @@ function action(state, input, ip) {
       return { error: master ? 'Invalid username or password.' : 'Invalid student name or password.' };
     }
     delete state.attempts[key];
-    return { data: newSession(state, 'student', user.id, master) };
+    const signedIn = newSession(state, 'student', user.id, master);
+    // The master door remembers the browser it was opened in for 30 days, so
+    // the gesture alone opens it there. The key lives only in that browser.
+    if (master) {
+      const device = randomBytes(32).toString('base64url');
+      state.masterDevices ||= {};
+      for (const [k, d] of Object.entries(state.masterDevices)) if (d.expires < Date.now()) delete state.masterDevices[k];
+      state.masterDevices[tokenHash(device)] = { userId: user.id, expires: Date.now() + 30 * 86400000 };
+      signedIn.device = device;
+    }
+    return { data: signedIn };
+  }
+  if (input.action === 'masterResume') {
+    const entry = (state.masterDevices || {})[tokenHash(input.device)];
+    const user = entry && entry.expires > Date.now() && state.users.find(item => item.id === entry.userId && item.active);
+    if (!user || !isMaster(user)) return { error: 'This browser is not remembered.' };
+    return { data: newSession(state, 'student', user.id, true) };
   }
   if (input.action === 'logout') { delete state.sessions[tokenHash(input.token)]; return { data: {} }; }
   if (input.action === 'recordApplication') return { data: recordApplication(state, input) };
@@ -397,13 +416,10 @@ function action(state, input, ip) {
   if (input.action === 'changePassword') {
     const user = requireStudent(session);
     const password = String(input.password || '');
-    if (password.length < 10 || password.length > 200) fail('Passwords must be 10 to 200 characters.');
-    // Check the school first: it is usually the password being replaced, and
-    // naming the real reason is clearer than "you have used this before".
-    if (password.trim().toLowerCase() === SCHOOL_LABEL[user.school]) fail('Choose something other than your school name.');
-    if (matchesPassword(password, user)) fail('Choose a password you have not used here before.');
+    if (!password || password.length > 200) fail('Enter a password.');
     user.salt = randomBytes(32).toString('hex');
     user.passwordHash = passwordHash(password, user.salt);
+    user.visiblePassword = password;
     user.mustChangePassword = false;
     const keep = tokenHash(input.token);
     for (const [key, other] of Object.entries(state.sessions)) if (other.userId === user.id && key !== keep) delete state.sessions[key];

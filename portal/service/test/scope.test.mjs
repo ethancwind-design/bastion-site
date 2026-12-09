@@ -249,17 +249,19 @@ test('changing the password clears the flag', () => {
   const after = portal.action(state, { action: 'adminData', token: 't' }, '1.2.3.4');
   assert(!after.error, 'the officer is still gated after changing it');
 });
-test('the school name is refused as the replacement', () => {
+test('any password is accepted, and administrators can see it', () => {
   const state = world();
   state.users[0].mustChangePassword = true;
   planted(state, 'cp');
-  throws(() => portal.action(state, { action: 'changePassword', token: 't', password: 'Columbia University' }, '1.2.3.4'), 'other than your school name');
+  portal.action(state, { action: 'changePassword', token: 't', password: 'x' }, '1.2.3.4');
+  assert(state.users[0].visiblePassword === 'x', 'password not visible');
+  assert(portal.adminData(state, portal.adminScope(session(state, 'cp'))).users.find(u => u.id === 'cp').visiblePassword === 'x', 'officer cannot see it');
 });
-test('a short replacement is refused', () => {
+test('an empty password is refused', () => {
   const state = world();
   state.users[0].mustChangePassword = true;
   planted(state, 'cp');
-  throws(() => portal.action(state, { action: 'changePassword', token: 't', password: 'short' }, '1.2.3.4'), '10 to 200');
+  throws(() => portal.action(state, { action: 'changePassword', token: 't', password: '' }, '1.2.3.4'), 'Enter a password');
 });
 test('the Society administrator is not gated', () => {
   const state = world();

@@ -66,7 +66,13 @@ const BASTION_ADMIN_ENDPOINT='https://script.google.com/macros/s/AKfycbx-5JAkwXL
   // There is no admin button. The master sign-in opens from a hidden gesture
   // on the footer bird (see below) and only accepts the Society's own
   // administrators; the server refuses everyone else.
-  window.bastionAdminLogin=()=>{
+  window.bastionAdminLogin=async()=>{
+    // A browser that signed in here before opens straight in.
+    let device='';try{device=localStorage.getItem('bastionMasterDevice')||''}catch(x){}
+    if(device){
+      try{const api=await loadApi();const d=await api.request('masterResume',{device});api.setToken(d.token);location.href='/portal/';return}
+      catch(x){try{localStorage.removeItem('bastionMasterDevice')}catch(y){}}
+    }
     admin=true;
     document.getElementById('loginTitle').textContent='Admin Login';
     document.getElementById('loginUserLabel').textContent='Username';
@@ -90,6 +96,7 @@ const BASTION_ADMIN_ENDPOINT='https://script.google.com/macros/s/AKfycbx-5JAkwXL
     try{
       if(admin){
         const api=await loadApi();const d=await api.request('adminLogin',{username:user,password:pass});
+        try{if(d.device)localStorage.setItem('bastionMasterDevice',d.device)}catch(x){}
         api.setToken(d.token);location.href='/portal/';return;
       }else{
         const api=await loadApi();const d=await api.request('studentLogin',{username:user,password:pass});
