@@ -112,21 +112,26 @@ const BASTION_ADMIN_ENDPOINT='https://script.google.com/macros/s/AKfycbx-5JAkwXL
 })();
 
 // Master admin door. Hold Shift, P and Q and double-click the bird in the
-// footer; then press Shift, P, Q in that order within ten seconds.
+// footer; then press Shift, P, Q in that order within fifteen seconds. Shift
+// may also simply still be held down from the first step.
 (function(){
-  const held=new Set();let armedUntil=0,seq=[];
+  const held=new Set();let armedUntil=0,seq=[],shift=false;
+  const name=e=>e.key==='Shift'?'shift':String(e.key||'').toLowerCase();
   addEventListener('keydown',e=>{
-    held.add(e.key.length===1?e.key.toLowerCase():e.key);
+    held.add(name(e));
     if(e.repeat||Date.now()>armedUntil)return;
-    const k=e.key==='Shift'?'Shift':e.key.toLowerCase();
-    if(k===seq[seq.length-1])return;
-    seq.push(k);seq=seq.slice(-3);
-    if(seq.join()==='Shift,p,q'){armedUntil=0;seq=[];window.bastionAdminLogin&&window.bastionAdminLogin()}
-  });
-  addEventListener('keyup',e=>{held.delete(e.key.length===1?e.key.toLowerCase():e.key)});
+    const k=name(e);
+    if(k==='shift'){shift=true;return}
+    if(e.shiftKey)shift=true;
+    seq.push(k);seq=seq.slice(-2);
+    if(shift&&seq.join()==='p,q'){armedUntil=0;seq=[];shift=false;window.bastionAdminLogin&&window.bastionAdminLogin()}
+  },true);
+  addEventListener('keyup',e=>{held.delete(name(e))},true);
   addEventListener('blur',()=>held.clear());
   document.addEventListener('dblclick',e=>{
     if(!e.target.closest('footer .row img'))return;
-    if(e.shiftKey&&held.has('p')&&held.has('q')){armedUntil=Date.now()+10000;seq=[];getSelection().removeAllRanges()}
-  });
+    // Shift plus at least one of P and Q: some keyboards cannot report three
+    // keys held at once while the mouse is in use.
+    if(e.shiftKey&&(held.has('p')||held.has('q'))){armedUntil=Date.now()+15000;seq=[];shift=false;try{getSelection().removeAllRanges()}catch(x){}}
+  },true);
 })();
