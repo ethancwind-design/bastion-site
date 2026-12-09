@@ -125,7 +125,7 @@
   function pages() {
     const main = [];
     if (access.kind === 'member') main.push(['home', 'Home']);
-    main.push(['courses', 'Courses'], ['responsibilities', 'Responsibilities']);
+    main.push(['goals', 'Goals & Responsibilities'], ['courses', 'Courses']);
     const admin = [];
     if (access.students) admin.push(['students', 'Students']);
     if (access.applications) admin.push(['applications', 'Applications']);
@@ -184,7 +184,7 @@
       + '<div class="actions"><button class="btn ghost" id="changePassword">Change password</button><button class="btn ghost" id="editProfile">Edit profile</button></div></div>'
       + '<section class="card"><h2>Our goals and plan</h2><div class="goals">' + GOALS.map(([t, d]) => '<div><h3>' + esc(t) + '</h3><p>' + esc(d) + '</p></div>').join('') + '</div>'
       + '<div class="plan">' + PLAN.map(([w, d]) => '<div><b>' + esc(w) + '</b><span>' + esc(d) + '</span></div>').join('') + '</div>'
-      + '<p class="note" style="margin-top:16px;font-size:13px">Day-to-day work runs in Slack. The workspace link will be posted here.</p></section>'
+      + '<p class="note" style="margin-top:16px;font-size:13px"><a href="#goals">Read the full goals and every role’s responsibilities</a>. Day-to-day work runs in Slack; the link will be posted here.</p></section>'
       + '<div class="grid2"><section class="card"><h2>Your details</h2><dl>'
       + '<dt>Email</dt><dd>' + esc(p.email || '—') + '</dd><dt>Phone</dt><dd>' + esc(p.phone || '—') + '</dd>'
       + '<dt>Committee</dt><dd>' + esc(R.committeeLabel(p.committee) || 'To be assigned') + '</dd><dt>Standing</dt><dd>' + esc(R.investorRoleLabel(p.investorRole) || '—') + '</dd></dl></section>'
@@ -235,11 +235,34 @@
   };
 
   // ------------------------------------------------------------ responsibilities
-  RENDER.responsibilities = function () {
+  // The same three goals as the Our Goals page on the website, in full.
+  const GOAL_DETAIL = [
+    ['Internal goal', 'Train strong analysts and publish one excellent report each quarter.', [
+      ['Recruiting & Education', 'January – February', 'Each chapter recruits new analysts at its school through applications and interviews. New members then complete the internal curriculum, with sessions led by senior members.'],
+      ['Team Research', 'March', 'Every member joins a research team and does deep research on one or two ideas within its coverage, using alternative data from our partnership with ARGOS ATLAS.'],
+      ['Quarter Close & Review', 'Early April', 'After the quarter closes, the teams come together to review and edit one strong report. We aim for it to stand on par with Wharton Magazine, Harvard Business Review, Barron’s and J.P. Morgan’s Outlook, so every member’s name and best thinking reaches readers.'],
+      ['Q1 Report Published', 'Mid-April', 'Bastion publishes the quarterly report internally, and may also publish it externally.'],
+      ['Investment', 'May', 'If a member’s idea is chosen, it goes into Locust Partners, our $115K long-only equity fund, sized for a holding period of up to 12 months.']]],
+    ['External goal', 'Build lasting partnerships so members learn directly from professionals.', [
+      ['Partnerships', '', 'Long-lasting partnerships with outside firms and conferences. Through formal partnerships, our analysts take on deep research into investment ideas for partner firms.'],
+      ['Mentorship Calls', '', 'People at other firms who want to give back hold online mentorship calls with members working on research, valuation and careers.'],
+      ['Treks', '', 'Members visit partner firms in person to see the day-to-day work of investment professionals up close.']]],
+    ['Community goal', 'One society across every chapter.', [
+      ['Spring Break', 'March', 'A trip or event during spring break that brings members from every school together.'],
+      ['Q1 Celebration', 'Mid-April', 'When the Q1 report is published, every chapter and every research team gets together for one celebration.'],
+      ['Recruiting', '', 'Members help each other through recruiting by sharing advice, practicing interviews and making introductions.']]]
+  ];
+  RENDER.goals = function () {
     const mine = member && member.profile;
     const card = (title, duties, isMine) => '<section class="card' + (isMine ? ' mine' : '') + '"><h2>' + esc(title) + (isMine ? ' <span class="pill">You</span>' : '') + '</h2>'
       + '<ul class="plain">' + duties.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul></section>';
-    let html = '<div class="head"><div><h1>Responsibilities</h1><p>Every role in the Society and what it asks.</p></div></div><h2 class="sub">Chapter roles</h2>';
+    let html = '<div class="head"><div><h1>Goals & Responsibilities</h1><p>What Bastion is doing, when, and what each role asks. Bastion officially launches in spring 2027.</p></div></div>'
+      + '<h2 class="sub">Our goals</h2>';
+    for (const [title, lead, steps] of GOAL_DETAIL) {
+      html += '<section class="card"><h2>' + esc(title) + '</h2><p class="note" style="margin:-8px 0 6px">' + esc(lead) + '</p>'
+        + steps.map(([name, when, text]) => '<div class="step"><div><h3>' + esc(name) + '</h3>' + (when ? '<span>' + esc(when) + '</span>' : '') + '</div><p>' + esc(text) + '</p></div>').join('') + '</section>';
+    }
+    html += '<h2 class="sub">Chapter roles</h2>';
     for (const role of R.CHAPTER_ROLES) html += card(role.label, R.RESPONSIBILITIES[role.value] || [], mine && mine.chapterRole === role.value);
     html += '<h2 class="sub">Committee roles</h2>';
     for (const role of R.INVESTOR_ROLES.filter(r => (R.INVESTOR_RESPONSIBILITIES[r.value] || []).length)) html += card(role.label, R.INVESTOR_RESPONSIBILITIES[role.value], mine && mine.investorRole === role.value);
