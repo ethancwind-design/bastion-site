@@ -511,8 +511,9 @@ footer a{color:#c3cffa}
 .how-steps li{border-top:2px solid var(--navy);padding-top:22px}
 .how-steps span{display:block;font-size:13px;font-weight:700;letter-spacing:.12em;color:#8a93a8;margin-bottom:14px}
 .how-steps h3{font-size:22px;line-height:1.3;color:var(--navy);margin:0 0 12px}
-.how-steps p{font-size:17px;line-height:1.65;color:var(--ink);margin:0}
+.how-steps li{container-type:inline-size}
+.how-steps p{font-size:clamp(13px,3.8cqi,17px);line-height:1.65;color:var(--ink);margin:0;text-align:justify;text-align-last:justify}
 .how-steps p a{color:#1a5fd0;text-decoration:underline;text-underline-offset:2px}
 .how-steps p a:hover{color:var(--navy)}
-@media(max-width:980px){.how-steps{grid-template-columns:1fr 1fr}}
+@media(max-width:980px){.how-steps{grid-template-columns:1fr 1fr}.how-steps p{font-size:16px;text-align:left;text-align-last:auto}}
 @media(max-width:620px){.how-steps{grid-template-columns:1fr}}
