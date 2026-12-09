@@ -235,23 +235,14 @@
   };
 
   // ------------------------------------------------------------ responsibilities
-  RENDER.responsibilities = async function () {
-    view('<div class="head"><div><h1>Responsibilities</h1><p>Every role in the Society, what it asks, and who holds it.</p></div></div><p class="note">Loading…</p>');
-    const people = (await request('directory')).people.sort((a, b) => a.name.localeCompare(b.name));
+  RENDER.responsibilities = function () {
     const mine = member && member.profile;
-    const card = (title, duties, holders, isMine) => '<section class="card' + (isMine ? ' mine' : '') + '"><h2>' + esc(title) + (isMine ? ' <span class="pill">You</span>' : '') + '</h2>'
-      + '<ul class="plain">' + duties.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>'
-      + '<p class="holders"><b>' + holders.length + (holders.length === 1 ? ' person' : ' people') + ':</b> ' + (holders.map(esc).join(', ') || 'No one yet') + '</p></section>';
-    let html = '<div class="head"><div><h1>Responsibilities</h1><p>Every role in the Society, what it asks, and who holds it.</p></div></div><h2 class="sub">Chapter roles</h2>';
-    for (const role of R.CHAPTER_ROLES) {
-      const holders = people.filter(x => x.chapterRole === role.value).map(x => x.name + ' (' + (R.schoolLabel(x.school) || x.school) + ')');
-      html += card(role.label, R.RESPONSIBILITIES[role.value] || [], holders, mine && mine.chapterRole === role.value);
-    }
+    const card = (title, duties, isMine) => '<section class="card' + (isMine ? ' mine' : '') + '"><h2>' + esc(title) + (isMine ? ' <span class="pill">You</span>' : '') + '</h2>'
+      + '<ul class="plain">' + duties.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul></section>';
+    let html = '<div class="head"><div><h1>Responsibilities</h1><p>Every role in the Society and what it asks.</p></div></div><h2 class="sub">Chapter roles</h2>';
+    for (const role of R.CHAPTER_ROLES) html += card(role.label, R.RESPONSIBILITIES[role.value] || [], mine && mine.chapterRole === role.value);
     html += '<h2 class="sub">Committee roles</h2>';
-    for (const role of R.INVESTOR_ROLES.filter(r => (R.INVESTOR_RESPONSIBILITIES[r.value] || []).length)) {
-      const holders = people.filter(x => x.investorRole === role.value).map(x => x.name + ' (' + (R.committeeLabel(x.committee) || 'No committee') + ')');
-      html += card(role.label, R.INVESTOR_RESPONSIBILITIES[role.value], holders, mine && mine.investorRole === role.value);
-    }
+    for (const role of R.INVESTOR_ROLES.filter(r => (R.INVESTOR_RESPONSIBILITIES[r.value] || []).length)) html += card(role.label, R.INVESTOR_RESPONSIBILITIES[role.value], mine && mine.investorRole === role.value);
     view(html);
   };
 
