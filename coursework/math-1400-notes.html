@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Math 1400 &mdash; Course notes</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap">
+<link rel="stylesheet" href="/coursework/coursework.css">
+</head>
+<body>
+
+<div class="ch"><div class="wrap">
+  <a class="mark" href="/coursework/">Coursework</a>
+  <span class="sub">Math 1400 &middot; Course notes</span>
+  <a class="back" href="/coursework/">&larr; All documents</a>
+</div></div>
+
+<main class="wrap">
+
+  <div class="head">
+    <p class="kicker">Semester notes</p>
+    <h1>Math 1400 &mdash; week by week.</h1>
+    <p>Summary notes for each week of the course, plus the lecture boards worth keeping. Every page links to the exam problems it covers, so when a problem goes wrong you can jump straight to the week it came from.</p>
+  </div>
+
+  <div class="summary">
+    <div class="big">10<small> weeks</small></div>
+    <dl>
+      <div><dt>Note pages</dt><dd>8</dd></div>
+      <div><dt>Lecture boards</dt><dd>4</dd></div>
+      <div><dt>Course</dt><dd>Math 1400</dd></div>
+    </dl>
+    <div class="files">
+      <a href="/coursework/math-1400-final-s25/">Spring 2025 final &rarr;</a>
+    </div>
+  </div>
+
+  <!-- WEEK 1 -->
+  <section class="q">
+    <div class="q-head"><h2>Week 1 &mdash; Error and linear approximation</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li>Building an approximation <code>P(x)</code> from <code>f(a), f&prime;(a), f&Prime;(a), &hellip;</code></li>
+          <li>Exact error <code>f(x) &minus; P(x)</code> versus bounded error.</li>
+          <li><strong>Lagrange error:</strong> find <code>f<sup>(n+1)</sup></code>, take its max <code>M</code> on the interval, then <code>|R&#8345;(x)| &le; M/(n+1)! &middot; |x&minus;a|<sup>n+1</sup></code>.</li>
+          <li><strong>Alternating series error:</strong> <code>|f(a) &minus; P(a)| &le; a&#8345;&#8330;&#8321;</code>. Only for alternating series.</li>
+          <li>Worked example: <code>&radic;x</code> centred at <code>a = 9</code>, estimating <code>&radic;9.2</code>, with <code>M = 1/108</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>Final problem 6 is the alternating-series bound, and the off-by-one there comes straight from this page &mdash; the bound is <code>a&#8345;&#8330;&#8321;</code>, the <em>next</em> term, which is written correctly right here.</p>
+        <a class="ans" href="/coursework/math-1400-final-s25/">Final Q6 &mdash; 9/12.5 &rarr;</a>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Week 1 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-01.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-01.jpg" alt="Week 1 notes: error and linear approximation" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Board &mdash; Taylor&rsquo;s theorem</figcaption><a href="/coursework/assets/math-1400-notes/board-taylor-theorem.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/board-taylor-theorem.jpg" alt="Lecture board: Taylor's theorem and the remainder bound" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- WEEK 2 -->
+  <section class="q">
+    <div class="q-head"><h2>Week 2 &mdash; Taylor series and series for limits</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li>General form <code>f(x) = &Sigma; c&#8345;(x&minus;a)&#8319;</code> on <code>|x&minus;a| &lt; R</code>.</li>
+          <li>Derivative method: build <code>tan(x)</code> about <code>&pi;/4</code> term by term.</li>
+          <li><strong>Manipulation method:</strong> substitute into a known series instead of differentiating &mdash; <code>ln(1 + (x&minus;1))</code> with <code>u = x&minus;1</code>.</li>
+          <li>Taylor series for limits: when direct substitution gives 0/0, expanding beats L&rsquo;H&ocirc;pital once you&rsquo;d need four rounds of it.</li>
+          <li>Worked limit: <code>x&sup3;[ln(1 + 1/x) &minus; x] + x/2</code> via <code>t = 1/x</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>Final problem 3 is exactly the manipulation method &mdash; substitute into the known <code>cosh</code> series rather than differentiate. The step that was missing on the exam (expand the inside first) is the lesson of this page.</p>
+        <a class="ans" href="/coursework/math-1400-final-s25/">Final Q3 &mdash; 3/12.5 &rarr;</a>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Week 2 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-02.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-02.jpg" alt="Week 2 notes: Taylor series and limits" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- WEEK 3 -->
+  <section class="q">
+    <div class="q-head"><h2>Week 3 &mdash; Big-<em>O</em> notation</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li>Near <code>x = 0</code>: is <code>ln(1+x) &minus; x &isin; O(x&sup2;)</code>? Expand and check the lowest surviving term.</li>
+          <li><code>O(1)</code> as <code>x &rarr; &infin;</code> means the function approaches a finite limit &mdash; <code>arctan(x) &rarr; &pi;/2</code>, so <code>arctan(x) &isin; O(1)</code>.</li>
+          <li>Test for <code>a&#8345; &isin; O(b&#8345;)</code>: take <code>lim a&#8345;/b&#8345;</code>; finite means yes.</li>
+          <li>Algebra rules: <code>O(c&middot;f) = O(f)</code>, <code>O(f+g) = O(f) + O(g)</code>, <code>O(f&middot;g) = O(f)&middot;O(g)</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>Every series problem on the final asks for a big-<em>O</em> error term. Knowing which power survives is what lets you stop expanding at degree 4 instead of carrying junk.</p>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Week 3 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-03.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-03.jpg" alt="Week 3 notes: big-O notation" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- WEEK 4 -->
+  <section class="q">
+    <div class="q-head"><h2>Week 4 &mdash; Linearization, implicit and log differentiation</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li><code>dy = f&prime;(x)dx</code>, and <code>f(x+dx) &asymp; f(x) + f&prime;(x)dx</code>. Error propagation: a cube with side 5 cm &plusmn; 0.1 cm has <code>dV = 3x&sup2;dx = 7.5 cm&sup3;</code>.</li>
+          <li><strong>Implicit differentiation</strong> in four steps: differentiate both sides, attach <code>dy/dx</code> to every <code>y</code> term, collect, solve.</li>
+          <li><strong>Logarithmic differentiation</strong> in four steps: take <code>ln</code> of both sides, expand with <code>ln(uv)</code> and <code>ln(u&#8319;)</code>, differentiate implicitly, multiply by <code>y</code>.</li>
+          <li>Relative rates of change and separable ODEs.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>Not directly on the final, but the quotient-rule derivative needed in problem 8 &mdash; differentiating <code>t/(1+t)</code> to get the density &mdash; is this week&rsquo;s machinery.</p>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Week 4 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-04.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-04.jpg" alt="Week 4 notes: linearization and differentiation techniques" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- WEEK 5 -->
+  <section class="q">
+    <div class="q-head"><h2>Week 5 &mdash; Differential equations and Riemann sums</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li><strong>Linear ODEs:</strong> <code>dy/dx + P(x)y = Q(x)</code> with integrating factor <code>&mu;(x) = e<sup>&int;P(x)dx</sup></code>, then <code>y = (&int;&mu;Q dx)/&mu;</code>.</li>
+          <li>Mixing problems: <code>dy/dt = </code> flow rate &times; concentration in &minus; flow rate &times; concentration out.</li>
+          <li>Exponential growth and decay <code>y = y&#8320;e<sup>kt</sup></code>; half-life gives <code>k = &minus;ln2 / t</code>.</li>
+          <li><strong>Newton&rsquo;s law of cooling:</strong> <code>H = H&#8336; + (H &minus; H&#8320;)e<sup>kt</sup></code>, with the ambient temperature as the outside term.</li>
+          <li>The definite integral: the six summation formulas, and Riemann sums with <code>&Delta;x = (b&minus;a)/n</code>, <code>x&#7522; = a + &Delta;x&middot;i</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>The summation formulas at the bottom of this page are the ones final problem 7 wanted, in falling-power form.</p>
+        <a class="ans" href="/coursework/math-1400-final-s25/">Final Q7 &mdash; 2/12.5 &rarr;</a>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Week 5 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-05.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-05.jpg" alt="Week 5 notes: differential equations and Riemann sums" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- WEEK 6 -->
+  <section class="q">
+    <div class="q-head"><h2>Week 6 &mdash; Substitution and integration by parts</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li><code>u = g(x)</code>: <code>&int;F(g(x))g&prime;(x)dx = &int;F(u)du</code>, and switch the limits when the integral is definite.</li>
+          <li><strong>LIATE</strong> for choosing <code>u</code> in <code>&int;u dv</code>.</li>
+          <li><strong>Tabular method:</strong> sign / differentiate column against integrate column, worked on <code>x&middot;cos(&pi;x/2)</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>Final problem 1, the only full-credit answer on the exam. Two rounds of parts on <code>&int;x&sup2;sinh(x)dx</code> &mdash; and the tabular method here would have done it in one pass.</p>
+        <a class="ans" href="/coursework/math-1400-final-s25/">Final Q1 &mdash; 12.5/12.5 &rarr;</a>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Week 6 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-06.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-06.jpg" alt="Week 6 notes: substitution and integration by parts" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- WEEK 7 -->
+  <section class="q">
+    <div class="q-head"><h2>Week 7 &mdash; Partial fractions</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li>Three decomposition shapes: distinct linear factors, a repeated factor <code>(x&minus;1)&sup2;</code>, and an irreducible quadratic needing <code>(Bx+C)/(x&sup2;+2)</code>.</li>
+          <li>Completing the square into arctan: <code>&int;dx/((x+b)&sup2; + a&sup2;) = (1/a)arctan((x+b)/a) + C</code>.</li>
+          <li>If the numerator&rsquo;s degree is at least the denominator&rsquo;s, long-divide first.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>Final problem 8. Splitting <code>t/(1+t)&sup2;</code> into <code>1/(1+t) &minus; 1/(1+t)&sup2;</code> is this page&rsquo;s repeated-factor case, and it&rsquo;s what makes the integral elementary.</p>
+        <a class="ans" href="/coursework/math-1400-final-s25/">Final Q8 &mdash; 2/12.5 &rarr;</a>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Week 7 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-07.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-07.jpg" alt="Week 7 notes: partial fractions" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- WEEKS 8-10 -->
+  <section class="q">
+    <div class="q-head"><h2>Weeks 8&ndash;10 &mdash; Trig sub, polar area, arc length and surface area</h2><span class="pts">Notes</span></div>
+    <div class="grade">
+      <div>
+        <h3>On the page</h3>
+        <ul>
+          <li><strong>Week 8:</strong> advanced trig substitution &mdash; the reference triangles and the algebra to get into them.</li>
+          <li><strong>Week 9, polar area:</strong> a wedge is <code>&Delta;A &asymp; &frac12;[f(&theta;)]&sup2;&Delta;&theta;</code>, so <code>A = &int;<sub>&alpha;</sub><sup>&beta;</sup> &frac12;r&sup2; d&theta;</code>.</li>
+          <li><strong>Week 10:</strong> arc length, surface area, centre of mass.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where it showed up</h3>
+        <p>Final problem 5, the worst score on the exam. The board beside these notes works <em>the identical curve</em> from the exam &mdash; <code>y = x&sup2;/2 + x + 1</code> rotated about <code>x = &minus;1</code> &mdash; all the way to <code>&int;&#8331;&#8321;&sup1; 2&pi;(x+1)&radic;(x&sup2;+2x+2) dx</code>. Week 10 is the thinnest page in the notebook and it is the week that cost the most points.</p>
+        <a class="ans" href="/coursework/math-1400-final-s25/">Final Q5 &mdash; 1.5/12.5 &rarr;</a>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Weeks 8&ndash;10 notes</figcaption><a href="/coursework/assets/math-1400-notes/week-08-10.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/week-08-10.jpg" alt="Weeks 8 to 10 notes: trig sub, polar area, arc length" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Board &mdash; surface of revolution (the exam curve)</figcaption><a href="/coursework/assets/math-1400-notes/board-surface-area.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/board-surface-area.jpg" alt="Lecture board: surface area of revolution worked for the exam curve" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <!-- BOARDS -->
+  <section class="q">
+    <div class="q-head"><h2>Lecture boards &mdash; convergence tests</h2><span class="pts">Boards</span></div>
+    <div class="grade">
+      <div>
+        <h3>Ratio test</h3>
+        <p><code>&Sigma; e&#8319;(n+2)&sup2; / (3&#8319;&radic;n)</code>. Form the ratio, cancel the <code>e&#8319;</code> and <code>3&#8319;</code> blocks, and the polynomial and root factors both go to 1 &mdash; limit <code>e/3 &lt; 1</code>, so it converges.</p>
+        <p>This is the justification final problem 4 needed: the ratio test, with <code>(n+1)/n &rarr; 1</code> shown, rather than treating the series as geometric.</p>
+        <a class="ans" href="/coursework/math-1400-final-s25/">Final Q4 &mdash; 9/12.5 &rarr;</a>
+      </div>
+      <div>
+        <h3>Limit comparison</h3>
+        <p><code>&Sigma; (2n + &radic;n &minus; 5)/&radic;(4n&sup3; + 3n&sup2; + 8)</code> against <code>1/n<sup>0.5</sup></code>. The board&rsquo;s own note: <strong>make sure to factor out <code>n</code> before the algebra.</strong> <em>p</em> = 0.5 &le; 1, so it diverges.</p>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>Board &mdash; ratio test</figcaption><a href="/coursework/assets/math-1400-notes/board-ratio-test.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/board-ratio-test.jpg" alt="Lecture board: ratio test worked example" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Board &mdash; limit comparison test</figcaption><a href="/coursework/assets/math-1400-notes/board-limit-comparison.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-notes/board-limit-comparison.jpg" alt="Lecture board: limit comparison test worked example" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <footer class="cf">
+    Twelve pages: eight weekly summaries and four lecture boards. Summaries typed from the scans; the scans are the record.
+  </footer>
+
+</main>
+</body>
+</html>
