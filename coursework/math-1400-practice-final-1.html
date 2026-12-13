@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Math 1400 Practice Final 1 &mdash; Fall 2026</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap">
+<link rel="stylesheet" href="/coursework/coursework.css">
+</head>
+<body>
+
+<div class="ch"><div class="wrap">
+  <a class="mark" href="/coursework/">Coursework</a>
+  <span class="sub">Math 1400 &middot; Practice Final 1</span>
+  <a class="back" href="/coursework/">&larr; All tests</a>
+</div></div>
+
+<main class="wrap">
+
+  <div class="head">
+    <p class="kicker">Fall 2026 &middot; December 13, 2026 &middot; timed practice</p>
+    <h1>Math 1400 &mdash; Practice Final 1</h1>
+    <p>Twelve problems at 10 points each, two hours, one sheet of notes, no calculator. Built from the hardest version of each topic in the Fall 2026 quiz and practice sets. Graded the way the quizzes are graded, with partial credit for correct method.</p>
+  </div>
+
+  <div class="summary">
+    <div class="big">63<small>/120</small></div>
+    <dl>
+      <div><dt>Full credit</dt><dd>3 of 12</dd></div>
+      <div><dt>Partial</dt><dd>6 of 12</dd></div>
+      <div><dt>Near zero</dt><dd>3 of 12</dd></div>
+    </dl>
+    <div class="files">
+      <a href="/coursework/assets/math-1400-practice-final-1/exam-with-solutions.pdf" target="_blank" rel="noopener">Exam + worked solutions (PDF)</a>
+      <a href="#habits">What to fix</a>
+      <a href="/coursework/math-1400-final-s25/">Spring 2025 final &rarr;</a>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <section class="q">
+    <div class="q-head"><h2>1. Taylor product + interval</h2><span class="pts part">7 / 10</span></div>
+    <p class="prompt">Write the first 3 nonzero terms of the Maclaurin series for <code>f(x) = sinh(x) / &radic;(1+4x)</code>, and state where the series is valid.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Expanded <code>(1+4x)<sup>&minus;1/2</sup></code> with the binomial series (coefficients 1, &minus;1/2, 3/8, &minus;5/16, all right), multiplied by <code>sinh(x)</code> in a table, and got the terms. Called the interval <code>(&minus;1/4, &infin;)</code> from where the square root is defined. Answer box left empty. Took about 20 minutes.</p>
+        <span class="ans"><code>x &minus; 2x&sup2; + (37/6)x&sup3;</code>, valid on <code>(&minus;1/4, &infin;)</code></span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Terms correct. The interval is where the <em>series</em> converges, not where the function is defined.</p>
+        <ul>
+          <li>The binomial series needs <code>|u| &lt; 1</code> with <code>u = 4x</code>, so it is two-sided: <code>|4x| &lt; 1</code>.</li>
+          <li><code>sinh(x)</code> converges everywhere, so the binomial factor decides the interval.</li>
+          <li>Speed: stop each factor at the degree you need (<code>x&sup3;</code>) and keep the fractions until the final add.</li>
+        </ul>
+        <span class="ans">x &minus; 2x&sup2; + (37/6)x&sup3;, valid for &minus;1/4 &lt; x &lt; 1/4</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q1.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q1.jpg" alt="Handwritten work for problem 1" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q1.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q1.jpg" alt="Worked solution for problem 1" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 2 -->
+  <section class="q">
+    <div class="q-head"><h2>2. Limit with Taylor series</h2><span class="pts full">10 / 10</span></div>
+    <p class="prompt">Evaluate <code>lim<sub>x&rarr;0</sub> 15 arctan(6x&sup2;) / (e<sup>6x</sup> &minus; sin(6x) &minus; 1)</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Expanded all three series, cancelled the constant and <code>x</code> terms, divided by <code>x&sup2;</code>.</p>
+        <span class="ans">15&middot;6 / 18</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Correct: <code>90x&sup2; / (18x&sup2; + 72x&sup3;) &rarr; 5</code>.</p>
+        <ul>
+          <li>Simplify the box to 5. Some graders take half a point for leaving it unsimplified.</li>
+          <li>Faster: you only need the lowest surviving power on top and bottom. The <code>(6x&sup2;)&sup3;/3</code> term never matters.</li>
+        </ul>
+        <span class="ans">5</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q2.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q2.jpg" alt="Handwritten work for problem 2" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q2.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q2.jpg" alt="Worked solution for problem 2" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 3 -->
+  <section class="q">
+    <div class="q-head"><h2>3. Taylor derivative and critical point</h2><span class="pts part">5 / 10</span></div>
+    <p class="prompt">For <code>f(x) = cos(sin(x)) &minus; e<sup>&minus;x&sup2;/2</sup></code>: (a) find <code>f<sup>(6)</sup>(0)</code>; (b) classify the critical point at <code>x = 0</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Composed the series with a table, got the <code>x&#8308;</code> coefficient <code>1/12</code> right, and answered (b) as a local min with a clean reason. For (a), reported the <code>x&#8310;</code> coefficient itself as <code>f<sup>(6)</sup>(0)</code>.</p>
+        <span class="ans">(a) 1/12 &nbsp; (b) local min</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>(b) is full credit. (a) has two errors:</p>
+        <ul>
+          <li><code>f<sup>(6)</sup>(0) = 6! &middot; c&#8326;</code>, not <code>c&#8326;</code>.</li>
+          <li>The <code>x&#8310;</code> term comes from three places: <code>&minus;u&sup2;/2</code>, <code>u&#8308;/24</code> and <code>&minus;u&#8310;/720</code>. The last one was dropped and the first was scaled wrong. The correct coefficient is <code>&minus;37/720 + 15/720 = &minus;22/720</code>.</li>
+          <li>Keep <code>c&#8326;</code> over 720 so the <code>6!</code> cancels with no arithmetic.</li>
+        </ul>
+        <span class="ans">(a) &minus;22 &nbsp; (b) local minimum</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q3.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q3.jpg" alt="Handwritten work for problem 3" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q3.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q3.jpg" alt="Worked solution for problem 3" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 4 -->
+  <section class="q">
+    <div class="q-head"><h2>4. Separable initial value problem</h2><span class="pts low">4 / 10</span></div>
+    <p class="prompt">Solve <code>dy/dx = (ln(x)/x)&radic;(1&minus;y&sup2;)</code>, <code>y(1) = 1/2</code>, and evaluate <code>y(e<sup>&radic;(2&pi;/3)</sup>)</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Separated and integrated correctly: <code>arcsin(y) = (ln x)&sup2;/2 + C</code>. Then plugged in <code>arcsin(1)</code> and <code>ln(1/2)</code>.</p>
+        <span class="ans">y = sin[(ln x)&sup2;/2 + &pi;/2 &minus; (ln &frac12;)&sup2;/2]</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>The initial condition went in backwards. <code>y(1) = 1/2</code> means <code>x = 1</code> and <code>y = 1/2</code>.</p>
+        <ul>
+          <li><code>arcsin(1/2) = &pi;/6 = (ln 1)&sup2;/2 + C</code>, so <code>C = &pi;/6</code>.</li>
+          <li>(b): <code>ln(e<sup>&radic;(2&pi;/3)</sup>) = &radic;(2&pi;/3)</code>, which squares to <code>2&pi;/3</code>, so <code>y = sin(&pi;/3 + &pi;/6) = sin(&pi;/2)</code>.</li>
+          <li>Warning sign: if a constant contains <code>ln(1/2)</code>, x and y were swapped.</li>
+        </ul>
+        <span class="ans">y = sin((ln x)&sup2;/2 + &pi;/6), and y(e<sup>&radic;(2&pi;/3)</sup>) = 1</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q4.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q4.jpg" alt="Handwritten work for problem 4" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q4.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q4.jpg" alt="Worked solution for problem 4" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 5 -->
+  <section class="q">
+    <div class="q-head"><h2>5. Trigonometric substitution</h2><span class="pts full">9 / 10</span></div>
+    <p class="prompt">Evaluate <code>&int;&#8320;<sup>3&radic;3</sup> 216 / (9 + x&sup2;)&sup2; dx</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Used <code>x = 3tan&theta;</code>, converted the bounds to <code>0</code> and <code>&pi;/3</code>, reduced to <code>&int;cos&sup2;&theta;</code> and evaluated.</p>
+        <span class="ans">(3&middot;216/81)(&pi;/6 + &radic;3/8)</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Correct: <code>3&middot;216/81 = 8</code>, so this is <code>4&pi;/3 + &radic;3</code>.</p>
+        <ul>
+          <li>&minus;1: the integral box says <code>9 + 4tan&sup2;&theta;</code> (it should be <code>9tan&sup2;&theta;</code>), and the antiderivative is written in <code>x</code> instead of <code>&theta;</code>.</li>
+          <li>The doubt about the triangle: the substitution comes from the form <code>a&sup2; + x&sup2;</code>, with or without a square root.</li>
+        </ul>
+        <span class="ans">4&pi;/3 + &radic;3</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q5.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q5.jpg" alt="Handwritten work for problem 5" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q5.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q5.jpg" alt="Worked solution for problem 5" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 6 -->
+  <section class="q">
+    <div class="q-head"><h2>6. Improper integral</h2><span class="pts part">6 / 10</span></div>
+    <p class="prompt">For <code>&int;<sub>1/&pi;</sub><sup>&infin;</sup> sin(1/x)/x&sup3; dx</code>: (a) decide convergence by comparison; (b) find the value or show divergence.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) Limit comparison with <code>1/x&#8308;</code>, limit 1, <em>p</em> = 4, converges. (b) Substituted <code>u = 1/x</code> but ran the bounds from <code>&pi;</code> to <code>&infin;</code>, integrated <code>u sin u</code> by parts correctly, and concluded the limit does not exist.</p>
+        <span class="ans">(a) converges &nbsp; (b) diverges</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>(a) is right; add that <code>sin(1/x) &ge; 0</code> on the interval, since LCT needs positive terms. (b) has one wrong bound:</p>
+        <ul>
+          <li><code>u = 1/x</code> sends <code>x &rarr; &infin;</code> to <code>u &rarr; 0</code>, not <code>&infin;</code>. The integral becomes <code>&int;&#8320;<sup>&pi;</sup> u sin u du</code>.</li>
+          <li><code>[&minus;u cos u + sin u]&#8320;<sup>&pi;</sup> = &pi;</code>. The parts work on the page was correct.</li>
+          <li>Sanity check: (a) said converges, so (b) cannot be &ldquo;diverges&rdquo;. When they disagree, recheck the substituted bounds.</li>
+        </ul>
+        <span class="ans">(a) converges &nbsp; (b) &pi;</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q6.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q6.jpg" alt="Handwritten work for problem 6" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q6.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q6.jpg" alt="Worked solution for problem 6" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 7 -->
+  <section class="q">
+    <div class="q-head"><h2>7. Area and a polar petal</h2><span class="pts low">3 / 10</span></div>
+    <p class="prompt">(a) Area inside <code>y = &radic;(4&minus;x&sup2;)</code> and above <code>y = 1</code>. (b) Area of one petal of <code>r = 2cos(3&theta;)</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) Found <code>x = &plusmn;&radic;3</code> and set up <code>&int;(&radic;(4&minus;x&sup2;) &minus; 1)dx</code> correctly, then antidifferentiated <code>&radic;(4&minus;x&sup2;)</code> as <code>&minus;(4&minus;x&sup2;)<sup>3/2</sup>/(3x)</code>. (b) Left blank with a note about the bounds.</p>
+        <span class="ans">&minus;2[1/(3&radic;3) + &radic;3]</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>The setup earned the points. The antiderivative is invalid: you can't divide by a chain-rule factor that contains <code>x</code>.</p>
+        <ul>
+          <li><code>x = 2sin&theta;</code>: <code>&int;<sub>&minus;&pi;/3</sub><sup>&pi;/3</sup> 4cos&sup2;&theta; d&theta; = 4&pi;/3 + &radic;3</code>, then subtract <code>2&radic;3</code>.</li>
+          <li>No calculus needed: sector <code>&frac12;r&sup2;&Delta;&theta; = &frac12;(4)(2&pi;/3)</code> minus the triangle <code>&radic;3</code>.</li>
+          <li>(b): <code>cos(3&theta;) = 0</code> at <code>&theta; = &plusmn;&pi;/6</code>. Your plan of 0 to <code>&pi;/6</code> covers half a petal, so double it.</li>
+        </ul>
+        <span class="ans">(a) 4&pi;/3 &minus; &radic;3 &nbsp; (b) &pi;/3</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q7.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q7.jpg" alt="Handwritten work for problem 7" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q7.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q7.jpg" alt="Worked solution for problem 7" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 8 -->
+  <section class="q">
+    <div class="q-head"><h2>8. Volume of revolution</h2><span class="pts part">5 / 10</span></div>
+    <p class="prompt">Region under <code>y = &radic;x</code>, above <code>y = 0</code>, left of <code>x = 4</code>, revolved about <code>x = &minus;1</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Washers in <code>y</code> with <code>R = 5</code> and <code>r = 1 + y&sup2;</code>, both correct. Then expanded <code>(1+y)&sup2;</code> instead of <code>(1+y&sup2;)&sup2;</code> and flipped a sign on the constant.</p>
+        <span class="ans">&minus;&pi;[8/3 + 4 + 48]</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Right radii, wrong algebra, and a negative volume that should have triggered a recheck.</p>
+        <ul>
+          <li><code>&pi;&int;&#8320;&sup2;[25 &minus; (1+y&sup2;)&sup2;]dy = &pi;&int;&#8320;&sup2;(24 &minus; 2y&sup2; &minus; y&#8308;)dy = &pi;(48 &minus; 16/3 &minus; 32/5)</code>.</li>
+          <li>Shells is faster here: <code>2&pi;&int;&#8320;&#8308;(x+1)&radic;x dx</code>, the power rule only.</li>
+          <li>A negative volume or area is always an error. Stop and recheck the squaring.</li>
+        </ul>
+        <span class="ans">544&pi;/15</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q8.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q8.jpg" alt="Handwritten work for problem 8" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q8.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q8.jpg" alt="Worked solution for problem 8" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 9 -->
+  <section class="q">
+    <div class="q-head"><h2>9. Surface area of revolution</h2><span class="pts low">1 / 10</span></div>
+    <p class="prompt">Revolve <code>x = y&#8308;/8 + 1/(4y&sup2;)</code>, <code>1 &le; y &le; 2</code>, about the <em>x</em>-axis. Find the surface area.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Sketched the curve, then computed <code>2&pi;&int;&#8321;&sup2; (y&#8308;/8 + 1/(4y&sup2;)) dy</code>, which is <code>2&pi;&int;x dy</code>.</p>
+        <span class="ans">2&pi;[32/40 &minus; 1/8 &minus; 1/40 + 1/4]</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Same mistake as Spring 2025 Q5: nothing here is a surface-area integral. Two pieces are missing:</p>
+        <ul>
+          <li>About the <em>x</em>-axis the radius is the distance to the <em>x</em>-axis, which is <code>y</code>, not <code>x</code>.</li>
+          <li>Every surface area needs <code>ds = &radic;(1 + (x&prime;(y))&sup2;) dy</code>. Here <code>1 + (x&prime;(y))&sup2; = (y&sup3;/2 + 1/(2y&sup3;))&sup2;</code>, a perfect square.</li>
+          <li><code>S = 2&pi;&int;&#8321;&sup2; y(y&sup3;/2 + 1/(2y&sup3;))dy = 2&pi;(31/10 + 1/4)</code>.</li>
+        </ul>
+        <span class="ans">67&pi;/10</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q9.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q9.jpg" alt="Handwritten work for problem 9" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q9.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q9.jpg" alt="Worked solution for problem 9" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 10 -->
+  <section class="q">
+    <div class="q-head"><h2>10. Probability from a density</h2><span class="pts low">0 / 10</span></div>
+    <p class="prompt">For the density <code>f(x) = (1/&pi;)x&sup2;&radic;(4&minus;x&sup2;)</code> on <code>[0, 2]</code>, find <code>P(X &le; 1)</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Tried to find an antiderivative by reversing the product rule, then stopped: &ldquo;not going to.&rdquo;</p>
+        <span class="ans">&mdash;</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>The probability setup <code>&int;&#8320;&sup1; f(x)dx</code> was known. The missing move is trig substitution, and the bounds do not need to be 0 to 2.</p>
+        <ul>
+          <li><code>x = 2sin&theta;</code>, <code>&radic;(4&minus;x&sup2;) = 2cos&theta;</code>, and <code>x = 1</code> gives <code>&theta; = &pi;/6</code>.</li>
+          <li><code>16&int;&#8320;<sup>&pi;/6</sup> sin&sup2;&theta;cos&sup2;&theta; d&theta;</code> with <code>sin&sup2;&theta;cos&sup2;&theta; = (1 &minus; cos4&theta;)/8</code> gives <code>&pi;/3 &minus; &radic;3/4</code>.</li>
+          <li>The <code>1/&pi;</code> is a constant: pull it out and multiply at the end.</li>
+        </ul>
+        <span class="ans">1/3 &minus; &radic;3/(4&pi;) &asymp; 0.196</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q10.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q10.jpg" alt="Handwritten work for problem 10" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q10.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q10.jpg" alt="Worked solution for problem 10" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 11 -->
+  <section class="q">
+    <div class="q-head"><h2>11. Absolute vs. conditional; telescoping</h2><span class="pts full">8 / 10</span></div>
+    <p class="prompt">(a) AC, CC or divergent: <code>&Sigma;(&minus;1)&#8319;n/(n&sup2;+4)</code>. (b) Sum <code>&Sigma; 24/(n&sup2;+6n+8)</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) Compared <code>|a&#8345;|</code> to <code>1/n</code> with a direct comparison, then ran the AST and proved the terms decrease by cross-multiplying. (b) Partial fractions and telescoping.</p>
+        <span class="ans">(a) CC &nbsp; (b) 7</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Both answers correct. The AST decreasing proof (<code>4 &lt; n&sup2; + n</code>) is exactly what graders want.</p>
+        <ul>
+          <li>&minus;2: <code>n/(n&sup2;+4) &gt; 1/n</code> is false (a bigger denominator makes it smaller), so direct comparison can't show divergence this way.</li>
+          <li>Use limit comparison with <code>1/n</code>: <code>lim n&sup2;/(n&sup2;+4) = 1</code>, and <code>&Sigma;1/n</code> diverges.</li>
+        </ul>
+        <span class="ans">(a) conditionally convergent &nbsp; (b) 7</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q11.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q11.jpg" alt="Handwritten work for problem 11" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q11.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q11.jpg" alt="Worked solution for problem 11" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 12 -->
+  <section class="q">
+    <div class="q-head"><h2>12. Interval of convergence; integral remainder</h2><span class="pts part">5 / 10</span></div>
+    <p class="prompt">(a) Radius and interval of <code>&Sigma;(&minus;1)&#8319;(2x&minus;1)<sup>2n</sup>/(n&middot;9&#8319;)</code>. (b) Integral-test bounds on <code>R&#8325;</code> for <code>&Sigma;1/n&sup3;</code>, and the smallest <code>n</code> with <code>R&#8345; &le; 1/200</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) Ratio test to <code>|x &minus; &frac12;| &lt; 1.5</code>, so <code>R = 1.5</code>. Tested <code>x = 1</code> and <code>x = 2</code>, and called <code>&Sigma;(&minus;1)&#8319;/n</code> divergent. (b) Verified the integral-test conditions and set up the bounds; stopped after the antiderivative.</p>
+        <span class="ans">R = 1.5, interval [1, 2)</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p><code>R</code> and the (b) setup are right. Three errors:</p>
+        <ul>
+          <li>Endpoints are center &plusmn; <code>R</code> = <code>&frac12; &plusmn; 1.5</code>, which is &minus;1 and 2. <code>x = 1</code> is inside the interval.</li>
+          <li>At both endpoints the series is <code>&Sigma;(&minus;1)&#8319;/n</code>, which converges by the AST, so both are included.</li>
+          <li>(b): <code>&int;<sub>k</sub><sup>&infin;</sup>dx/x&sup3; = 1/(2k&sup2;)</code>, so <code>1/72 &le; R&#8325; &le; 1/50</code>, and <code>1/(2n&sup2;) &le; 1/200</code> gives <code>n = 10</code>.</li>
+        </ul>
+        <span class="ans">(a) R = 3/2, interval [&minus;1, 2] &nbsp; (b) n = 10</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-1/work_q12.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/work_q12.jpg" alt="Handwritten work for problem 12" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-1/key_q12.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-1/key_q12.jpg" alt="Worked solution for problem 12" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <section class="q" id="habits">
+    <div class="q-head"><h2>What to fix before the final</h2></div>
+    <div class="grade">
+      <div>
+        <h3>Habits, ranked by points lost</h3>
+        <ul>
+          <li><strong>&minus;17, Q7 and Q10.</strong> Any <code>&radic;(a&sup2;&minus;x&sup2;)</code>: write <code>x = a sin&theta;</code> first and convert the bounds with <code>arcsin(x/a)</code>.</li>
+          <li><strong>&minus;9, Q9.</strong> Surface area is <code>2&pi;&int;(distance to axis)&middot;ds</code>. Never skip <code>ds</code>. This also cost Spring 2025 Q5.</li>
+          <li><strong>&minus;6, Q4.</strong> <code>y(a) = b</code> means <code>x = a</code>, <code>y = b</code>.</li>
+          <li><strong>&minus;5, Q3.</strong> <code>f<sup>(n)</sup>(0) = n!&middot;c&#8345;</code>. List every source of <code>x&#8319;</code> before adding.</li>
+          <li><strong>&minus;5, Q8.</strong> Negative volume means stop and recheck the squaring.</li>
+          <li><strong>&minus;5, Q12.</strong> Endpoints are center &plusmn; <code>R</code>. <code>&Sigma;(&minus;1)&#8319;/n</code> converges.</li>
+          <li><strong>&minus;4, Q6.</strong> Convert both bounds after a substitution; <code>u = 1/x</code> sends &infin; to 0.</li>
+          <li><strong>&minus;3, Q1.</strong> The binomial series needs <code>|u| &lt; 1</code>, always two-sided.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Time plan: 12 problems, 120 minutes</h3>
+        <ul>
+          <li>10 minutes per problem. At 12, write the setup and the integral in the box and move on; setup alone earned 3&ndash;5 points on Q7, Q8 and Q12.</li>
+          <li>First pass: series tests, the DE, trig integrals, volume setups. Second pass: Taylor products and compositions, which took 20 minutes on Q1.</li>
+          <li>Before expanding a Taylor series, decide the highest power you need and write only up to it. Keep factorials as fractions.</li>
+          <li>Start small and top-left. Put rough tables on the back cover with a &ldquo;see back&rdquo; note.</li>
+          <li>Always fill the integral box and the Answer box.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="cf">
+    Graded against worked solutions with partial credit for correct method. 10 points per problem, twelve problems. Full credit counts 8 or more; near zero counts 3 or less.
+  </footer>
+
+</main>
+</body>
+</html>
