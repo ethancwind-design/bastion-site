@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Math 1400 Practice Final 2 &mdash; Fall 2026</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap">
+<link rel="stylesheet" href="/coursework/coursework.css">
+</head>
+<body>
+
+<div class="ch"><div class="wrap">
+  <a class="mark" href="/coursework/">Coursework</a>
+  <span class="sub">Math 1400 &middot; Practice Final 2</span>
+  <a class="back" href="/coursework/">&larr; All tests</a>
+</div></div>
+
+<main class="wrap">
+
+  <div class="head">
+    <p class="kicker">Fall 2026 &middot; December 13, 2026 &middot; problems 1&ndash;7 so far</p>
+    <h1>Math 1400 &mdash; Practice Final 2</h1>
+    <p>Twelve problems at 10 points each, built from the Fall 2026 quiz and practice sets. Problems 1&ndash;7 are graded here; 8&ndash;12 get added after they're done. Graded the way the quizzes are graded, with partial credit for correct method.</p>
+  </div>
+
+  <div class="summary">
+    <div class="big">39<small>/70</small></div>
+    <dl>
+      <div><dt>Full credit</dt><dd>1 of 7</dd></div>
+      <div><dt>Partial</dt><dd>4 of 7</dd></div>
+      <div><dt>Near zero</dt><dd>2 of 7</dd></div>
+    </dl>
+    <div class="files">
+      <a href="/coursework/assets/math-1400-practice-final-2/exam-with-solutions.pdf" target="_blank" rel="noopener">Exam + worked solutions 1&ndash;7 (PDF)</a>
+      <a href="#habits">Compared with PF1</a>
+      <a href="/coursework/math-1400-practice-final-1/">Practice Final 1 &rarr;</a>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <section class="q">
+    <div class="q-head"><h2>1. Taylor product + interval</h2><span class="pts full">10 / 10</span></div>
+    <p class="prompt">Write the first 3 nonzero terms of the Maclaurin series for <code>f(x) = &radic;(1&minus;5x)&middot;cosh(2x)</code>, and state where the series is valid.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Binomial series for <code>(1&minus;5x)<sup>1/2</sup></code> with <code>u = &minus;5x</code>, <code>cosh(2x) = 1 + 2x&sup2; + &hellip;</code>, multiplied in a table, and used <code>|&minus;5x| &lt; 1</code> for the interval.</p>
+        <span class="ans">1 &minus; (5/2)x &minus; (9/8)x&sup2;, valid on (&minus;1/5, 1/5)</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Correct, including the interval. Both PF1 Q1 fixes stuck: the stop-at-<code>x&sup2;</code> bookkeeping and the two-sided <code>|u| &lt; 1</code>.</p>
+        <ul>
+          <li>Write the final answer in the Answer box; it was left empty.</li>
+        </ul>
+        <span class="ans">1 &minus; (5/2)x &minus; (9/8)x&sup2;, valid for &minus;1/5 &lt; x &lt; 1/5</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-2/work_q1.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/work_q1.jpg" alt="Handwritten work for problem 1" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-2/key_q1.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/key_q1.jpg" alt="Worked solution for problem 1" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 2 -->
+  <section class="q">
+    <div class="q-head"><h2>2. Big-O</h2><span class="pts part">6 / 10</span></div>
+    <p class="prompt">(a) Is <code>f(x) = &radic;(x&#8308;+x&sup3;) &minus; x&sup2;</code> in <code>O(1)</code> as <code>x &rarr; &infin;</code>? (b) Is <code>f(x) = x&sup2;cosh(x) &minus; x sinh(x)</code> in <code>O((1&minus;cos x)&sup2;)</code> as <code>x &rarr; 0</code>?</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) Multiplied by the conjugate correctly to get <code>x&sup3;/(&radic;(x&#8308;+x&sup3;) + x&sup2;)</code>, then divided top and bottom by <code>x&#8312;</code> and got a limit of 0. (b) Expanded both, got <code>x&#8308;/3</code> over <code>x&#8308;/4</code>, limit <code>4/3</code>.</p>
+        <span class="ans">(a) Yes &nbsp; (b) Yes</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>(b) is full credit. (a) went wrong after the conjugate:</p>
+        <ul>
+          <li>Divide by the highest power in the <em>denominator</em>, which is <code>x&sup2;</code> (since <code>&radic;(x&#8308;) = x&sup2;</code>), not <code>x&#8312;</code>.</li>
+          <li><code>x&sup3;/x&sup2; = x</code> on top and <code>&radic;(1 + 1/x) + 1 &rarr; 2</code> on the bottom, so <code>f(x) &asymp; x/2 &rarr; &infin;</code>. Not bounded, so not <code>O(1)</code>.</li>
+          <li>Your last line says <code>x &rarr; &infin;</code> for part (b); it should be <code>x &rarr; 0</code>.</li>
+        </ul>
+        <span class="ans">(a) No &nbsp; (b) Yes</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-2/work_q2.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/work_q2.jpg" alt="Handwritten work for problem 2" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-2/key_q2.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/key_q2.jpg" alt="Worked solution for problem 2" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 3 -->
+  <section class="q">
+    <div class="q-head"><h2>3. Taylor derivative and critical point</h2><span class="pts part">7 / 10</span></div>
+    <p class="prompt">For <code>f(x) = ln(1 + x sin(x))</code>: (a) find <code>f<sup>(6)</sup>(0)</code>; (b) classify the critical point at <code>x = 0</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Expanded <code>x sin(x)</code>, substituted into <code>ln(1+u)</code> up to <code>u&sup3;</code>, read off <code>c&#8326; = 41/120</code> and multiplied by <code>6!</code>. Part (b): no <code>x</code> term, <code>x&sup2;</code> coefficient positive, local min.</p>
+        <span class="ans">(a) 246 &nbsp; (b) local min</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>The method is now right, including <code>f<sup>(6)</sup>(0) = 6!&middot;c&#8326;</code>, the PF1 Q3 fix. One slip in the first line cost the answer:</p>
+        <ul>
+          <li><code>x&middot;(&minus;x&sup3;/6) = &minus;x&#8308;/6</code>, not <code>&minus;x&#8309;/6</code>. With the wrong power, <code>u&sup2;</code> lost its <code>&minus;x&#8310;/3</code> cross term.</li>
+          <li>Correct: <code>u&sup2; = x&#8308; &minus; x&#8310;/3</code>, so <code>&minus;u&sup2;/2</code> adds <code>+x&#8310;/6</code>. <code>c&#8326; = 1/120 + 1/6 + 1/3 = 61/120</code>.</li>
+          <li><code>720 &middot; 61/120 = 366</code>. Part (b) is full credit.</li>
+        </ul>
+        <span class="ans">(a) 366 &nbsp; (b) local minimum</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-2/work_q3.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/work_q3.jpg" alt="Handwritten work for problem 3" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-2/key_q3.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/key_q3.jpg" alt="Worked solution for problem 3" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 4 -->
+  <section class="q">
+    <div class="q-head"><h2>4. First-order linear IVP</h2><span class="pts part">6 / 10</span></div>
+    <p class="prompt">Solve <code>y&prime; + y/(x ln x) = 2/x</code>, <code>y(e) = 5</code>, <code>x &gt; 1</code>, and evaluate <code>y(e&sup2;)</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Found <code>&mu; = e<sup>ln(ln x)</sup> = ln x</code> and <code>&int;(2 ln x)/x dx = (ln x)&sup2;</code>, both correct. Then wrote <code>y = (ln x)&sup2;/ln x + C</code>.</p>
+        <span class="ans">y = ln x + 4, y(e&sup2;) = 6</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>Everything up to the last step was right. The constant was not divided by <code>&mu;</code>:</p>
+        <ul>
+          <li><code>y = [&int;&mu;Q dx + C] / &mu;</code>: the <code>+C</code> goes inside the bracket, so it gets divided too.</li>
+          <li><code>y = ((ln x)&sup2; + C)/ln x = ln x + C/ln x</code>. Then <code>y(e) = 1 + C = 5</code>, so <code>C = 4</code>.</li>
+          <li><code>y(e&sup2;) = 2 + 4/2 = 4</code>.</li>
+        </ul>
+        <span class="ans">y = ln x + 4/ln x, and y(e&sup2;) = 4</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-2/work_q4.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/work_q4.jpg" alt="Handwritten work for problem 4" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-2/key_q4.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/key_q4.jpg" alt="Worked solution for problem 4" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 5 -->
+  <section class="q">
+    <div class="q-head"><h2>5. Partial fractions</h2><span class="pts low">3 / 10</span></div>
+    <p class="prompt">Evaluate <code>&int;&#8320;&sup1; (x&sup2; + 10x + 17) / ((x+1)&sup2;(x+3)) dx</code>. The answer has the form <code>m + ln(k)</code>.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>Tried a substitution first, then set up <code>(Ax+B)/(x+1)&sup2; + C/(x+1) + D/(x+3)</code>, found <code>D = &minus;1</code>, and ran out of equations for the four unknowns.</p>
+        <span class="ans">&mdash;</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p><code>D = &minus;1</code> is right. The setup has one unknown too many:</p>
+        <ul>
+          <li>A repeated linear factor gets constants on top, one term per power: <code>A/(x+1) + B/(x+1)&sup2;</code>. <code>Ax+B</code> is only for an irreducible quadratic like <code>x&sup2;+4</code>.</li>
+          <li><code>x = &minus;1</code>: <code>8 = 2B</code>, <code>B = 4</code>. <code>x = &minus;3</code>: <code>C = &minus;1</code>. Compare <code>x&sup2;</code>: <code>1 = A + C</code>, <code>A = 2</code>.</li>
+          <li><code>[2 ln(x+1) &minus; 4/(x+1) &minus; ln(x+3)]&#8320;&sup1; = 2 + ln 3</code>.</li>
+        </ul>
+        <span class="ans">2 + ln 3</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-2/work_q5.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/work_q5.jpg" alt="Handwritten work for problem 5" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-2/key_q5.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/key_q5.jpg" alt="Worked solution for problem 5" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 6 -->
+  <section class="q">
+    <div class="q-head"><h2>6. Improper integral</h2><span class="pts low">2 / 10</span></div>
+    <p class="prompt">For <code>&int;&#8320;<sup>&pi;&sup2;/4</sup> cos(&radic;x)/&radic;x dx</code>: (a) decide convergence by comparison; (b) find the value or show divergence.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) Substituted <code>u = &radic;x</code>, compared with <code>1/u</code> (<em>p</em> = 1), said the tests don't apply because cosine alternates, and tried the integral test. (b) Set up <code>lim<sub>b&rarr;0</sub>&int;<sub>b</sub><sup>&pi;&sup2;/4</sup></code>, then substituted <code>w = cos(&radic;x)</code>.</p>
+        <span class="ans">&mdash;</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>The limit setup in (b) is right. Three wrong turns:</p>
+        <ul>
+          <li>Cosine doesn't change sign here: <code>&radic;x</code> runs from 0 to <code>&pi;/2</code>, so <code>0 &le; cos(&radic;x) &le; 1</code>. Comparison works.</li>
+          <li>Compare in <code>x</code>, not <code>u</code>: <code>cos(&radic;x)/&radic;x &le; 1/x<sup>1/2</sup></code>, and near 0 a <em>p</em>-integral converges when <code>p &lt; 1</code>. <em>p</em> = 1/2, so it converges. (The integral test is for series, not integrals.)</li>
+          <li>(b): <code>u = &radic;x</code> makes <code>dx/&radic;x = 2du</code>, so it is <code>&int;&#8320;<sup>&pi;/2</sup> 2cos(u) du = 2</code>.</li>
+        </ul>
+        <span class="ans">(a) converges &nbsp; (b) 2</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-2/work_q6.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/work_q6.jpg" alt="Handwritten work for problem 6" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-2/key_q6.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/key_q6.jpg" alt="Worked solution for problem 6" loading="lazy"></a></figure>
+    </div>
+  </section>
+  <!-- 7 -->
+  <section class="q">
+    <div class="q-head"><h2>7. Area with an improper bound</h2><span class="pts part">5 / 10</span></div>
+    <p class="prompt">Region in the first quadrant between <code>f(x) = x&sup2;ln(x)</code> and <code>g(x) = x&sup2;</code>: (a) intersections; (b) set up the area; (c) evaluate.</p>
+    <div class="grade">
+      <div>
+        <h3>What I did</h3>
+        <p>(a) <code>x&sup2;ln x = x&sup2;</code> gives <code>x = e</code>, lower bound <code>0&#8314;</code>. (b) Wrote <code>&int;(x&sup2;ln x &minus; x&sup2;)dx</code>. (c) Integrated by parts with <code>u = x&sup2;</code>, <code>dv = (ln x &minus; 1)dx</code>, got stuck on <code>&int;ln x dx</code>, and stopped.</p>
+        <span class="ans">(a) 0 and e</span>
+      </div>
+      <div>
+        <h3>Verdict</h3>
+        <p>(a) is full credit. Two fixes:</p>
+        <ul>
+          <li>(b): on <code>(0, e)</code>, <code>ln x &lt; 1</code>, so <code>x&sup2;</code> is on top. Top minus bottom: <code>&int;&#8320;<sup>e</sup>(x&sup2; &minus; x&sup2;ln x)dx</code>.</li>
+          <li>(c): LIATE puts the log first, so <code>u = ln x</code> and <code>dv = x&sup2;dx</code>: <code>&int;x&sup2;ln x dx = (x&sup3;/3)ln x &minus; x&sup3;/9</code>.</li>
+          <li><code>e&sup3;/3 &minus; (e&sup3;/3 &minus; e&sup3;/9) = e&sup3;/9</code>; the <code>(x&sup3;/3)ln x</code> term goes to 0 as <code>x &rarr; 0&#8314;</code>.</li>
+        </ul>
+        <span class="ans">(a) 0&#8314; to e &nbsp; (b) &int;&#8320;<sup>e</sup>(x&sup2; &minus; x&sup2;ln x)dx &nbsp; (c) e&sup3;/9</span>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><figcaption>My work</figcaption><a href="/coursework/assets/math-1400-practice-final-2/work_q7.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/work_q7.jpg" alt="Handwritten work for problem 7" loading="lazy"></a></figure>
+      <figure class="shot"><figcaption>Worked solution</figcaption><a href="/coursework/assets/math-1400-practice-final-2/key_q7.jpg" target="_blank" rel="noopener"><img src="/coursework/assets/math-1400-practice-final-2/key_q7.jpg" alt="Worked solution for problem 7" loading="lazy"></a></figure>
+    </div>
+  </section>
+
+  <section class="q" id="habits">
+    <div class="q-head"><h2>Compared with Practice Final 1</h2></div>
+    <div class="grade">
+      <div>
+        <h3>Fixed since PF1</h3>
+        <ul>
+          <li>Binomial interval is now two-sided (Q1).</li>
+          <li><code>f<sup>(n)</sup>(0) = n!&middot;c&#8345;</code> used correctly (Q3).</li>
+          <li>Critical-point justification is clean (Q3b).</li>
+        </ul>
+      </div>
+      <div>
+        <h3>New habits to fix</h3>
+        <ul>
+          <li><strong>&minus;4, Q4.</strong> In <code>y = [&int;&mu;Q dx + C]/&mu;</code>, the <code>C</code> is divided by <code>&mu;</code> too.</li>
+          <li><strong>&minus;7, Q5.</strong> Repeated linear factor: <code>A/(x+1) + B/(x+1)&sup2;</code>, constants only.</li>
+          <li><strong>&minus;8, Q6.</strong> Check the sign on the actual interval before giving up on comparison; compare in <code>x</code> with <code>1/x<sup>p</sup></code>.</li>
+          <li><strong>&minus;5, Q7.</strong> LIATE: with a log, <code>u = ln x</code>. Top minus bottom.</li>
+          <li><strong>&minus;4, Q2.</strong> After a conjugate, divide by the biggest power in the denominator.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="cf">
+    Problems 1&ndash;7 of 12. Graded against worked solutions with partial credit for correct method, 10 points per problem.
+  </footer>
+
+</main>
+</body>
+</html>
