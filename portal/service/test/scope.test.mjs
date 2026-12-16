@@ -6,6 +6,7 @@
 // function, so the test loads the module with that import stubbed and the
 // internals exported. Everything under test is pure: no network, no storage.
 
+import { pbkdf2Sync } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -702,9 +703,10 @@ test('a PM can add a deliverable for their committee only', () => {
   call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'quantitative-strategies' });
   throws(() => call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'equities-retail' }), 'another committee');
 });
-test('a member cannot manage deliverables', () => {
+test('an ordinary member has no working session (student accounts are off)', () => {
   const state = pmWorld();
-  throws(() => call(state, 'hm', { action: 'adminData' }), 'Only officers and portfolio managers');
+  throws(() => call(state, 'hm', { action: 'me' }), 'sign in again');
+  throws(() => call(state, 'hm', { action: 'adminData' }), 'sign in again');
 });
 test('a PM cannot add or edit students', () => {
   const state = pmWorld();
@@ -728,36 +730,61 @@ test('an officer moves only their own chapter’s students', () => {
   assert(state.users.find(u => u.id === 'cm').committee === 'fixed-income', 'not moved');
   throws(() => call(state, 'cp', { action: 'saveMembership', id: 'hm', committee: 'fixed-income', investorRole: 'member' }), 'cannot change');
 });
-test('every member can read the committee directory, without contact details', () => {
+test('the committee directory carries no contact details', () => {
   const state = pmWorld();
-  const data = call(state, 'hm', { action: 'committees' }).data;
+  const data = call(state, 'pm', { action: 'committees' }).data;
   const quant = data.committees.find(c => c.slug === 'quantitative-strategies').members;
   assert(quant.length === 3, 'expected 3 on quant, got ' + quant.length);
   assert(quant.every(m => !('email' in m) && !('phone' in m)), 'contact details leaked');
-  assert(quant.every(m => m.edit === null), 'a member was given edit rights');
+  assert(quant.filter(m => m.id !== 'pm').every(m => m.edit === null || m.edit), 'edit rights malformed');
 });
 test('access follows the role', () => {
   const state = pmWorld();
-  const member = call(state, 'hm', { action: 'me' }).data.access;
   const pm = call(state, 'pm', { action: 'me' }).data.access;
   const vp = call(state, 'cm', { action: 'me' }).data.access;
-  assert(!member.students && !member.manageDeliverables && !member.applications, 'member has admin access');
   assert(!pm.students && pm.manageDeliverables && pm.applications, 'PM access wrong');
   assert(vp.students && vp.manageDeliverables && vp.applications && vp.calendar, 'VP access wrong');
 });
-test('a student can set their own photo but not someone else’s', () => {
+test('a PM can set their own photo but not someone else’s', () => {
   const state = pmWorld();
   const url = '/api/portal?photo=0123abcd-0123-4567-89ab-0123456789ab.jpg';
-  call(state, 'hm', { action: 'uploadPhoto', photoUrl: url });
-  assert(state.users.find(u => u.id === 'hm').photo === url, 'own photo not set');
-  throws(() => call(state, 'hm', { action: 'uploadPhoto', id: 'cm', photoUrl: url }), 'Administrator access required');
-  throws(() => call(state, 'hm', { action: 'uploadPhoto', photoUrl: 'https://evil.example/x.jpg' }), 'could not be stored');
+  call(state, 'pm', { action: 'uploadPhoto', photoUrl: url });
+  assert(state.users.find(u => u.id === 'pm').photo === url, 'own photo not set');
+  throws(() => call(state, 'pm', { action: 'uploadPhoto', id: 'cm', photoUrl: url }), 'Administrator access required');
+  throws(() => call(state, 'pm', { action: 'uploadPhoto', photoUrl: 'https://evil.example/x.jpg' }), 'could not be stored');
 });
 test('an officer sets photos in their chapter only', () => {
   const state = pmWorld();
   const url = '/media/people/x.jpg';
   call(state, 'cp', { action: 'uploadPhoto', id: 'cm', photoUrl: url });
   throws(() => call(state, 'cp', { action: 'uploadPhoto', id: 'hm', photoUrl: url }), 'another chapter');
+});
+
+console.log('\nclient login');
+const withPassword = (u, pw) => { u.salt = 's-' + u.id; u.passwordHash = pbkdf2Sync(pw, u.salt, 210000, 32, 'sha256').toString('hex'); u.active = true; return u; };
+test('an ordinary member cannot sign in', () => {
+  const state = pmWorld();
+  withPassword(state.users.find(u => u.id === 'hm'), 'pw-member');
+  const r = portal.action(state, { action: 'clientLogin', username: state.users.find(u => u.id === 'hm').username, password: 'pw-member' }, '1.2.3.4');
+  assert(r.error === 'Invalid username or password.', 'member got in: ' + JSON.stringify(r));
+});
+test('an officer signs in, without master access', () => {
+  const state = pmWorld();
+  const cp = withPassword(state.users.find(u => u.id === 'cp'), 'pw-officer');
+  const r = portal.action(state, { action: 'clientLogin', username: cp.username, password: 'pw-officer' }, '1.2.3.4');
+  assert(r.data && r.data.token, 'officer refused: ' + JSON.stringify(r));
+  assert(!Object.values(state.sessions).some(s => s.master), 'officer was given master access');
+});
+test('the founder signs in through the same door and gets master access', () => {
+  const state = pmWorld(); plantMaster(state); state.sessions = {};
+  withPassword(state.users.find(u => u.id === 'ms'), 'pw-master');
+  const r = portal.action(state, { action: 'clientLogin', username: 'ewind', password: 'pw-master' }, '1.2.3.4');
+  assert(r.data && r.data.token, 'master refused');
+  assert(Object.values(state.sessions).some(s => s.master), 'master flag missing');
+});
+test('the old device-resume door is closed', () => {
+  const state = pmWorld();
+  assert(portal.action(state, { action: 'masterResume', deviceKey: 'x' }, '1.2.3.4').error, 'masterResume still works');
 });
 
 console.log('\napplications');

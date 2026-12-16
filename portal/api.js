@@ -3,7 +3,7 @@
   function endpoint() {
     if (!endpointPromise) {
       endpointPromise = fetch('/portal/config.json', { cache: 'no-store' }).then(response => {
-        if (!response.ok) throw new Error('The student portal is not configured yet.');
+        if (!response.ok) throw new Error('Sign-in is not available right now.');
         return response.json();
       }).then(config => {
         const validScript = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(config.endpoint || '');
@@ -13,7 +13,7 @@
         // anywhere but this site, so it needs no host check.
         const validSameOrigin = config.endpoint === '/api/portal';
         if (!validScript && !validPortal && !validSameOrigin) {
-          throw new Error('The student portal is not configured yet.');
+          throw new Error('Sign-in is not available right now.');
         }
         return config.endpoint;
       }).catch(error => { endpointPromise = null; throw error; });
@@ -27,7 +27,7 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({ action: action }, payload || {}))
     });
-    if (!response.ok) throw new Error('Could not reach the student portal.');
+    if (!response.ok) throw new Error('Could not reach the server.');
     const result = await response.json();
     if (!result.ok) throw new Error(result.error || 'The request could not be completed.');
     return result.data;

@@ -144,7 +144,7 @@ function buildResponsibilities(html) {
 
   const chapter = roles.CHAPTER_ROLES.map(role => {
     const scope = role.admin
-      ? '<p class="resp-scope resp-admin">Administers their own chapter in the student portal.</p>'
+      ? '<p class="resp-scope resp-admin">Administers their own chapter in the portal.</p>'
       : '<p class="resp-scope">No administrator access.</p>';
     return '<article class="resp-role"><h3>' + enc(role.label) + '</h3>' + scope
       + dutyList(roles.RESPONSIBILITIES[role.value] || []) + '</article>';

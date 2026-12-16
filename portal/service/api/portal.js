@@ -5,7 +5,7 @@ const ADMIN_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-5JAkwXLPn2lSf
 const DATA_PATH = process.env.PORTAL_DATA_PATH || 'student-portal/state.json';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const PHOTO_DIR = 'student-portal/photos/';
-const WRITES = new Set(['studentLogin', 'adminLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto', 'saveMembership', 'recordApplication', 'masterResume']);
+const WRITES = new Set(['studentLogin', 'adminLogin', 'clientLogin', 'logout', 'setupProfile', 'updateProfile', 'completeDeliverable', 'saveUser', 'resetProfile', 'saveDeliverable', 'reviewDeliverable', 'changePassword', 'saveChapterEvent', 'deleteChapterEvent', 'deleteUser', 'uploadPhoto', 'saveMembership', 'recordApplication', 'masterResume']);
 const USER_FIELDS = ['id', 'username', 'active', 'name', 'school', 'classYear', 'committee', 'chapterRole', 'investorRole', 'responsibilities', 'email', 'phone', 'isAdmin', 'setupDone', 'mustChangePassword', 'serviceAccount', 'industry', 'target1', 'target2', 'target3', 'photo', 'visiblePassword'];
 
 // Kept in step by hand with portal/roles.js on the website: this function is
@@ -68,6 +68,9 @@ function requireSession(state, token) {
   if (!session || session.expires < Date.now() || session.kind !== 'student') fail('Please sign in again.');
   const user = state.users.find(item => item.id === session.userId && item.active);
   if (!user) fail('This account is inactive.');
+  // Student accounts are switched off: only officers and the Society's
+  // administrators keep a working session.
+  if (!canSignIn(user)) fail('Please sign in again.');
   return { ...session, user };
 }
 function requireStudent(session) {
@@ -155,6 +158,7 @@ function isOfficer(user) {
   if (!user || !SCHOOLS.includes(user.school)) return false;
   return user.serviceAccount === true || !!(CHAPTER_ROLES[user.chapterRole] || {}).admin;
 }
+function canSignIn(user) { return isMaster(user) || isOfficer(user) || (!!user && !user.serviceAccount && user.investorRole === 'pm' && COMMITTEES.includes(user.committee)); }
 function sameChapter(a, b) { return !!a.school && a.school === b.school; }
 function requireOfficer(session) {
   const user = requireStudent(session);
@@ -367,41 +371,25 @@ function saveDeliverable(state, input, scope) {
 }
 function action(state, input, ip) {
   state.events ||= [];
-  if (input.action === 'studentLogin' || input.action === 'adminLogin') {
-    const master = input.action === 'adminLogin';
-    const username = clean(input.username, 'student name', 100, true).toLowerCase();
+  // Client Login: one door, officers only. Student accounts no longer sign
+  // in; the Society's own administrators get Society-wide access.
+  if (input.action === 'studentLogin' || input.action === 'adminLogin' || input.action === 'clientLogin') {
+    const username = clean(input.username, 'username', 100, true).toLowerCase();
     const password = String(input.password || '');
-    if (password.length > 200) fail('Invalid student name or password.');
+    if (password.length > 200) fail('Invalid username or password.');
     for (const [entry, value] of Object.entries(state.attempts)) if (value.expires < Date.now()) delete state.attempts[entry];
     const key = hash(username + '\n' + ip);
     const attempts = state.attempts[key] || { count: 0, expires: 0 };
     if (attempts.expires > Date.now() && attempts.count >= 8) return { error: 'Too many attempts. Try again in 10 minutes.' };
     const user = state.users.find(item => item.username.toLowerCase() === username);
-    // The master door only opens for the Society's own administrators. Anyone
-    // else gets the same answer as a wrong password, and it counts as one.
-    if (!matchesPassword(password, user) || !user?.active || (master && !isMaster(user))) {
+    if (!matchesPassword(password, user) || !user?.active || !canSignIn(user)) {
       state.attempts[key] = { count: (attempts.expires > Date.now() ? attempts.count : 0) + 1, expires: Date.now() + 600000 };
-      return { error: master ? 'Invalid username or password.' : 'Invalid student name or password.' };
+      return { error: 'Invalid username or password.' };
     }
     delete state.attempts[key];
-    const signedIn = newSession(state, 'student', user.id, master);
-    // The master door remembers the browser it was opened in for 30 days, so
-    // the gesture alone opens it there. The key lives only in that browser.
-    if (master) {
-      const device = randomBytes(32).toString('base64url');
-      state.masterDevices ||= {};
-      for (const [k, d] of Object.entries(state.masterDevices)) if (d.expires < Date.now()) delete state.masterDevices[k];
-      state.masterDevices[tokenHash(device)] = { userId: user.id, expires: Date.now() + 30 * 86400000 };
-      signedIn.device = device;
-    }
-    return { data: signedIn };
+    return { data: newSession(state, 'student', user.id, isMaster(user)) };
   }
-  if (input.action === 'masterResume') {
-    const entry = (state.masterDevices || {})[tokenHash(input.device)];
-    const user = entry && entry.expires > Date.now() && state.users.find(item => item.id === entry.userId && item.active);
-    if (!user || !isMaster(user)) return { error: 'This browser is not remembered.' };
-    return { data: newSession(state, 'student', user.id, true) };
-  }
+  if (input.action === 'masterResume') return { error: 'Please sign in.' };
   if (input.action === 'logout') { delete state.sessions[tokenHash(input.token)]; return { data: {} }; }
   if (input.action === 'recordApplication') return { data: recordApplication(state, input) };
   const session = requireSession(state, input.token);
