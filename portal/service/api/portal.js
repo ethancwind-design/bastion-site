@@ -158,7 +158,16 @@ function isOfficer(user) {
   if (!user || !SCHOOLS.includes(user.school)) return false;
   return user.serviceAccount === true || !!(CHAPTER_ROLES[user.chapterRole] || {}).admin;
 }
-function canSignIn(user) { return isMaster(user) || isOfficer(user) || (!!user && !user.serviceAccount && user.investorRole === 'pm' && COMMITTEES.includes(user.committee)); }
+// Eight shared chapter logins, one per school, are the only way in, plus the
+// founder's own administrator account. Individual student, officer and PM
+// accounts stay on file (they feed the team pages) but cannot sign in.
+// Setting PORTAL_INDIVIDUAL_LOGINS=1 reopens individual officer and PM logins.
+function canSignIn(user) {
+  if (!user) return false;
+  if ((user.serviceAccount === true && SCHOOLS.includes(user.school)) || isMaster(user)) return true;
+  if (process.env.PORTAL_INDIVIDUAL_LOGINS !== '1') return false;
+  return isOfficer(user) || (!user.serviceAccount && user.investorRole === 'pm' && COMMITTEES.includes(user.committee));
+}
 function sameChapter(a, b) { return !!a.school && a.school === b.school; }
 function requireOfficer(session) {
   const user = requireStudent(session);

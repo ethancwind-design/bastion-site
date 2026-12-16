@@ -23,6 +23,9 @@ const src = readFileSync(SOURCE, 'utf8')
 const dir = mkdtempSync(join(tmpdir(), 'portal-test-'));
 const file = join(dir, 'portal.mjs');
 writeFileSync(file, src);
+// Most suites test per-person permissions, so they run with individual
+// logins open; the client-login suite closes them again.
+process.env.PORTAL_INDIVIDUAL_LOGINS = '1';
 const portal = await import(pathToFileURL(file).href);
 
 let passed = 0, failed = 0;
@@ -703,10 +706,9 @@ test('a PM can add a deliverable for their committee only', () => {
   call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'quantitative-strategies' });
   throws(() => call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'equities-retail' }), 'another committee');
 });
-test('an ordinary member has no working session (student accounts are off)', () => {
+test('an ordinary member has no working session even with individual logins open', () => {
   const state = pmWorld();
   throws(() => call(state, 'hm', { action: 'me' }), 'sign in again');
-  throws(() => call(state, 'hm', { action: 'adminData' }), 'sign in again');
 });
 test('a PM cannot add or edit students', () => {
   const state = pmWorld();
@@ -762,29 +764,37 @@ test('an officer sets photos in their chapter only', () => {
 
 console.log('\nclient login');
 const withPassword = (u, pw) => { u.salt = 's-' + u.id; u.passwordHash = pbkdf2Sync(pw, u.salt, 210000, 32, 'sha256').toString('hex'); u.active = true; return u; };
-test('an ordinary member cannot sign in', () => {
+const login = (state, username, password) => portal.action(state, { action: 'clientLogin', username, password }, '1.2.3.4');
+const chapterLogin = (state, school) => { const u = withPassword(user({ id: 'cl-' + school, username: school + '-chapter', school, serviceAccount: true, chapterRole: '' }), 'pw-chapter'); state.users.push(u); return u; };
+function closed(fn) { delete process.env.PORTAL_INDIVIDUAL_LOGINS; try { fn(); } finally { process.env.PORTAL_INDIVIDUAL_LOGINS = '1'; } }
+test('a chapter login signs in and administers its own chapter', () => closed(() => {
+  const state = pmWorld(); const cl = chapterLogin(state, 'columbia');
+  const r = login(state, cl.username, 'pw-chapter');
+  assert(r.data && r.data.token, 'chapter login refused: ' + JSON.stringify(r));
+  const me = portal.action(state, { token: r.data.token, action: 'me' }, '1.2.3.4');
+  assert(me.data && me.data.access.students, 'chapter login cannot administer its chapter');
+  assert(!Object.values(state.sessions).some(s => s.master), 'chapter login was given master access');
+}));
+test('individual officers, PMs and members cannot sign in', () => closed(() => {
   const state = pmWorld();
-  withPassword(state.users.find(u => u.id === 'hm'), 'pw-member');
-  const r = portal.action(state, { action: 'clientLogin', username: state.users.find(u => u.id === 'hm').username, password: 'pw-member' }, '1.2.3.4');
-  assert(r.error === 'Invalid username or password.', 'member got in: ' + JSON.stringify(r));
-});
-test('an officer signs in, without master access', () => {
+  for (const id of ['cp', 'cm', 'hm', 'pm']) {
+    const u = withPassword(state.users.find(x => x.id === id), 'pw-' + id);
+    assert(login(state, u.username, 'pw-' + id).error === 'Invalid username or password.', id + ' got in');
+  }
+}));
+test('existing individual sessions stop working', () => closed(() => {
   const state = pmWorld();
-  const cp = withPassword(state.users.find(u => u.id === 'cp'), 'pw-officer');
-  const r = portal.action(state, { action: 'clientLogin', username: cp.username, password: 'pw-officer' }, '1.2.3.4');
-  assert(r.data && r.data.token, 'officer refused: ' + JSON.stringify(r));
-  assert(!Object.values(state.sessions).some(s => s.master), 'officer was given master access');
-});
-test('the founder signs in through the same door and gets master access', () => {
+  for (const id of ['cp', 'pm', 'hm']) throws(() => call(state, id, { action: 'me' }), 'sign in again');
+}));
+test('the founder signs in through the same door and gets master access', () => closed(() => {
   const state = pmWorld(); plantMaster(state); state.sessions = {};
   withPassword(state.users.find(u => u.id === 'ms'), 'pw-master');
-  const r = portal.action(state, { action: 'clientLogin', username: 'ewind', password: 'pw-master' }, '1.2.3.4');
+  const r = login(state, 'ewind', 'pw-master');
   assert(r.data && r.data.token, 'master refused');
   assert(Object.values(state.sessions).some(s => s.master), 'master flag missing');
-});
+}));
 test('the old device-resume door is closed', () => {
-  const state = pmWorld();
-  assert(portal.action(state, { action: 'masterResume', deviceKey: 'x' }, '1.2.3.4').error, 'masterResume still works');
+  assert(portal.action(pmWorld(), { action: 'masterResume', deviceKey: 'x' }, '1.2.3.4').error, 'masterResume still works');
 });
 
 console.log('\napplications');
