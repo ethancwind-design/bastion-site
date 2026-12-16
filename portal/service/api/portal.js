@@ -707,9 +707,14 @@ function mergeRoster(current, state, scope) {
     );
     // A photograph uploaded in the portal replaces the one on the site, but an
     // account with no photograph never blanks one that is already there.
-    if (user.photo) merged.photo = user.photo;
+    // Only a real image address ever goes to the site: an old in-browser
+    // upload kept as a data: URL would bloat the page and replace a good photo
+    // with a thumbnail.
+    if (user.photo && !/^data:/i.test(user.photo)) merged.photo = user.photo;
     if (!existing) added.push(user.name);
     else if (PORTAL_OWNED.some(field => (existing[field] ?? '') !== merged[field]) || (existing.photo ?? '') !== merged.photo) updated.push(user.name);
+    // Repair a data: photo that an earlier publish let through.
+    if (/^data:/i.test(merged.photo || '')) { merged.photo = ''; if (existing && !updated.includes(user.name)) updated.push(user.name); }
     bySlug.set(slug, merged);
   }
 
@@ -785,7 +790,7 @@ async function publish(state, scope, session, preview = false) {
   }
 
   const parts = [added.length && added.length + ' added', updated.length && updated.length + ' updated', removed.length && removed.length + ' removed'].filter(Boolean);
-  return { data: { published: true, changed: removed.length > 0, message: 'Published: ' + parts.join(', ') + '. The website updates in about a minute.' } };
+  return { data: { published: true, changed: removed.length > 0, message: 'Published: ' + parts.join(', ') + '. Live on the website in about 2 minutes (refresh the page then).' } };
 }
 
 // Says what GitHub actually answered, so a failed publish can be fixed

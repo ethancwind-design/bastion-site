@@ -428,6 +428,16 @@ test('a LinkedIn URL and photograph survive a publish', () => {
   assert(lela.committeeOrder === 5, 'grid position was lost');
   assert(!lela.email, 'a contact address must never reach the public roster');
 });
+test('an embedded data: photo never replaces the site photograph', () => {
+  const state = world();
+  state.users[0].name = 'Lela DiCrescenzo';
+  state.users[0].photo = 'data:image/jpeg;base64,AAAA';
+  const { roster: out, updated } = portal.mergeRoster(roster(siteEntry()), state, portal.adminScope(session(state, 'cp')));
+  const lela = out.people.find(p => p.slug === 'lela-dicrescenzo');
+  assert(lela.photo === '/media/people/lela-dicrescenzo.jpg', 'data: photo leaked: ' + lela.photo.slice(0, 30));
+  const fixed = portal.mergeRoster(roster(siteEntry({ photo: 'data:image/jpeg;base64,AAAA' })), state, portal.adminScope(session(state, 'cp')));
+  assert(!/^data:/.test(fixed.roster.people.find(p => p.slug === 'lela-dicrescenzo').photo), 'a published data: photo was not repaired');
+});
 test('contact details never reach the public roster', () => {
   const state = world();
   state.users[0].name = 'Lela DiCrescenzo';
