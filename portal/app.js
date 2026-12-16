@@ -280,7 +280,35 @@
       .map(t => '<button type="button" data-school="' + esc(t.value) + '">' + esc(t.value === 'all' ? 'All' : t.label.replace(/^University of /, '').replace(/ (University|College)$/, '')) + '</button>').join('') + '</div>' : '';
     view('<div class="head"><div><h1>Students</h1><p>' + esc(data.scope.society ? 'Every chapter.' : many ? 'Every chapter. You can add and edit ' + R.schoolLabel(data.scope.schools[0]) + ' students.' : R.schoolLabel(data.scope.schools[0]) + ' chapter.') + '</p></div>'
       + '<div class="actions"><input type="search" id="find" placeholder="Search"><button class="btn ghost" id="publish">Publish to website</button><button class="btn" id="addStudent">Add student</button></div></div>'
+      + (data.scope.society ? '<h2 style="margin:8px 0 10px;font-size:20px">Chapter logins</h2><div class="wrap" id="logins" style="margin-bottom:28px"></div><h2 style="margin:0 0 10px;font-size:20px">People</h2>' : '')
       + tabs + '<p class="msg" id="pubMsg" style="margin:0 0 12px"></p><div class="wrap" id="list"></div>');
+    // The eight shared chapter logins, with their passwords, for the Society
+    // administrator only. They are the only accounts that can sign in.
+    const drawLogins = () => {
+      if (!data.scope.society) return;
+      const logins = data.users.filter(u => u.serviceAccount).sort((a, b) => R.schoolLabel(a.school).localeCompare(R.schoolLabel(b.school)));
+      $('logins').innerHTML = logins.length ? '<table class="table"><thead><tr><th>Chapter</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody>'
+        + logins.map(u => '<tr><td><b>' + esc(R.schoolLabel(u.school)) + '</b></td><td><code>' + esc(u.username) + '</code></td><td>'
+          + (u.visiblePassword ? '<code>' + esc(u.visiblePassword) + '</code>' : '<span class="note" style="font-size:12px">Not on file: set one to see it here</span>')
+          + '</td><td class="nowrap"><button class="link" data-login="' + esc(u.id) + '">Set password</button></td></tr>').join('') + '</tbody></table>'
+        : '<p class="note" style="padding:20px">No chapter logins yet.</p>';
+    };
+    if (data.scope.society) $('logins').addEventListener('click', e => {
+      const b = e.target.closest('[data-login]'); if (!b) return;
+      const u = data.users.find(x => x.id === b.dataset.login);
+      const d = openDialog('<h2>' + esc(R.schoolLabel(u.school)) + ' chapter login</h2><form class="form" autocomplete="off">'
+        + '<label class="full">Username<input value="' + esc(u.username) + '" disabled></label>'
+        + '<label class="full">New password<input name="password" type="text" autocomplete="off" spellcheck="false" minlength="12" maxlength="200" required value="' + esc(u.visiblePassword || '') + '"><small>At least 12 characters. Everyone signed in with this login is signed out.</small></label>'
+        + '<p class="msg" style="grid-column:1/-1"></p><div class="buttons"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div></form>');
+      d.querySelector('form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const password = e.target.password.value;
+        try {
+          data = await request('saveUser', { id: u.id, username: u.username, name: u.name, school: u.school, serviceAccount: true, password });
+          d.close(); drawLogins(); draw();
+        } catch (error) { message(d.querySelector('.msg'), error.message, true); }
+      });
+    });
     const draw = () => {
       const term = $('find').value.trim().toLowerCase();
       document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.school === schoolTab));
@@ -295,7 +323,7 @@
           + '<p class="note" style="padding:12px 16px;font-size:12px">' + rows.length + (rows.length === 1 ? ' student' : ' students') + '</p>'
         : '<p class="note" style="padding:20px">No students here yet.</p>';
     };
-    draw();
+    draw(); drawLogins();
     if (many) $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-school]'); if (b) { schoolTab = b.dataset.school; draw(); } });
     $('find').addEventListener('input', draw);
     $('list').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) studentDialog(data, data.users.find(u => u.id === b.dataset.edit), result => { data = result; draw(); }); });
