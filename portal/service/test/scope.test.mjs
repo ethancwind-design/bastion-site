@@ -775,6 +775,19 @@ test('a chapter login signs in and administers its own chapter', () => closed(()
   assert(me.data && me.data.access.students, 'chapter login cannot administer its chapter');
   assert(!Object.values(state.sessions).some(s => s.master), 'chapter login was given master access');
 }));
+test('a chapter login sees every chapter, read-only outside its own, with no logins or contact details', () => closed(() => {
+  const state = pmWorld(); const cl = chapterLogin(state, 'columbia');
+  const token = login(state, cl.username, 'pw-chapter').data.token;
+  const users = portal.action(state, { token, action: 'adminData' }, '1.2.3.4').data.users;
+  const other = users.filter(u => u.school !== 'columbia');
+  assert(other.length > 0, 'other chapters not shown');
+  assert(other.every(u => u.readOnly && !('username' in u) && !('visiblePassword' in u) && !('email' in u) && !('phone' in u)), 'another chapter leaked logins or contacts');
+  assert(!users.some(u => u.serviceAccount && u.school !== 'columbia'), 'another chapter login leaked');
+  assert(users.filter(u => u.school === 'columbia').every(u => !u.readOnly), 'own chapter marked read-only');
+  const harvard = state.users.find(u => u.id === 'hm');
+  throws(() => portal.action(state, { token, action: 'saveUser', ...valid, id: harvard.id, school: 'harvard' }, '1.2.3.4'), 'another chapter');
+  throws(() => portal.action(state, { token, action: 'saveUser', ...valid, school: 'harvard' }, '1.2.3.4'), 'own chapter');
+}));
 test('individual officers, PMs and members cannot sign in', () => closed(() => {
   const state = pmWorld();
   for (const id of ['cp', 'cm', 'hm', 'pm']) {

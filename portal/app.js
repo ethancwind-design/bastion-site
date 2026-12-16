@@ -130,7 +130,7 @@
     if (access.students) admin.push(['students', 'Students']);
     if (access.applications) admin.push(['applications', 'Applications']);
     // The master page leads with the administration it exists for.
-    return access.kind === 'master' ? { main: admin, admin: [], extra: main } : { main, admin, extra: [] };
+    return access.kind === 'master' || access.kind === 'chapter' ? { main: admin, admin: [], extra: main } : { main, admin, extra: [] };
   }
   function buildNav() {
     const { main, admin, extra } = pages();
@@ -273,10 +273,12 @@
   let schoolTab = 'all';
   RENDER.students = async function () {
     let data = await request('adminData');
-    const many = data.scope.society || data.scope.schools.length > 1;
-    const tabs = many ? '<div class="tabs" id="tabs">' + [{ value: 'all', label: 'All' }, ...R.SCHOOLS.filter(x => data.scope.schools.includes(x.value))]
+    const seen = data.scope.view || data.scope.schools;
+    const many = data.scope.society || seen.length > 1;
+    const own = s => data.scope.society || data.scope.schools.includes(s);
+    const tabs = many ? '<div class="tabs" id="tabs">' + [{ value: 'all', label: 'All' }, ...R.SCHOOLS.filter(x => seen.includes(x.value))]
       .map(t => '<button type="button" data-school="' + esc(t.value) + '">' + esc(t.value === 'all' ? 'All' : t.label.replace(/^University of /, '').replace(/ (University|College)$/, '')) + '</button>').join('') + '</div>' : '';
-    view('<div class="head"><div><h1>Students</h1><p>' + esc(many ? 'Every chapter.' : R.schoolLabel(data.scope.schools[0]) + ' chapter.') + '</p></div>'
+    view('<div class="head"><div><h1>Students</h1><p>' + esc(data.scope.society ? 'Every chapter.' : many ? 'Every chapter. You can add and edit ' + R.schoolLabel(data.scope.schools[0]) + ' students.' : R.schoolLabel(data.scope.schools[0]) + ' chapter.') + '</p></div>'
       + '<div class="actions"><input type="search" id="find" placeholder="Search"><button class="btn ghost" id="publish">Publish to website</button><button class="btn" id="addStudent">Add student</button></div></div>'
       + tabs + '<p class="msg" id="pubMsg" style="margin:0 0 12px"></p><div class="wrap" id="list"></div>');
     const draw = () => {
@@ -288,8 +290,8 @@
         .sort((a, b) => a.name.localeCompare(b.name));
       $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th>Login</th><th>Password</th><th></th></tr></thead><tbody>'
         + rows.map(u => '<tr><td style="width:56px"><div class="av">' + avatar(u.name, u.photo) + '</div></td><td><b>' + esc(u.name) + '</b><div class="note" style="font-size:12px">' + esc(u.email || '') + '</div></td>'
-          + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td><td>' + esc(u.username) + '</td><td>' + (u.visiblePassword ? '<code>' + esc(u.visiblePassword) + '</code>' : '<span class="note" style="font-size:12px">Not known</span>') + '</td>'
-          + '<td class="nowrap"><button class="link" data-edit="' + esc(u.id) + '">Edit</button></td></tr>').join('') + '</tbody></table>'
+          + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td><td>' + esc(u.username || '') + '</td><td>' + (u.readOnly ? '' : u.visiblePassword ? '<code>' + esc(u.visiblePassword) + '</code>' : '<span class="note" style="font-size:12px">Not known</span>') + '</td>'
+          + '<td class="nowrap">' + (own(u.school) && !u.readOnly ? '<button class="link" data-edit="' + esc(u.id) + '">Edit</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
           + '<p class="note" style="padding:12px 16px;font-size:12px">' + rows.length + (rows.length === 1 ? ' student' : ' students') + '</p>'
         : '<p class="note" style="padding:20px">No students here yet.</p>';
     };

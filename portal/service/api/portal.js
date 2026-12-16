@@ -84,12 +84,13 @@ function requireStudent(session) {
 function adminScope(session) {
   // The whole Society is visible only through the master sign-in. The same
   // person signing in normally sees their own chapter, like any officer.
-  if (session.master && isMaster(session.user)) return { society: true, schools: SCHOOLS.slice() };
+  if (session.master && isMaster(session.user)) return { society: true, schools: SCHOOLS.slice(), view: SCHOOLS.slice() };
   const user = session.user;
   // A shared chapter login has no role to grant it anything: administering
   // the one chapter it belongs to is the whole of what it is for.
+  // It sees every chapter's roster (view) but changes only its own (schools).
   if (user && user.serviceAccount && SCHOOLS.includes(user.school)) {
-    return { society: false, schools: [user.school] };
+    return { society: false, schools: [user.school], view: SCHOOLS.slice() };
   }
   if (user && (CHAPTER_ROLES[user.chapterRole] || {}).admin && SCHOOLS.includes(user.school)) {
     return { society: false, schools: [user.school] };
@@ -217,11 +218,19 @@ function adminData(state, scope) {
   }
   if (scope.society) return { users: state.users.map(safeUser), deliverables: state.deliverables, scope };
   const visible = state.users.filter(user => scope.schools.includes(user.school));
+  // Other chapters' people, read-only: who they are and where they sit, but
+  // no logins, passwords or contact details, and no chapter logins at all.
+  const others = (scope.view || []).length ? state.users.filter(user => user.active && !user.serviceAccount
+    && !scope.schools.includes(user.school) && scope.view.includes(user.school)).map(user => {
+    const row = safeUser(user);
+    for (const key of ['username', 'visiblePassword', 'email', 'phone', 'mustChangePassword', 'isAdmin']) delete row[key];
+    row.readOnly = true; return row;
+  }) : [];
   const ids = new Set(visible.map(user => user.id));
   const committees = new Set(visible.map(user => committeeKey(user.committee)).filter(Boolean));
   const deliverables = state.deliverables.filter(task =>
     task.assignee ? ids.has(task.assignee) : committees.has(committeeKey(task.committee)));
-  return { users: visible.map(safeUser), deliverables, scope };
+  return { users: visible.map(safeUser).concat(others), deliverables, scope };
 }
 // Photos are kept in the private Blob store and served by this function at
 // /api/portal?photo=<id>. Older ones may be public Blob URLs or site paths.
