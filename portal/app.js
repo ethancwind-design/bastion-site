@@ -298,14 +298,17 @@
       const u = data.users.find(x => x.id === b.dataset.login);
       const d = openDialog('<h2>' + esc(R.schoolLabel(u.school)) + ' chapter login</h2><form class="form" autocomplete="off">'
         + '<label class="full">Username<input value="' + esc(u.username) + '" disabled></label>'
-        + '<label class="full">New password<input name="password" type="text" autocomplete="off" spellcheck="false" minlength="12" maxlength="200" required value="' + esc(u.visiblePassword || '') + '"><small>At least 12 characters. Everyone signed in with this login is signed out.</small></label>'
+        + '<label class="full">New password<input name="password" type="text" autocomplete="off" spellcheck="false" maxlength="200" placeholder="' + (u.visiblePassword ? 'Current: ' + esc(u.visiblePassword) : 'Type a new password') + '"><small>At least 8 characters. Everyone signed in with this login is signed out.</small></label>'
         + '<p class="msg" style="grid-column:1/-1"></p><div class="buttons"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div></form>');
       d.querySelector('form').addEventListener('submit', async e => {
         e.preventDefault();
-        const password = e.target.password.value;
+        const password = e.target.password.value.trim();
+        if (password.length < 8) { message(d.querySelector('.msg'), 'Use at least 8 characters.', true); return; }
         try {
           data = await request('saveUser', { id: u.id, username: u.username, name: u.name, school: u.school, serviceAccount: true, password });
           d.close(); drawLogins(); draw();
+          const row = document.querySelector('[data-login="' + u.id + '"]');
+          if (row) { row.textContent = 'Saved ✓'; setTimeout(() => { row.textContent = 'Set password'; }, 2500); }
         } catch (error) { message(d.querySelector('.msg'), error.message, true); }
       });
     });
