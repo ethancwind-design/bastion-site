@@ -645,6 +645,20 @@
       "classYear": ""
     },
     {
+      "slug": "random",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "",
+      "photo": "/api/portal?photo=a668f992-3ac7-4392-8bfe-89a2990b9c93.jpg",
+      "committeeOrder": 0,
+      "name": "Random",
+      "school": "brown",
+      "committee": "equities-tech",
+      "chapterRole": "member",
+      "investorRole": "member",
+      "classYear": "2030"
+    },
+    {
       "slug": "rasmus-suonio",
       "suffix": "",
       "societyRole": "Head of Trading & Execution",
