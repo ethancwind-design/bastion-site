@@ -3,109 +3,56 @@
     {
       "slug": "quantitative-strategies",
       "name": "Global Quantitative Strategies",
-      "blurb": "Builds and tests systematic strategies using market, macroeconomic, and alternative data across global asset classes."
+      "blurb": "Builds and tests systematic strategies using market, macroeconomic, and alternative data across global asset classes.",
+      "openSeats": []
     },
     {
       "slug": "venture-capital",
       "name": "Venture Capital",
-      "blurb": "Sources and evaluates early-stage private companies, covering markets, founders, and deal terms."
+      "blurb": "Sources and evaluates early-stage private companies, covering markets, founders, and deal terms.",
+      "openSeats": []
     },
     {
       "slug": "equities-tech",
       "name": "Equities: Tech",
       "blurb": "Covers public technology companies, including software, semiconductors, and internet platforms.",
-      "openSeats": [
-        {
-          "order": 1,
-          "investorRole": "pm"
-        },
-        {
-          "order": 3,
-          "investorRole": "apm"
-        }
-      ]
+      "openSeats": []
     },
     {
       "slug": "equities-retail",
       "name": "Equities: Retail",
       "blurb": "Covers public consumer and retail companies, tracking spending trends, margins, and brands.",
-      "openSeats": [
-        {
-          "order": 1,
-          "investorRole": "pm"
-        }
-      ]
+      "openSeats": []
     },
     {
       "slug": "equities-financials",
       "name": "Equities: Financials",
       "blurb": "Covers public banks, insurers, asset managers, and payments companies, tracking rates, credit quality, and capital.",
-      "openSeats": [
-        {
-          "order": 2,
-          "investorRole": "apm"
-        },
-        {
-          "order": 3,
-          "investorRole": "apm"
-        }
-      ]
+      "openSeats": []
     },
     {
       "slug": "equities-industrials",
       "name": "Equities: Industrials",
       "blurb": "Covers public industrial companies, including aerospace, defense, machinery, and transportation, tracking orders, backlogs, and margins.",
-      "openSeats": [
-        {
-          "order": 2,
-          "investorRole": "apm"
-        },
-        {
-          "order": 3,
-          "investorRole": "apm"
-        }
-      ]
+      "openSeats": []
     },
     {
       "slug": "energy-infrastructure",
       "name": "Energy & Infrastructure",
       "blurb": "Covers oil, gas, power, renewables, and infrastructure, tracking commodity prices, supply, and policy.",
-      "openSeats": [
-        {
-          "order": 3,
-          "investorRole": "apm"
-        }
-      ]
+      "openSeats": []
     },
     {
       "slug": "fixed-income",
       "name": "Fixed Income",
       "blurb": "Analyzes government and corporate bonds, credit spreads, and interest-rate positioning.",
-      "openSeats": [
-        {
-          "order": 1,
-          "investorRole": "pm"
-        },
-        {
-          "order": 3,
-          "investorRole": "apm"
-        }
-      ]
+      "openSeats": []
     },
     {
       "slug": "real-estate",
       "name": "Real Estate",
       "blurb": "Covers REITs and property markets, including valuation, financing conditions, and sector trends.",
-      "openSeats": [
-        {
-          "order": 2,
-          "investorRole": "apm"
-        },
-        {
-          "order": 3,
-          "investorRole": "apm"
-        }
-      ]
+      "openSeats": []
     }
   ],
   "schools": {
