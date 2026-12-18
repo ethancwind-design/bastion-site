@@ -314,11 +314,11 @@
       document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.school === schoolTab));
       const rows = data.users.filter(u => !u.serviceAccount)
         .filter(u => !many || schoolTab === 'all' || u.school === schoolTab)
-        .filter(u => !term || [u.name, u.username, R.committeeLabel(u.committee), R.schoolLabel(u.school)].join(' ').toLowerCase().includes(term))
+        .filter(u => !term || [u.name, R.committeeLabel(u.committee), R.schoolLabel(u.school)].join(' ').toLowerCase().includes(term))
         .sort((a, b) => a.name.localeCompare(b.name));
-      $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th>Login</th><th>Password</th><th></th></tr></thead><tbody>'
+      $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th></th></tr></thead><tbody>'
         + rows.map(u => '<tr><td style="width:56px"><div class="av">' + avatar(u.name, u.photo) + '</div></td><td><b>' + esc(u.name) + '</b><div class="note" style="font-size:12px">' + esc(u.email || '') + '</div></td>'
-          + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td><td>' + esc(u.username || '') + '</td><td>' + (u.readOnly ? '' : u.visiblePassword ? '<code>' + esc(u.visiblePassword) + '</code>' : '<span class="note" style="font-size:12px">Not known</span>') + '</td>'
+          + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td>'
           + '<td class="nowrap">' + (own(u.school) && !u.readOnly ? '<button class="link" data-edit="' + esc(u.id) + '">Edit</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
           + '<p class="note" style="padding:12px 16px;font-size:12px">' + rows.length + (rows.length === 1 ? ' student' : ' students') + '</p>'
         : '<p class="note" style="padding:20px">No students here yet.</p>';
@@ -358,8 +358,6 @@
     const input = (name, label, value, extra) => '<label' + (extra && extra.full ? ' class="full"' : '') + '>' + label + '<input name="' + name + '" value="' + esc(value || '') + '"' + (extra && extra.attrs || '') + '></label>';
     const d = openDialog('<h2>' + (isNew ? 'Add student' : esc(u.name)) + '</h2><form class="form" autocomplete="off"><div class="photo-pick"></div>'
       + input('name', 'Full name', u.name, { full: true, attrs: ' required maxlength="120"' })
-      + input('username', 'Login', u.username, { attrs: ' required maxlength="100"' })
-      + '<label>Password<input name="password" type="text" autocomplete="off" spellcheck="false" value="' + esc(u.visiblePassword || '') + '"' + (isNew ? ' required' : ' placeholder="Not known yet: type one to set it"') + '><small>They pick their own at first sign-in and are told you can see it.</small></label>'
       + (schools.length > 1 ? '<label>School<select name="school">' + options(schools, u.school) + '</select></label>' : '<input type="hidden" name="school" value="' + esc(schools[0].value) + '">')
       + input('classYear', 'Class year', u.classYear, { attrs: ' maxlength="30" placeholder="2028"' })
       + input('email', 'Email', u.email, { attrs: ' type="email" maxlength="200"' })
@@ -375,16 +373,6 @@
     const role = form.elements.chapterRole, stand = form.elements.investorRole;
     const lockStanding = () => { const leader = role.value !== 'member'; if (leader) stand.value = 'member'; stand.disabled = leader; };
     role.addEventListener('change', lockStanding); lockStanding();
-    if (isNew) {
-      let touched = false;
-      form.elements.username.addEventListener('input', () => { touched = true; });
-      form.elements.name.addEventListener('input', () => {
-        if (touched) return;
-        let base = R.proposeUsername(form.elements.name.value), name = base, n = 2;
-        while (base && data.users.some(x => String(x.username).toLowerCase() === name)) name = base + n++;
-        form.elements.username.value = name;
-      });
-    }
     const del = form.querySelector('[data-delete]');
     if (del) del.addEventListener('click', async () => {
       if (!confirm('Remove ' + u.name + '? Their account is deleted, and the next publish takes them off the website.')) return;
@@ -397,14 +385,14 @@
       const button = form.querySelector('.buttons .btn:last-child');
       button.disabled = true; message(out, 'Saving…');
       let result;
-      // An unchanged password is not sent, so saving other details does not
-      // make the member choose a new one.
-      if (!isNew && values.password === (u.visiblePassword || '')) delete values.password;
       try { result = await request('saveUser', { ...values, id: isNew ? '' : u.id }); }
       catch (error) { message(out, error.message, true); button.disabled = false; return; }
       done(result);
       if (photo()) {
-        const saved = result.users.find(x => String(x.username).toLowerCase() === values.username.trim().toLowerCase());
+        // The server names new logins, so find the student by id (edits) or
+        // as the one account that was not there before (new).
+        const before = new Set(data.users.map(x => x.id));
+        const saved = isNew ? result.users.find(x => !before.has(x.id)) : result.users.find(x => x.id === u.id);
         try {
           await request('uploadPhoto', { id: saved.id, image: photo() });
           done(await request('adminData'));

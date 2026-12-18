@@ -163,6 +163,13 @@ function isOfficer(user) {
 // founder's own administrator account. Individual student, officer and PM
 // accounts stay on file (they feed the team pages) but cannot sign in.
 // Setting PORTAL_INDIVIDUAL_LOGINS=1 reopens individual officer and PM logins.
+function proposeUsername(fullName) {
+  const parts = String(fullName || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z\s'-]/g, '').split(/\s+/).filter(Boolean);
+  if (!parts.length) return '';
+  const tidy = v => v.toLowerCase().replace(/[^a-z]/g, '');
+  return parts.length === 1 ? tidy(parts[0]) : tidy(parts[0][0] + parts[parts.length - 1]);
+}
 function canSignIn(user) {
   if (!user) return false;
   if ((user.serviceAccount === true && SCHOOLS.includes(user.school)) || isMaster(user)) return true;
@@ -272,8 +279,20 @@ function saveUser(state, input, scope) {
   // An officer may only touch accounts already inside their own chapter.
   if (user && !scope.schools.includes(user.school)) fail('That student belongs to another chapter.');
 
-  const username = clean(input.username, 'student name', 100, true);
-  if (state.users.some(item => item.id !== input.id && item.username.toLowerCase() === username.toLowerCase())) fail('That student name is already in use.');
+  // Only the eight chapter logins sign in, so a student's login is internal:
+  // the form no longer asks for one. A new student gets a unique one made from
+  // their name; an existing student keeps theirs. A Society administrator can
+  // still name a login outright (chapter logins are created that way).
+  const taken = name => state.users.some(item => item.id !== input.id && item.username.toLowerCase() === name.toLowerCase());
+  let username = String(input.username || '').trim();
+  if (!username && user) username = user.username;
+  if (!username) {
+    const base = proposeUsername(input.name) || 'student';
+    username = base;
+    for (let n = 2; taken(username); n++) username = base + n;
+  }
+  username = clean(username, 'login', 100, true);
+  if (taken(username)) fail('That login is already in use.');
 
   const school = String(input.school || '').trim();
   if (!SCHOOLS.includes(school)) fail('Choose a school.');
@@ -339,7 +358,14 @@ function saveUser(state, input, scope) {
     // whoever signed in first lock everyone else out.
     user.mustChangePassword = !user.serviceAccount;
     for (const [key, session] of Object.entries(state.sessions)) if (session.userId === user.id) delete state.sessions[key];
-  } else if (!user.passwordHash) fail('Enter a password for the new account.');
+  } else if (!user.passwordHash) {
+    // Students no longer sign in, so a new one gets an unusable random
+    // password instead of one an officer has to make up. A chapter login
+    // still needs a real one.
+    if (service) fail('Enter a password for the new account.');
+    user.salt = randomBytes(32).toString('hex'); user.passwordHash = passwordHash(randomBytes(24).toString('hex'), user.salt);
+    user.visiblePassword = ''; user.mustChangePassword = false;
+  }
 
   if (isNew) {
     state.users.push(user);

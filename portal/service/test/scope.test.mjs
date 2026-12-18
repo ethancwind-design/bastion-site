@@ -798,6 +798,18 @@ test('a chapter login sees every chapter, read-only outside its own, with no log
   throws(() => portal.action(state, { token, action: 'saveUser', ...valid, id: harvard.id, school: 'harvard' }, '1.2.3.4'), 'another chapter');
   throws(() => portal.action(state, { token, action: 'saveUser', ...valid, school: 'harvard' }, '1.2.3.4'), 'own chapter');
 }));
+test('adding a student needs no login or password, and a name taken at another school still works', () => closed(() => {
+  const state = pmWorld(); const cl = chapterLogin(state, 'columbia');
+  const token = login(state, cl.username, 'pw-chapter').data.token;
+  state.users.push(user({ id: 'twin', username: 'ztester', school: 'harvard', name: 'Zed Tester' }));
+  const add = () => portal.action(state, { token, action: 'saveUser', id: '', name: 'Zed Tester', school: 'columbia', chapterRole: 'member', committee: 'equities-tech', investorRole: 'member' }, '1.2.3.4');
+  const r = add();
+  assert(r.data, 'add failed: ' + JSON.stringify(r.error || r));
+  const added = state.users.find(u => u.school === 'columbia' && u.name === 'Zed Tester');
+  assert(added && added.username === 'ztester2', 'expected ztester2, got ' + (added && added.username));
+  assert(added.passwordHash && !added.visiblePassword && !added.mustChangePassword, 'password handling wrong');
+  assert(add().data && state.users.filter(u => u.name === 'Zed Tester').length === 3, 'second add failed');
+}));
 test('individual officers, PMs and members cannot sign in', () => closed(() => {
   const state = pmWorld();
   for (const id of ['cp', 'cm', 'hm', 'pm']) {
