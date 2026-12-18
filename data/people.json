@@ -211,6 +211,20 @@
       "classYear": ""
     },
     {
+      "slug": "bohdan-bo-andrashko-kubini",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "",
+      "photo": "/api/portal?photo=09f523df-9ec3-4cfe-a5f3-a1c36780537f.jpg",
+      "committeeOrder": 0,
+      "name": "Bohdan (Bo) Andrashko-Kubini",
+      "school": "brown",
+      "committee": "equities-tech",
+      "chapterRole": "vp-internal",
+      "investorRole": "member",
+      "classYear": "2030"
+    },
+    {
       "slug": "bohdan-andrashko",
       "suffix": "",
       "societyRole": "",
@@ -572,6 +586,20 @@
       "chapterRole": "president",
       "investorRole": "member",
       "classYear": "2030"
+    },
+    {
+      "slug": "noman-ibrahimi",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "",
+      "photo": "/api/portal?photo=79bea228-2ca6-4507-a0d7-a6e2646f4682.jpg",
+      "committeeOrder": 0,
+      "name": "Noman Ibrahimi",
+      "school": "brown",
+      "committee": "quantitative-strategies",
+      "chapterRole": "vp-external",
+      "investorRole": "member",
+      "classYear": ""
     },
     {
       "slug": "paul-du-pontavice",
