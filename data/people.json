@@ -3,67 +3,67 @@
     {
       "slug": "energy",
       "name": "Energy",
-      "blurb": "Oil, gas, coal and consumable fuels, and the equipment and services that produce them.",
+      "blurb": "Comprises companies engaged in exploration and production, refining and marketing, and storage and transportation of oil, gas, coal and consumable fuels. It also includes companies that offer oil and gas equipment and services.",
       "openSeats": []
     },
     {
       "slug": "materials",
       "name": "Materials",
-      "blurb": "Chemicals, construction materials, packaging, metals and mining, and paper and forest products.",
+      "blurb": "Includes companies that manufacture chemicals, construction materials, forest products, glass, paper and related packaging products, and metals, minerals and mining companies, including producers of steel.",
       "openSeats": []
     },
     {
       "slug": "industrials",
       "name": "Industrials",
-      "blurb": "Aerospace and defense, machinery, construction, transportation, and commercial and professional services.",
+      "blurb": "Includes manufacturers and distributors of capital goods such as aerospace and defense, building products, electrical equipment and machinery, and companies that offer construction and engineering services. It also includes providers of commercial and professional services including printing, environmental and facilities services, office services and supplies, security and alarm services, human resource and employment services, and research and consulting services. It also includes companies that provide transportation services.",
       "openSeats": []
     },
     {
       "slug": "consumer-discretionary",
       "name": "Consumer Discretionary",
-      "blurb": "Retail, automobiles, apparel, hotels, restaurants and leisure.",
+      "blurb": "Encompasses those businesses that tend to be the most sensitive to economic cycles. Its manufacturing segment includes automobiles and components, household durable goods, leisure products, and textiles and apparel. The services segment includes hotels, restaurants, and other leisure facilities. It also includes distributors and retailers of consumer discretionary products.",
       "openSeats": []
     },
     {
       "slug": "consumer-staples",
       "name": "Consumer Staples",
-      "blurb": "Food, beverages, household and personal products, and consumer staples retail.",
+      "blurb": "Comprises companies whose businesses are less sensitive to economic cycles. It includes manufacturers and distributors of food, beverages and tobacco, and producers of non-durable household goods and personal products. It also includes distributors and retailers of consumer staples products including food and drug retailing companies.",
       "openSeats": []
     },
     {
       "slug": "health-care",
       "name": "Health Care",
-      "blurb": "Pharmaceuticals, biotechnology, medical devices, and health care providers and services.",
+      "blurb": "Includes health care providers and services, companies that manufacture and distribute health care equipment and supplies, and health care technology companies. It also includes companies involved in the research, development, production and marketing of pharmaceuticals and biotechnology products.",
       "openSeats": []
     },
     {
       "slug": "financials",
       "name": "Financials",
-      "blurb": "Banks, insurance, asset managers, exchanges and payments.",
+      "blurb": "Contains companies engaged in banking, financial services, consumer finance, capital markets and insurance activities. It also includes financial exchanges and data, as well as mortgage REITs.",
       "openSeats": []
     },
     {
       "slug": "information-technology",
       "name": "Information Technology",
-      "blurb": "Software, semiconductors, and technology hardware and equipment.",
+      "blurb": "Comprises companies that offer software and information technology services, manufacturers and distributors of technology hardware and equipment such as communications equipment, cellular phones, computers and peripherals, electronic equipment and related instruments, and semiconductors and related equipment and materials.",
       "openSeats": []
     },
     {
       "slug": "communication-services",
       "name": "Communication Services",
-      "blurb": "Telecommunications, media, entertainment, and interactive internet platforms.",
+      "blurb": "Includes companies that facilitate communication and offer related content and information through various mediums. It includes telecom and media and entertainment companies including producers of interactive gaming products and companies engaged in content and information creation or distribution through proprietary platforms.",
       "openSeats": []
     },
     {
       "slug": "utilities",
       "name": "Utilities",
-      "blurb": "Electric, gas and water utilities, and independent power and renewable electricity producers.",
+      "blurb": "Comprises utility companies such as electric, gas and water utilities. It also includes independent power producers and energy traders and companies that engage in generation and distribution of electricity using renewable sources.",
       "openSeats": []
     },
     {
       "slug": "real-estate",
       "name": "Real Estate",
-      "blurb": "Real estate investment trusts (REITs) and real estate management and development.",
+      "blurb": "Contains companies engaged in real estate development and operation. It also includes companies offering real estate related services and Equity Real Estate Investment Trusts (REITs).",
       "openSeats": []
     },
     {
