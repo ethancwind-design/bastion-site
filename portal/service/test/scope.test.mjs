@@ -56,13 +56,13 @@ const world = () => {
   const columbiaPres = user({ id: 'cp', username: 'ldicrescenzo', school: 'columbia', chapterRole: 'president' });
   const columbiaMember = user({ id: 'cm', username: 'heechaute', school: 'columbia', chapterRole: 'vp-outreach' });
   const harvardPres = user({ id: 'hp', username: 'dadibi', school: 'harvard', chapterRole: 'president' });
-  const harvardMember = user({ id: 'hm', username: 'rcasey', school: 'harvard', chapterRole: 'member', committee: 'quantitative-strategies' });
+  const harvardMember = user({ id: 'hm', username: 'rcasey', school: 'harvard', chapterRole: 'member', committee: 'real-estate' });
   return {
     users: [columbiaPres, columbiaMember, harvardPres, harvardMember],
     deliverables: [
       { id: 'd-col', title: 'Columbia work', assignee: 'cm', committee: '', status: 'Open', deadline: '2027-01-01', completedBy: '', completedAt: '', reviewedAt: '' },
       { id: 'd-har', title: 'Harvard work', assignee: 'hm', committee: '', status: 'Open', deadline: '2027-01-01', completedBy: '', completedAt: '', reviewedAt: '' },
-      { id: 'd-gqs', title: 'Quant committee work', assignee: '', committee: 'quantitative-strategies', status: 'Open', deadline: '2027-01-01', completedBy: '', completedAt: '', reviewedAt: '' }
+      { id: 'd-gqs', title: 'Real estate committee work', assignee: '', committee: 'real-estate', status: 'Open', deadline: '2027-01-01', completedBy: '', completedAt: '', reviewedAt: '' }
     ],
     sessions: {}, attempts: {}
   };
@@ -697,8 +697,8 @@ const call = (state, id, input) => {
 };
 const pmWorld = () => {
   const state = world();
-  state.users.push(user({ id: 'pm', username: 'apm', school: 'penn', committee: 'quantitative-strategies', investorRole: 'pm' }));
-  state.users.push(user({ id: 'pm2', username: 'apm2', school: 'yale', committee: 'quantitative-strategies', investorRole: 'pm' }));
+  state.users.push(user({ id: 'pm', username: 'apm', school: 'penn', committee: 'real-estate', investorRole: 'pm' }));
+  state.users.push(user({ id: 'pm2', username: 'apm2', school: 'yale', committee: 'real-estate', investorRole: 'pm' }));
   return state;
 };
 test('a PM sees their committee’s deliverables and no others', () => {
@@ -713,7 +713,7 @@ test('a PM receives no logins', () => {
 });
 test('a PM can add a deliverable for their committee only', () => {
   const state = pmWorld();
-  call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'quantitative-strategies' });
+  call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'real-estate' });
   throws(() => call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'equities-retail' }), 'another committee');
 });
 test('an ordinary member has no working session even with individual logins open', () => {
@@ -726,14 +726,14 @@ test('a PM cannot add or edit students', () => {
 });
 test('a PM changes standing on their committee but cannot move people', () => {
   const state = pmWorld();
-  call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'quantitative-strategies', investorRole: 'apm' });
+  call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'real-estate', investorRole: 'apm' });
   assert(state.users.find(u => u.id === 'hm').investorRole === 'apm', 'standing not changed');
   throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'venture-capital', investorRole: 'member' }), 'Only chapter officers');
-  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'quantitative-strategies', investorRole: 'pm' }), 'standing');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'real-estate', investorRole: 'pm' }), 'standing');
 });
 test('a PM cannot change another PM or another committee', () => {
   const state = pmWorld();
-  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'pm2', committee: 'quantitative-strategies', investorRole: 'member' }), 'cannot change');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'pm2', committee: 'real-estate', investorRole: 'member' }), 'cannot change');
   throws(() => call(state, 'pm', { action: 'saveMembership', id: 'cm', committee: 'equities-retail', investorRole: 'apm' }), 'cannot change');
 });
 test('an officer moves only their own chapter’s students', () => {
@@ -745,7 +745,7 @@ test('an officer moves only their own chapter’s students', () => {
 test('the committee directory carries no contact details', () => {
   const state = pmWorld();
   const data = call(state, 'pm', { action: 'committees' }).data;
-  const quant = data.committees.find(c => c.slug === 'quantitative-strategies').members;
+  const quant = data.committees.find(c => c.slug === 'real-estate').members;
   assert(quant.length === 3, 'expected 3 on quant, got ' + quant.length);
   assert(quant.every(m => !('email' in m) && !('phone' in m)), 'contact details leaked');
   assert(quant.filter(m => m.id !== 'pm').every(m => m.edit === null || m.edit), 'edit rights malformed');
@@ -770,6 +770,22 @@ test('an officer sets photos in their chapter only', () => {
   const url = '/media/people/x.jpg';
   call(state, 'cp', { action: 'uploadPhoto', id: 'cm', photoUrl: url });
   throws(() => call(state, 'cp', { action: 'uploadPhoto', id: 'hm', photoUrl: url }), 'another chapter');
+});
+
+console.log('\nquant committee retired');
+test('quant members move to their new teams with their standing, and their work follows them', () => {
+  const state = pmWorld();
+  state.users.push(user({ id: 'aw', username: 'awatch', name: 'Andrew Watcharananan', school: 'columbia', committee: 'quantitative-strategies', investorRole: 'pm' }));
+  state.users.push(user({ id: 'jg', username: 'jgalindo', name: 'José Galindo', school: 'penn', committee: 'Global Quantitative Strategies', investorRole: 'member' }));
+  state.users.push(user({ id: 'nx', username: 'newq', name: 'Someone New', school: 'yale', committee: 'quantitative-strategies', investorRole: 'member' }));
+  state.deliverables.push({ id: 'q1', title: 'Signal memo', assignee: 'aw', committee: 'quantitative-strategies', status: 'Open', deadline: '2027-01-01', completedBy: '', completedAt: '', reviewedAt: '' });
+  portal.migrate(state);
+  const get = id => state.users.find(u => u.id === id);
+  assert(get('aw').committee === 'equities-tech' && get('aw').investorRole === 'pm', 'Andrew not moved');
+  assert(get('jg').committee === 'equities-financials', 'José not moved: ' + get('jg').committee);
+  assert(get('nx').committee === 'equities-tech' && get('nx').investorRole === 'member', 'fallback wrong');
+  assert(state.deliverables.find(t => t.id === 'q1').committee === 'equities-tech', 'task did not follow');
+  assert(!state.users.some(u => /quant/i.test(u.committee || '')), 'quant left over');
 });
 
 console.log('\nclient login');

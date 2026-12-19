@@ -18,7 +18,7 @@ const SCHOOL_LABEL = {
   penn: 'university of pennsylvania', columbia: 'columbia university', brown: 'brown university',
   cornell: 'cornell university', dartmouth: 'dartmouth college'
 };
-const COMMITTEES = ['quantitative-strategies', 'venture-capital', 'equities-tech', 'equities-retail', 'equities-financials', 'equities-industrials', 'energy-infrastructure', 'fixed-income', 'real-estate'];
+const COMMITTEES = ['venture-capital', 'equities-tech', 'equities-retail', 'equities-financials', 'equities-industrials', 'energy-infrastructure', 'fixed-income', 'real-estate'];
 const INVESTOR_ROLES = ['pm', 'apm', 'member'];
 // admin: true means holding this role administers that person's own chapter.
 const CHAPTER_ROLES = {
@@ -624,13 +624,37 @@ const SCHOOL_BY_LABEL = {
   'cornell university': 'cornell', 'dartmouth college': 'dartmouth'
 };
 const COMMITTEE_BY_LABEL = {
-  'global quantitative strategies': 'quantitative-strategies', 'venture capital': 'venture-capital',
+  'venture capital': 'venture-capital',
   'equities: tech': 'equities-tech', 'equities: retail': 'equities-retail',
   'equities: financials': 'equities-financials', 'equities: industrials': 'equities-industrials',
   'energy & infrastructure': 'energy-infrastructure', 'fixed income': 'fixed-income',
   'real estate': 'real-estate'
 };
+// The quant committee was dissolved in December 2026. Its members moved to the
+// teams below, keeping their standing; anyone else still on it becomes an
+// analyst on Equities: Tech. Work assigned to the old committee follows its
+// assignee, or goes to Equities: Tech.
+const RETIRED_COMMITTEE = 'quantitative-strategies';
+const QUANT_MOVES = {
+  'andrew-watcharananan': ['equities-tech', 'pm'], 'ryan-casey': ['fixed-income', 'apm'],
+  'johnny-guo': ['equities-financials', 'apm'], 'dean-karuhadej': ['equities-industrials', 'apm'],
+  'mikaela-gee': ['equities-retail', 'member'], 'alana-gould': ['equities-industrials', 'member'],
+  'giacomo-maffre': ['venture-capital', 'member'], 'jose-galindo': ['equities-financials', 'member'],
+  'noman-ibrahimi': ['fixed-income', 'member']
+};
+function retireQuant(state) {
+  const moved = {};
+  for (const user of state.users) {
+    if (user.committee !== RETIRED_COMMITTEE && String(user.committee || '').toLowerCase() !== 'global quantitative strategies') continue;
+    const [committee, role] = QUANT_MOVES[slugify(user.name)] || ['equities-tech', 'member'];
+    user.committee = committee; user.investorRole = role; moved[user.id] = committee;
+  }
+  for (const task of state.deliverables || []) {
+    if (task.committee === RETIRED_COMMITTEE) task.committee = moved[task.assignee] || 'equities-tech';
+  }
+}
 function migrate(state) {
+  retireQuant(state);
   state.events ||= [];
   // The portal had direct messages and a publish log once; drop both.
   delete state.messages;

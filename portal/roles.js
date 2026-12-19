@@ -39,7 +39,6 @@
   ];
 
   const COMMITTEES = [
-    { value: 'quantitative-strategies', label: 'Global Quantitative Strategies' },
     { value: 'venture-capital', label: 'Venture Capital' },
     { value: 'equities-tech', label: 'Equities: Tech' },
     { value: 'equities-retail', label: 'Equities: Retail' },

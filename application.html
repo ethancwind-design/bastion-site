@@ -163,9 +163,8 @@
     })();
 
     // Teams come from the Research Teams page, so new teams appear here automatically.
-    const FALLBACK=['Global Quantitative Strategies','Venture Capital','Equities: Tech','Equities: Retail','Equities: Financials','Equities: Industrials','Energy & Infrastructure','Fixed Income','Real Estate'];
+    const FALLBACK=['Venture Capital','Equities: Tech','Equities: Retail','Equities: Financials','Equities: Industrials','Energy & Infrastructure','Fixed Income','Real Estate'];
     const PROMPTS={
-      'Global Quantitative Strategies':['Describe a systematic strategy or signal you would want to test. What data would you use, and how would you know whether it works?','Pick one factor or market anomaly (for example momentum, value, or carry). Do you think it still works today? Why or why not?'],
       'Venture Capital':['Describe an early-stage startup or market you would invest in today. Why now?','Pick one private company. Would you invest at its most recent valuation? Why or why not?'],
       'Equities: Tech':['What trend in technology do you think the market is mispricing, and how would you invest around it?','Pick one public technology company and give us your view: buy, hold, or sell, and why.'],
       'Equities: Retail':['What change in how consumers shop or spend do you think the market is missing?','Pick one public consumer or retail company and give us your view: buy, hold, or sell, and why.'],
