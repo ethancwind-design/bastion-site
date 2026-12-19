@@ -163,16 +163,20 @@
     })();
 
     // Teams come from the Research Teams page, so new teams appear here automatically.
-    const FALLBACK=['Venture Capital','Equities: Tech','Equities: Retail','Equities: Financials','Equities: Industrials','Energy & Infrastructure','Fixed Income','Real Estate'];
+    const FALLBACK=['Energy', 'Materials', 'Industrials', 'Consumer Discretionary', 'Consumer Staples', 'Health Care', 'Financials', 'Information Technology', 'Communication Services', 'Utilities', 'Real Estate', 'Emerging Markets'];
     const PROMPTS={
-      'Venture Capital':['Describe an early-stage startup or market you would invest in today. Why now?','Pick one private company. Would you invest at its most recent valuation? Why or why not?'],
-      'Equities: Tech':['What trend in technology do you think the market is mispricing, and how would you invest around it?','Pick one public technology company and give us your view: buy, hold, or sell, and why.'],
-      'Equities: Retail':['What change in how consumers shop or spend do you think the market is missing?','Pick one public consumer or retail company and give us your view: buy, hold, or sell, and why.'],
-      'Equities: Financials':['What change in banking, insurance, asset management, or payments do you think matters most right now?','Pick one public financial company and give us your view: buy, hold, or sell, and why.'],
-      'Equities: Industrials':['Which part of the industrial economy (for example aerospace, defense, machinery, or transportation) do you think is most mispriced, and why?','Pick one public industrial company and give us your view: buy, hold, or sell, and why.'],
-      'Energy & Infrastructure':['What change in energy or infrastructure do you think will matter most over the next five years, and why?','Pick one energy or infrastructure company or project and give us your view: buy, hold, or sell, and why.'],
-      'Fixed Income':['Where do you think interest rates or credit spreads are heading over the next year, and why?','Pick one bond (government or corporate). Would you buy it at today’s yield? Why or why not?'],
-      'Real Estate':['Which property type or market do you think is most mispriced right now, and why?','Pick one REIT or one property market and give us your view: buy, hold, or sell, and why.']
+      "Energy":["What change in energy markets do you think will matter most over the next five years, and why?", "Pick one public energy company and give us your view: buy, hold, or sell, and why."],
+      "Materials":["Which commodity or materials business do you think the market is mispricing right now, and why?", "Pick one public materials or mining company and give us your view: buy, hold, or sell, and why."],
+      "Industrials":["Which part of the industrial economy (for example aerospace, defense, machinery, or transportation) do you think is most mispriced, and why?", "Pick one public industrial company and give us your view: buy, hold, or sell, and why."],
+      "Consumer Discretionary":["What change in how consumers shop or spend do you think the market is missing?", "Pick one public consumer discretionary company and give us your view: buy, hold, or sell, and why."],
+      "Consumer Staples":["Which consumer staples brand do you think is gaining or losing pricing power, and why?", "Pick one public consumer staples company and give us your view: buy, hold, or sell, and why."],
+      "Health Care":["Which change in health care (for example drug pricing, GLP-1s, or devices) do you think matters most for investors right now?", "Pick one public health care company and give us your view: buy, hold, or sell, and why."],
+      "Financials":["What change in banking, insurance, asset management, or payments do you think matters most right now?", "Pick one public financial company and give us your view: buy, hold, or sell, and why."],
+      "Information Technology":["What trend in technology do you think the market is mispricing, and how would you invest around it?", "Pick one public technology company and give us your view: buy, hold, or sell, and why."],
+      "Communication Services":["Which media, telecom, or internet platform business model do you think is most mispriced, and why?", "Pick one public communication services company and give us your view: buy, hold, or sell, and why."],
+      "Utilities":["How do you think rising electricity demand from data centers changes the investment case for utilities?", "Pick one public utility or power producer and give us your view: buy, hold, or sell, and why."],
+      "Real Estate":["Which property type or market do you think is most mispriced right now, and why?", "Pick one REIT or one property market and give us your view: buy, hold, or sell, and why."],
+      "Emerging Markets":["Which emerging or frontier market do you think global investors are underrating, and why?", "Pick one public company headquartered in an emerging market and give us your view: buy, hold, or sell, and why."]
     };
     const promptFor=c=>PROMPTS[c]||['Tell us about an idea you have for the '+c+' research team.','Pick one company or asset this team would cover and give us your view.'];
     const chips=document.getElementById('chips'),blocks=document.getElementById('cblocks'),note=document.getElementById('chipNote');

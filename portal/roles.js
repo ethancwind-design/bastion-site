@@ -39,14 +39,18 @@
   ];
 
   const COMMITTEES = [
-    { value: 'venture-capital', label: 'Venture Capital' },
-    { value: 'equities-tech', label: 'Equities: Tech' },
-    { value: 'equities-retail', label: 'Equities: Retail' },
-    { value: 'equities-financials', label: 'Equities: Financials' },
-    { value: 'equities-industrials', label: 'Equities: Industrials' },
-    { value: 'energy-infrastructure', label: 'Energy & Infrastructure' },
-    { value: 'fixed-income', label: 'Fixed Income' },
-    { value: 'real-estate', label: 'Real Estate' }
+    { value: 'energy', label: 'Energy' },
+    { value: 'materials', label: 'Materials' },
+    { value: 'industrials', label: 'Industrials' },
+    { value: 'consumer-discretionary', label: 'Consumer Discretionary' },
+    { value: 'consumer-staples', label: 'Consumer Staples' },
+    { value: 'health-care', label: 'Health Care' },
+    { value: 'financials', label: 'Financials' },
+    { value: 'information-technology', label: 'Information Technology' },
+    { value: 'communication-services', label: 'Communication Services' },
+    { value: 'utilities', label: 'Utilities' },
+    { value: 'real-estate', label: 'Real Estate' },
+    { value: 'emerging-markets', label: 'Emerging Markets' }
   ];
 
   // Responsibilities are derived from the chapter role rather than typed in,

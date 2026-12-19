@@ -18,7 +18,8 @@ const SCHOOL_LABEL = {
   penn: 'university of pennsylvania', columbia: 'columbia university', brown: 'brown university',
   cornell: 'cornell university', dartmouth: 'dartmouth college'
 };
-const COMMITTEES = ['venture-capital', 'equities-tech', 'equities-retail', 'equities-financials', 'equities-industrials', 'energy-infrastructure', 'fixed-income', 'real-estate'];
+// The eleven GICS sectors, plus Emerging Markets (December 2026).
+const COMMITTEES = ['energy', 'materials', 'industrials', 'consumer-discretionary', 'consumer-staples', 'health-care', 'financials', 'information-technology', 'communication-services', 'utilities', 'real-estate', 'emerging-markets'];
 const INVESTOR_ROLES = ['pm', 'apm', 'member'];
 // admin: true means holding this role administers that person's own chapter.
 const CHAPTER_ROLES = {
@@ -624,11 +625,24 @@ const SCHOOL_BY_LABEL = {
   'cornell university': 'cornell', 'dartmouth college': 'dartmouth'
 };
 const COMMITTEE_BY_LABEL = {
-  'venture capital': 'venture-capital',
-  'equities: tech': 'equities-tech', 'equities: retail': 'equities-retail',
-  'equities: financials': 'equities-financials', 'equities: industrials': 'equities-industrials',
-  'energy & infrastructure': 'energy-infrastructure', 'fixed income': 'fixed-income',
-  'real estate': 'real-estate'
+  "energy": 'energy',
+  "materials": 'materials',
+  "industrials": 'industrials',
+  "consumer discretionary": 'consumer-discretionary',
+  "consumer staples": 'consumer-staples',
+  "health care": 'health-care',
+  "financials": 'financials',
+  "information technology": 'information-technology',
+  "communication services": 'communication-services',
+  "utilities": 'utilities',
+  "real estate": 'real-estate',
+  "emerging markets": 'emerging-markets',
+  "venture capital": 'emerging-markets',
+  "equities: tech": 'information-technology',
+  "equities: retail": 'consumer-discretionary',
+  "equities: financials": 'financials',
+  "equities: industrials": 'industrials',
+  "energy & infrastructure": 'energy'
 };
 // The quant committee was dissolved in December 2026. Its members moved to the
 // teams below, keeping their standing; anyone else still on it becomes an
@@ -703,8 +717,29 @@ function seedStudents(state) {
       serviceAccount: false, salt, passwordHash: passwordHash(randomBytes(24).toString('hex'), salt), visiblePassword: '', mustChangePassword: false });
   }
 }
+// December 2026: committees became the GICS sectors (equities only). Old
+// committees are renamed; Fixed Income was dissolved and its members spread
+// over the new sectors, keeping their standing; anyone else on it joins
+// Utilities. Work follows its assignee. Runs on every load but only touches
+// people still on an old committee.
+const COMMITTEE_RENAMES = {"equities-tech": "information-technology", "equities-retail": "consumer-discretionary", "equities-financials": "financials", "equities-industrials": "industrials", "energy-infrastructure": "energy", "venture-capital": "emerging-markets"};
+const REORG_MOVES = {"ethan-wind": {"from": "fixed-income", "to": ["utilities", "member"]}, "manuel-trelles": {"from": "fixed-income", "to": ["communication-services", "apm"]}, "ryan-casey": {"from": "fixed-income", "to": ["health-care", "apm"]}, "karen-park": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "noman-ibrahimi": {"from": "fixed-income", "to": ["materials", "member"]}, "read-kitchel": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "rasmus-suonio": {"from": "equities-tech", "to": ["communication-services", "member"]}};
+function reorganizeCommittees(state) {
+  const moved = {};
+  for (const user of state.users) {
+    const move = REORG_MOVES[slugify(user.name)];
+    if (move && user.committee === move.from) { user.committee = move.to[0]; user.investorRole = move.to[1]; moved[user.id] = user.committee; continue; }
+    if (user.committee === 'fixed-income') { user.committee = 'utilities'; moved[user.id] = 'utilities'; continue; }
+    if (COMMITTEE_RENAMES[user.committee]) user.committee = COMMITTEE_RENAMES[user.committee];
+  }
+  for (const task of state.deliverables || []) {
+    if (task.committee === 'fixed-income') task.committee = moved[task.assignee] || 'utilities';
+    else if (COMMITTEE_RENAMES[task.committee]) task.committee = COMMITTEE_RENAMES[task.committee];
+  }
+}
 function migrate(state) {
   retireQuant(state);
+  reorganizeCommittees(state);
   seedStudents(state);
   for (const user of state.users) if (!user.serviceAccount && !user.phone && SHEET_PHONES[slugify(user.name)]) user.phone = SHEET_PHONES[slugify(user.name)];
   state.events ||= [];

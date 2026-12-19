@@ -46,7 +46,7 @@ function throws(fn, fragment) {
 const user = (over = {}) => ({
   id: over.id || 'u-' + Math.random().toString(36).slice(2),
   username: over.username || 'someone', name: 'Some One', active: true,
-  school: 'columbia', committee: 'equities-retail', chapterRole: 'member',
+  school: 'columbia', committee: 'consumer-discretionary', chapterRole: 'member',
   investorRole: 'member', isAdmin: false, setupDone: false, photo: '',
   industry: '', target1: '', target2: '', target3: '', email: '', phone: '',
   classYear: '2030', responsibilities: '', salt: 'x', passwordHash: 'y', ...over
@@ -140,7 +140,7 @@ test('committee deliverables reach only chapters sitting on that committee', () 
 
 console.log('\nsaveUser');
 const save = (state, sess, input) => portal.action(state, { action: 'saveUser', token: 't', ...input }, '1.2.3.4');
-const valid = { username: 'newperson', name: 'New Person', school: 'columbia', classYear: '2030', chapterRole: 'member', committee: 'equities-retail', investorRole: 'member', active: true, password: 'a-long-enough-password' };
+const valid = { username: 'newperson', name: 'New Person', school: 'columbia', classYear: '2030', chapterRole: 'member', committee: 'consumer-discretionary', investorRole: 'member', active: true, password: 'a-long-enough-password' };
 
 function asAdmin(state, input) {
   plantMaster(state);
@@ -314,7 +314,7 @@ test('removing a student frees their deliverable instead of losing it', () => {
   const task = state.deliverables.find(t => t.id === 'd-col');
   assert(task, 'the deliverable was deleted with the student');
   assert(task.assignee === '', 'the deliverable is still assigned to a deleted student');
-  assert(task.committee === 'equities-retail', 'the deliverable did not fall back to the committee');
+  assert(task.committee === 'consumer-discretionary', 'the deliverable did not fall back to the committee');
 });
 test('removing a student ends their open sessions', () => {
   const state = world();
@@ -409,7 +409,7 @@ console.log('\npublishing the roster');
 // them through untouched.
 const siteEntry = (over = {}) => ({
   slug: 'lela-dicrescenzo', name: 'Lela DiCrescenzo', school: 'columbia',
-  committee: 'equities-retail', investorRole: 'member', suffix: '',
+  committee: 'consumer-discretionary', investorRole: 'member', suffix: '',
   chapterRole: 'president', societyRole: '',
   linkedin: 'https://www.linkedin.com/in/lela-dicrescenzo-b72959371/',
   photo: '/media/people/lela-dicrescenzo.jpg', committeeOrder: 5,
@@ -628,7 +628,7 @@ test('a chapter login keeps no contact details or class year', () => {
 test('an older chapter login loses the role it was seeded with', () => {
   const state = portal.migrate({
     users: [{ id: 's', username: 'Columbia', name: 'Columbia', active: true, school: 'columbia',
-      serviceAccount: true, chapterRole: 'president', committee: 'equities-retail',
+      serviceAccount: true, chapterRole: 'president', committee: 'consumer-discretionary',
       investorRole: 'member', responsibilities: 'Run chapter meetings', classYear: '2030' }],
     deliverables: [], sessions: {}, attempts: {}
   });
@@ -673,12 +673,12 @@ test('legacy free-text accounts map onto the enums', () => {
   });
   const u = state.users[0];
   assert(u.school === 'columbia', 'school not mapped, got ' + u.school);
-  assert(u.committee === 'equities-retail', 'committee not mapped, got ' + u.committee);
+  assert(u.committee === 'consumer-discretionary', 'committee not mapped, got ' + u.committee);
   assert(u.chapterRole === 'president', 'role not mapped, got ' + u.chapterRole);
   assert(u.investorRole === 'member', 'investor role not defaulted, got ' + u.investorRole);
   assert(u.responsibilities.includes('Run chapter meetings'), 'responsibilities not filled in');
   assert(u.role === undefined, 'legacy role field should be dropped');
-  assert(state.deliverables[0].committee === 'energy-infrastructure', 'deliverable committee not mapped');
+  assert(state.deliverables[0].committee === 'energy', 'deliverable committee not mapped');
 });
 test('a migrated legacy president administers their chapter', () => {
   const state = portal.migrate({
@@ -714,7 +714,7 @@ test('a PM receives no logins', () => {
 test('a PM can add a deliverable for their committee only', () => {
   const state = pmWorld();
   call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'real-estate' });
-  throws(() => call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'equities-retail' }), 'another committee');
+  throws(() => call(state, 'pm', { action: 'saveDeliverable', title: 'Pitch', deadline: '2027-02-01', committee: 'consumer-discretionary' }), 'another committee');
 });
 test('an ordinary member has no working session even with individual logins open', () => {
   const state = pmWorld();
@@ -728,19 +728,19 @@ test('a PM changes standing on their committee but cannot move people', () => {
   const state = pmWorld();
   call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'real-estate', investorRole: 'apm' });
   assert(state.users.find(u => u.id === 'hm').investorRole === 'apm', 'standing not changed');
-  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'venture-capital', investorRole: 'member' }), 'Only chapter officers');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'emerging-markets', investorRole: 'member' }), 'Only chapter officers');
   throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'real-estate', investorRole: 'pm' }), 'standing');
 });
 test('a PM cannot change another PM or another committee', () => {
   const state = pmWorld();
   throws(() => call(state, 'pm', { action: 'saveMembership', id: 'pm2', committee: 'real-estate', investorRole: 'member' }), 'cannot change');
-  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'cm', committee: 'equities-retail', investorRole: 'apm' }), 'cannot change');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'cm', committee: 'consumer-discretionary', investorRole: 'apm' }), 'cannot change');
 });
 test('an officer moves only their own chapter’s students', () => {
   const state = pmWorld();
-  call(state, 'cp', { action: 'saveMembership', id: 'cm', committee: 'fixed-income', investorRole: 'pm' });
-  assert(state.users.find(u => u.id === 'cm').committee === 'fixed-income', 'not moved');
-  throws(() => call(state, 'cp', { action: 'saveMembership', id: 'hm', committee: 'fixed-income', investorRole: 'member' }), 'cannot change');
+  call(state, 'cp', { action: 'saveMembership', id: 'cm', committee: 'utilities', investorRole: 'pm' });
+  assert(state.users.find(u => u.id === 'cm').committee === 'utilities', 'not moved');
+  throws(() => call(state, 'cp', { action: 'saveMembership', id: 'hm', committee: 'utilities', investorRole: 'member' }), 'cannot change');
 });
 test('the committee directory carries no contact details', () => {
   const state = pmWorld();
@@ -781,10 +781,10 @@ test('quant members move to their new teams with their standing, and their work 
   state.deliverables.push({ id: 'q1', title: 'Signal memo', assignee: 'aw', committee: 'quantitative-strategies', status: 'Open', deadline: '2027-01-01', completedBy: '', completedAt: '', reviewedAt: '' });
   portal.migrate(state);
   const get = id => state.users.find(u => u.id === id);
-  assert(get('aw').committee === 'equities-tech' && get('aw').investorRole === 'pm', 'Andrew not moved');
-  assert(get('jg').committee === 'equities-financials', 'José not moved: ' + get('jg').committee);
-  assert(get('nx').committee === 'equities-tech' && get('nx').investorRole === 'member', 'fallback wrong');
-  assert(state.deliverables.find(t => t.id === 'q1').committee === 'equities-tech', 'task did not follow');
+  assert(get('aw').committee === 'information-technology' && get('aw').investorRole === 'pm', 'Andrew not moved');
+  assert(get('jg').committee === 'financials', 'José not moved: ' + get('jg').committee);
+  assert(get('nx').committee === 'information-technology' && get('nx').investorRole === 'member', 'fallback wrong');
+  assert(state.deliverables.find(t => t.id === 'q1').committee === 'information-technology', 'task did not follow');
   assert(!state.users.some(u => /quant/i.test(u.committee || '')), 'quant left over');
 });
 
@@ -795,6 +795,24 @@ test('phone numbers from the contact sheet fill empty phones only', () => {
   portal.migrate(state);
   assert(state.users.find(u => u.id === 'ap').phone === '+1 (704) 318-9438', 'sheet phone not filled');
   assert(state.users.find(u => u.id === 'aw2').phone === '+1 555 000 0000', 'existing phone overwritten');
+});
+
+test('committees become GICS sectors; Fixed Income members spread out with their standing', () => {
+  const state = pmWorld();
+  state.users.push(user({ id: 'mt', username: 'mtrelles', name: 'Manuel Trelles', school: 'columbia', committee: 'fixed-income', investorRole: 'apm' }));
+  state.users.push(user({ id: 'xx', username: 'xx', name: 'Nobody Listed', school: 'yale', committee: 'fixed-income', investorRole: 'member' }));
+  state.users.push(user({ id: 'rw', username: 'rwatach', name: 'Ryan Watach', school: 'penn', committee: 'venture-capital', investorRole: 'pm' }));
+  state.users.push(user({ id: 'rs', username: 'rsuonio', name: 'Rasmus Suonio', school: 'penn', committee: 'equities-tech', investorRole: 'member' }));
+  state.users.push(user({ id: 'dbx', username: 'dbx', name: 'David Bratucu', school: 'penn', committee: 'equities-tech', investorRole: 'member' }));
+  portal.migrate(state);
+  const get = id => state.users.find(u => u.id === id);
+  assert(get('mt').committee === 'communication-services' && get('mt').investorRole === 'apm', 'Manuel');
+  assert(get('xx').committee === 'utilities', 'fallback');
+  assert(get('rw').committee === 'emerging-markets' && get('rw').investorRole === 'pm', 'VC renamed');
+  assert(get('rs').committee === 'communication-services', 'Rasmus');
+  assert(get('dbx').committee === 'information-technology', 'Tech renamed');
+  get('rs').committee = 'financials'; portal.migrate(state);
+  assert(get('rs').committee === 'financials', 'a later edit was overwritten');
 });
 
 console.log('\nclient login');
@@ -827,7 +845,7 @@ test('adding a student needs no login or password, and a name taken at another s
   const state = pmWorld(); const cl = chapterLogin(state, 'columbia');
   const token = login(state, cl.username, 'pw-chapter').data.token;
   state.users.push(user({ id: 'twin', username: 'ztester', school: 'harvard', name: 'Zed Tester' }));
-  const add = () => portal.action(state, { token, action: 'saveUser', id: '', name: 'Zed Tester', school: 'columbia', chapterRole: 'member', committee: 'equities-tech', investorRole: 'member' }, '1.2.3.4');
+  const add = () => portal.action(state, { token, action: 'saveUser', id: '', name: 'Zed Tester', school: 'columbia', chapterRole: 'member', committee: 'information-technology', investorRole: 'member' }, '1.2.3.4');
   const r = add();
   assert(r.data, 'add failed: ' + JSON.stringify(r.error || r));
   const added = state.users.find(u => u.school === 'columbia' && u.name === 'Zed Tester');
