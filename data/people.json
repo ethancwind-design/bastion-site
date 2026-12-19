@@ -391,23 +391,6 @@
       "classYear": ""
     },
     {
-      "slug": "jose-galindo",
-      "suffix": "",
-      "societyRole": "",
-      "linkedin": "https://www.linkedin.com/in/jose-g-galindo/",
-      "photo": "/media/people/jose-galindo.jpg",
-      "committeeOrder": 5,
-      "name": "José Galindo",
-      "school": "penn",
-      "hiddenFromChapter": "penn",
-      "committee": "equities-financials",
-      "investorRole": "member",
-      "chapterRole": "member",
-      "email": "",
-      "phone": "",
-      "classYear": ""
-    },
-    {
       "slug": "josephine-lombardi",
       "suffix": "",
       "societyRole": "",
@@ -438,6 +421,23 @@
       "classYear": ""
     },
     {
+      "slug": "jose-galindo",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/jose-g-galindo/",
+      "photo": "/media/people/jose-galindo.jpg",
+      "committeeOrder": 5,
+      "name": "José Galindo",
+      "school": "penn",
+      "hiddenFromChapter": "penn",
+      "committee": "equities-financials",
+      "investorRole": "member",
+      "chapterRole": "member",
+      "email": "",
+      "phone": "",
+      "classYear": ""
+    },
+    {
       "slug": "karen-park",
       "suffix": "",
       "societyRole": "",
@@ -452,6 +452,22 @@
       "email": "",
       "phone": "",
       "classYear": "2030"
+    },
+    {
+      "slug": "kevin-chen",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/kevin-jy-chen/",
+      "photo": "/media/people/kevin-chen.jpg",
+      "committeeOrder": 5,
+      "name": "Kevin Chen",
+      "school": "penn",
+      "committee": "real-estate",
+      "investorRole": "member",
+      "chapterRole": "member",
+      "email": "",
+      "phone": "",
+      "classYear": ""
     },
     {
       "slug": "krish-bharwani",

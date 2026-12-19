@@ -686,8 +686,26 @@ const SHEET_PHONES = {
   "asher-wan": "+1 (484) 401-1867",
   "lela-dicrescenzo": "+1 (224) 714-8041"
  };
+// People added for the officers outside the portal form. Each is created once,
+// under a fixed id, unless a student with that name already exists or the
+// portal removed them.
+const SEEDED_STUDENTS = [
+  { id: 'seed-kevin-chen', name: 'Kevin Chen', username: 'kchen-penn', school: 'penn', committee: 'real-estate', photo: '/media/people/kevin-chen.jpg' }
+];
+function seedStudents(state) {
+  for (const seed of SEEDED_STUDENTS) {
+    const slug = slugify(seed.name);
+    if (state.users.some(u => u.id === seed.id || slugify(u.name) === slug) || (state.removed || []).includes(slug)) continue;
+    const salt = randomBytes(32).toString('hex');
+    state.users.push({ id: seed.id, setupDone: true, photo: seed.photo, industry: '', target1: '', target2: '', target3: '',
+      username: seed.username, name: seed.name, school: seed.school, classYear: '', email: '', phone: '',
+      chapterRole: 'member', committee: seed.committee, investorRole: 'member', responsibilities: '', active: true,
+      serviceAccount: false, salt, passwordHash: passwordHash(randomBytes(24).toString('hex'), salt), visiblePassword: '', mustChangePassword: false });
+  }
+}
 function migrate(state) {
   retireQuant(state);
+  seedStudents(state);
   for (const user of state.users) if (!user.serviceAccount && !user.phone && SHEET_PHONES[slugify(user.name)]) user.phone = SHEET_PHONES[slugify(user.name)];
   state.events ||= [];
   // The portal had direct messages and a publish log once; drop both.
