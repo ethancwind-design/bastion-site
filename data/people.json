@@ -227,20 +227,6 @@
       "classYear": "2030"
     },
     {
-      "slug": "bohdan-andrashko",
-      "suffix": "",
-      "societyRole": "",
-      "linkedin": "",
-      "photo": "/api/portal?photo=09f523df-9ec3-4cfe-a5f3-a1c36780537f.jpg",
-      "committeeOrder": 3,
-      "name": "Bohdan Andrashko",
-      "school": "brown",
-      "committee": "information-technology",
-      "chapterRole": "vp-internal",
-      "investorRole": "member",
-      "classYear": "2030"
-    },
-    {
       "slug": "buhlebenkosi-mhlongo",
       "suffix": "",
       "societyRole": "",
@@ -770,22 +756,6 @@
       "school": "penn",
       "committee": "venture-capital",
       "investorRole": "apm",
-      "chapterRole": "member",
-      "email": "",
-      "phone": "",
-      "classYear": ""
-    },
-    {
-      "slug": "vaibhav-rastogi",
-      "suffix": "",
-      "societyRole": "",
-      "linkedin": "",
-      "photo": "/media/people/vaibhav-rastogi.jpg",
-      "committeeOrder": 4,
-      "name": "Vaibhav Rastogi",
-      "school": "dartmouth",
-      "committee": "energy",
-      "investorRole": "member",
       "chapterRole": "member",
       "email": "",
       "phone": "",

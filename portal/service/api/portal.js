@@ -737,7 +737,19 @@ function reorganizeCommittees(state) {
     else if (COMMITTEE_RENAMES[task.committee]) task.committee = COMMITTEE_RENAMES[task.committee];
   }
 }
+// People taken off Bastion for good (December 2026): their accounts go, work
+// assigned to them returns to the committee, and a publish cannot bring them
+// back. "Bohdan Andrashko" was a duplicate of Bo Andrashko-Kubini's account.
+const REMOVED_PEOPLE = ['vaibhav-rastogi', 'bohdan-andrashko'];
+function removePeople(state) {
+  const gone = new Set(state.users.filter(u => !u.serviceAccount && REMOVED_PEOPLE.includes(slugify(u.name))).map(u => u.id));
+  if (!gone.size) return;
+  state.users = state.users.filter(u => !gone.has(u.id));
+  for (const [key, entry] of Object.entries(state.sessions || {})) if (gone.has(entry.userId)) delete state.sessions[key];
+  for (const task of state.deliverables || []) if (gone.has(task.assignee)) task.assignee = '';
+}
 function migrate(state) {
+  removePeople(state);
   retireQuant(state);
   reorganizeCommittees(state);
   seedStudents(state);
