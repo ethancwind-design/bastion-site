@@ -788,6 +788,15 @@ test('quant members move to their new teams with their standing, and their work 
   assert(!state.users.some(u => /quant/i.test(u.committee || '')), 'quant left over');
 });
 
+test('phone numbers from the contact sheet fill empty phones only', () => {
+  const state = pmWorld();
+  state.users.push(user({ id: 'ap', username: 'apolzien', name: 'Adam Polzien', school: 'penn', phone: '' }));
+  state.users.push(user({ id: 'aw2', username: 'aw2', name: 'Arna Rakhimbergenova', school: 'penn', phone: '+1 555 000 0000' }));
+  portal.migrate(state);
+  assert(state.users.find(u => u.id === 'ap').phone === '+1 (704) 318-9438', 'sheet phone not filled');
+  assert(state.users.find(u => u.id === 'aw2').phone === '+1 555 000 0000', 'existing phone overwritten');
+});
+
 console.log('\nclient login');
 const withPassword = (u, pw) => { u.salt = 's-' + u.id; u.passwordHash = pbkdf2Sync(pw, u.salt, 210000, 32, 'sha256').toString('hex'); u.active = true; return u; };
 const login = (state, username, password) => portal.action(state, { action: 'clientLogin', username, password }, '1.2.3.4');

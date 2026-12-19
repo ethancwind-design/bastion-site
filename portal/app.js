@@ -317,10 +317,11 @@
       document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.school === schoolTab));
       const rows = data.users.filter(u => !u.serviceAccount)
         .filter(u => !many || schoolTab === 'all' || u.school === schoolTab)
-        .filter(u => !term || [u.name, R.committeeLabel(u.committee), R.schoolLabel(u.school)].join(' ').toLowerCase().includes(term))
+        .filter(u => !term || [u.name, u.phone, R.committeeLabel(u.committee), R.schoolLabel(u.school)].join(' ').toLowerCase().includes(term))
         .sort((a, b) => a.name.localeCompare(b.name));
-      $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th></th></tr></thead><tbody>'
+      $('list').innerHTML = rows.length ? '<table class="table"><thead><tr><th></th><th>Name</th><th>Phone</th>' + (many ? '<th>School</th>' : '') + '<th>Role</th><th>Committee</th><th></th></tr></thead><tbody>'
         + rows.map(u => '<tr><td style="width:56px"><div class="av">' + avatar(u.name, u.photo) + '</div></td><td><b>' + esc(u.name) + '</b><div class="note" style="font-size:12px">' + esc(u.email || '') + '</div></td>'
+          + '<td class="nowrap">' + (u.phone ? '<a href="tel:' + esc(String(u.phone).replace(/[^+0-9]/g, '')) + '">' + esc(u.phone) + '</a>' : '<span class="note">—</span>') + '</td>'
           + (many ? '<td>' + esc(R.schoolLabel(u.school)) + '</td>' : '') + '<td>' + esc(standing(u)) + '</td><td>' + esc(R.committeeLabel(u.committee)) + '</td>'
           + '<td class="nowrap">' + (own(u.school) && !u.readOnly ? '<button class="link" data-edit="' + esc(u.id) + '">Edit</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
           + '<p class="note" style="padding:12px 16px;font-size:12px">' + rows.length + (rows.length === 1 ? ' student' : ' students') + '</p>'

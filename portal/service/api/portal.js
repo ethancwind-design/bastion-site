@@ -653,8 +653,42 @@ function retireQuant(state) {
     if (task.committee === RETIRED_COMMITTEE) task.committee = moved[task.assignee] || 'equities-tech';
   }
 }
+// Phone numbers from the officers' contact sheet (Dec 2026). They fill only
+// an empty phone field, so a number set in the portal always wins.
+const SHEET_PHONES = {
+  "adam-polzien": "+1 (704) 318-9438",
+  "alana-gould": "+1 (484) 767-8781",
+  "andrew-watcharananan": "+1 (475) 223-8661",
+  "arna-rakhimbergenova": "+1 (267) 694-9629",
+  "bohdan-bo-andrashko-kubini": "+1 (347) 886-5327",
+  "buhlebenkosi-mhlongo": "+1 (857) 756-3345",
+  "david-bratucu": "+1 (267) 670-1735",
+  "fateh-arif-kerimli": "+1 (646) 881-2662",
+  "giacomo-maffre": "+1 (215) 768-0361",
+  "hugo-eechaute": "+1 (917) 952-8643",
+  "james-horangic": "+1 (603) 545-9752",
+  "josephine-lombardi": "+1 (832) 454-7606",
+  "joshua-king": "+1 (803) 818-7127",
+  "karen-park": "+1 (617) 852-1945",
+  "kristin-chen": "+1 (628) 233-0500",
+  "manuel-trelles": "+1 (312) 927-8531",
+  "maura-oscannlain": "+1 (503) 250-1192",
+  "mikaela-gee": "+1 (929) 426-2226",
+  "noah-saphier": "+1 (201) 647-1391",
+  "pavani-rhoads": "+1 (561) 657-6708",
+  "rasmus-suonio": "+358 44 963 7022",
+  "ryan-watach": "+1 (561) 334-6433",
+  "sisi-xu": "+1 (610) 235-1418",
+  "sophia-kalochoritis": "+1 (646) 357-0460",
+  "stanley-yang": "+1 (484) 587-6944",
+  "albert-armin": "+1 (440) 390-2315",
+  "alessandro-cecchini": "+1 (215) 240-9100",
+  "asher-wan": "+1 (484) 401-1867",
+  "lela-dicrescenzo": "+1 (224) 714-8041"
+ };
 function migrate(state) {
   retireQuant(state);
+  for (const user of state.users) if (!user.serviceAccount && !user.phone && SHEET_PHONES[slugify(user.name)]) user.phone = SHEET_PHONES[slugify(user.name)];
   state.events ||= [];
   // The portal had direct messages and a publish log once; drop both.
   delete state.messages;
