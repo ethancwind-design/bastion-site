@@ -18,8 +18,8 @@ const SCHOOL_LABEL = {
   penn: 'university of pennsylvania', columbia: 'columbia university', brown: 'brown university',
   cornell: 'cornell university', dartmouth: 'dartmouth college'
 };
-// The eleven GICS sectors, plus Emerging Markets (December 2026).
-const COMMITTEES = ['energy', 'materials', 'industrials', 'consumer-discretionary', 'consumer-staples', 'health-care', 'financials', 'information-technology', 'communication-services', 'utilities', 'real-estate', 'emerging-markets'];
+// The eleven GICS sectors, plus Venture Capital (December 2026).
+const COMMITTEES = ['energy', 'materials', 'industrials', 'consumer-discretionary', 'consumer-staples', 'health-care', 'financials', 'information-technology', 'communication-services', 'utilities', 'real-estate', 'venture-capital'];
 const INVESTOR_ROLES = ['pm', 'apm', 'member'];
 // admin: true means holding this role administers that person's own chapter.
 const CHAPTER_ROLES = {
@@ -636,8 +636,8 @@ const COMMITTEE_BY_LABEL = {
   "communication services": 'communication-services',
   "utilities": 'utilities',
   "real estate": 'real-estate',
-  "emerging markets": 'emerging-markets',
-  "venture capital": 'emerging-markets',
+  "emerging markets": 'venture-capital',
+  "venture capital": 'venture-capital',
   "equities: tech": 'information-technology',
   "equities: retail": 'consumer-discretionary',
   "equities: financials": 'financials',
@@ -722,7 +722,7 @@ function seedStudents(state) {
 // over the new sectors, keeping their standing; anyone else on it joins
 // Utilities. Work follows its assignee. Runs on every load but only touches
 // people still on an old committee.
-const COMMITTEE_RENAMES = {"equities-tech": "information-technology", "equities-retail": "consumer-discretionary", "equities-financials": "financials", "equities-industrials": "industrials", "energy-infrastructure": "energy", "venture-capital": "emerging-markets"};
+const COMMITTEE_RENAMES = {"equities-tech": "information-technology", "equities-retail": "consumer-discretionary", "equities-financials": "financials", "equities-industrials": "industrials", "energy-infrastructure": "energy", "emerging-markets": "venture-capital"};
 const REORG_MOVES = {"ethan-wind": {"from": "fixed-income", "to": ["utilities", "member"]}, "manuel-trelles": {"from": "fixed-income", "to": ["communication-services", "apm"]}, "ryan-casey": {"from": "fixed-income", "to": ["health-care", "apm"]}, "karen-park": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "noman-ibrahimi": {"from": "fixed-income", "to": ["materials", "member"]}, "read-kitchel": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "rasmus-suonio": {"from": "equities-tech", "to": ["communication-services", "member"]}};
 function reorganizeCommittees(state) {
   const moved = {};

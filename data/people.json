@@ -67,9 +67,9 @@
       "openSeats": []
     },
     {
-      "slug": "emerging-markets",
-      "name": "Emerging Markets",
-      "blurb": "Public companies headquartered in emerging and frontier markets, across every sector.",
+      "slug": "venture-capital",
+      "name": "Venture Capital",
+      "blurb": "Sources and evaluates early-stage private companies, covering markets, founders, and deal terms.",
       "openSeats": []
     }
   ],
@@ -359,7 +359,7 @@
       "committeeOrder": 4,
       "name": "Giacomo Maffre",
       "school": "penn",
-      "committee": "emerging-markets",
+      "committee": "venture-capital",
       "investorRole": "member",
       "chapterRole": "member",
       "email": "",
@@ -391,7 +391,7 @@
       "committeeOrder": 3,
       "name": "James Horangic",
       "school": "penn",
-      "committee": "emerging-markets",
+      "committee": "venture-capital",
       "investorRole": "member",
       "chapterRole": "vp-external",
       "email": "",
@@ -423,7 +423,7 @@
       "committeeOrder": 2,
       "name": "Josephine Lombardi",
       "school": "dartmouth",
-      "committee": "emerging-markets",
+      "committee": "venture-capital",
       "chapterRole": "vp-external",
       "investorRole": "member",
       "classYear": "2029"
@@ -720,7 +720,7 @@
       "committeeOrder": 0,
       "name": "Ryan Watach",
       "school": "penn",
-      "committee": "emerging-markets",
+      "committee": "venture-capital",
       "investorRole": "pm",
       "chapterRole": "member",
       "email": "",
@@ -768,7 +768,7 @@
       "committeeOrder": 1,
       "name": "Stanley Yang",
       "school": "penn",
-      "committee": "emerging-markets",
+      "committee": "venture-capital",
       "investorRole": "apm",
       "chapterRole": "member",
       "email": "",

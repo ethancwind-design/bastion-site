@@ -728,7 +728,7 @@ test('a PM changes standing on their committee but cannot move people', () => {
   const state = pmWorld();
   call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'real-estate', investorRole: 'apm' });
   assert(state.users.find(u => u.id === 'hm').investorRole === 'apm', 'standing not changed');
-  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'emerging-markets', investorRole: 'member' }), 'Only chapter officers');
+  throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'venture-capital', investorRole: 'member' }), 'Only chapter officers');
   throws(() => call(state, 'pm', { action: 'saveMembership', id: 'hm', committee: 'real-estate', investorRole: 'pm' }), 'standing');
 });
 test('a PM cannot change another PM or another committee', () => {
@@ -808,7 +808,7 @@ test('committees become GICS sectors; Fixed Income members spread out with their
   const get = id => state.users.find(u => u.id === id);
   assert(get('mt').committee === 'communication-services' && get('mt').investorRole === 'apm', 'Manuel');
   assert(get('xx').committee === 'utilities', 'fallback');
-  assert(get('rw').committee === 'emerging-markets' && get('rw').investorRole === 'pm', 'VC renamed');
+  assert(get('rw').committee === 'venture-capital' && get('rw').investorRole === 'pm', 'VC kept');
   assert(get('rs').committee === 'communication-services', 'Rasmus');
   assert(get('dbx').committee === 'information-technology', 'Tech renamed');
   get('rs').committee = 'financials'; portal.migrate(state);

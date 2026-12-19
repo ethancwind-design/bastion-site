@@ -50,7 +50,7 @@
     { value: 'communication-services', label: 'Communication Services' },
     { value: 'utilities', label: 'Utilities' },
     { value: 'real-estate', label: 'Real Estate' },
-    { value: 'emerging-markets', label: 'Emerging Markets' }
+    { value: 'venture-capital', label: 'Venture Capital' }
   ];
 
   // Responsibilities are derived from the chapter role rather than typed in,
