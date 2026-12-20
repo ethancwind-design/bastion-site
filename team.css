@@ -575,7 +575,7 @@ html{scroll-behavior:smooth}
 .portal-admin-link{display:inline-block;padding:12px 20px;background:var(--navy);color:#fff;text-decoration:none;font-size:14px;font-weight:600}.portal-admin-link:hover{background:var(--blue)}
 
 /* GICS segment under Our Research Teams */
-.gics{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(32px,5vw,90px);align-items:center;padding:0 var(--pad) 72px}
+.gics{display:grid;grid-template-columns:1.6fr 1fr;gap:clamp(32px,5vw,90px);align-items:center;padding:0 var(--pad) 72px}
 .gics-img{margin:0}
 .gics-img img{display:block;width:100%;height:auto}
 .gics-img figcaption{margin-top:8px;font:400 12px/1.4 "Albert Sans",sans-serif;color:var(--mute)}
