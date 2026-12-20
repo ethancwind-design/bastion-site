@@ -51,14 +51,18 @@ function openSeatCard(seat, delay) {
     + '</p><p class="ps">School</p><div class="ph"><span></span></div></article>';
 }
 
+// Portfolio managers always come first, then associate portfolio managers,
+// then analysts, whatever order people were added or edited in. Within a
+// rank, the saved order and then the name decide.
+const RANK = { pm: 0, apm: 1 };
+const rankOf = role => RANK[role] ?? 2;
 function committeeGrid(committee) {
-  // People and open seats are interleaved by the order they appear in the grid.
   const slots = [
     ...data.people.filter(p => p.committee === committee.slug)
-      .map(p => ({ order: p.committeeOrder, render: d => committeeCard(p, d) })),
+      .map(p => ({ rank: rankOf(p.investorRole), order: p.committeeOrder ?? 99, name: p.name, render: d => committeeCard(p, d) })),
     ...(committee.openSeats || [])
-      .map(s => ({ order: s.order, render: d => openSeatCard(s, d) }))
-  ].sort((a, b) => a.order - b.order);
+      .map(s => ({ rank: rankOf(s.investorRole), order: s.order ?? 99, name: '', render: d => openSeatCard(s, d) }))
+  ].sort((a, b) => a.rank - b.rank || a.order - b.order || a.name.localeCompare(b.name));
   return slots.map((slot, i) => slot.render(i % 4)).join('');
 }
 
