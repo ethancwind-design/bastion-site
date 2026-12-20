@@ -49,8 +49,7 @@
     { value: 'information-technology', label: 'Information Technology' },
     { value: 'communication-services', label: 'Communication Services' },
     { value: 'utilities', label: 'Utilities' },
-    { value: 'real-estate', label: 'Real Estate' },
-    { value: 'venture-capital', label: 'Venture Capital' }
+    { value: 'real-estate', label: 'Real Estate' }
   ];
 
   // Responsibilities are derived from the chapter role rather than typed in,

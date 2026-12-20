@@ -18,8 +18,8 @@ const SCHOOL_LABEL = {
   penn: 'university of pennsylvania', columbia: 'columbia university', brown: 'brown university',
   cornell: 'cornell university', dartmouth: 'dartmouth college'
 };
-// The eleven GICS sectors, plus Venture Capital (December 2026).
-const COMMITTEES = ['energy', 'materials', 'industrials', 'consumer-discretionary', 'consumer-staples', 'health-care', 'financials', 'information-technology', 'communication-services', 'utilities', 'real-estate', 'venture-capital'];
+// The eleven GICS sectors (December 2026).
+const COMMITTEES = ['energy', 'materials', 'industrials', 'consumer-discretionary', 'consumer-staples', 'health-care', 'financials', 'information-technology', 'communication-services', 'utilities', 'real-estate'];
 const INVESTOR_ROLES = ['pm', 'apm', 'member'];
 // admin: true means holding this role administers that person's own chapter.
 const CHAPTER_ROLES = {
@@ -636,8 +636,8 @@ const COMMITTEE_BY_LABEL = {
   "communication services": 'communication-services',
   "utilities": 'utilities',
   "real estate": 'real-estate',
-  "emerging markets": 'venture-capital',
-  "venture capital": 'venture-capital',
+  "emerging markets": 'communication-services',
+  "venture capital": 'communication-services',
   "equities: tech": 'information-technology',
   "equities: retail": 'consumer-discretionary',
   "equities: financials": 'financials',
@@ -722,13 +722,13 @@ function seedStudents(state) {
 // over the new sectors, keeping their standing; anyone else on it joins
 // Utilities. Work follows its assignee. Runs on every load but only touches
 // people still on an old committee.
-const COMMITTEE_RENAMES = {"equities-tech": "information-technology", "equities-retail": "consumer-discretionary", "equities-financials": "financials", "equities-industrials": "industrials", "energy-infrastructure": "energy", "emerging-markets": "venture-capital"};
-const REORG_MOVES = {"ethan-wind": {"from": "fixed-income", "to": ["utilities", "member"]}, "manuel-trelles": {"from": "fixed-income", "to": ["communication-services", "apm"]}, "ryan-casey": {"from": "fixed-income", "to": ["health-care", "apm"]}, "karen-park": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "noman-ibrahimi": {"from": "fixed-income", "to": ["materials", "member"]}, "read-kitchel": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "rasmus-suonio": {"from": "equities-tech", "to": ["communication-services", "member"]}};
+const COMMITTEE_RENAMES = {"equities-tech": "information-technology", "equities-retail": "consumer-discretionary", "equities-financials": "financials", "equities-industrials": "industrials", "energy-infrastructure": "energy", "emerging-markets": "communication-services", "venture-capital": "communication-services"};
+const REORG_MOVES = {"ethan-wind": {"from": "fixed-income", "to": ["utilities", "member"]}, "manuel-trelles": {"from": "fixed-income", "to": ["communication-services", "apm"]}, "ryan-casey": {"from": "fixed-income", "to": ["health-care", "apm"]}, "karen-park": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "noman-ibrahimi": {"from": "fixed-income", "to": ["materials", "member"]}, "read-kitchel": {"from": "fixed-income", "to": ["consumer-staples", "member"]}, "rasmus-suonio": {"from": "equities-tech", "to": ["communication-services", "member"]}, "ryan-watach": {"from": "venture-capital", "to": ["communication-services", "pm"]}, "stanley-yang": {"from": "venture-capital", "to": ["information-technology", "apm"]}, "josephine-lombardi": {"from": "venture-capital", "to": ["energy", "member"]}, "james-horangic": {"from": "venture-capital", "to": ["communication-services", "member"]}, "giacomo-maffre": {"from": "venture-capital", "to": ["communication-services", "member"]}};
 function reorganizeCommittees(state) {
   const moved = {};
   for (const user of state.users) {
     const move = REORG_MOVES[slugify(user.name)];
-    if (move && user.committee === move.from) { user.committee = move.to[0]; user.investorRole = move.to[1]; moved[user.id] = user.committee; continue; }
+    if (move && (user.committee === move.from || (move.from === 'venture-capital' && user.committee === 'emerging-markets'))) { user.committee = move.to[0]; user.investorRole = move.to[1]; moved[user.id] = user.committee; continue; }
     if (user.committee === 'fixed-income') { user.committee = 'utilities'; moved[user.id] = 'utilities'; continue; }
     if (COMMITTEE_RENAMES[user.committee]) user.committee = COMMITTEE_RENAMES[user.committee];
   }
