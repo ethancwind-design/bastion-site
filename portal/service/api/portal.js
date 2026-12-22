@@ -624,6 +624,16 @@ const SCHOOL_BY_LABEL = {
   'university of pennsylvania': 'penn', 'columbia university': 'columbia', 'brown university': 'brown',
   'cornell university': 'cornell', 'dartmouth college': 'dartmouth'
 };
+// Reads a school typed by hand on older applications ("Cornell", "UPenn",
+// "Wharton") as well as the exact names the form's dropdown now sends.
+function schoolOf(text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (SCHOOL_BY_LABEL[t]) return SCHOOL_BY_LABEL[t];
+  const words = [['harvard', 'harvard'], ['yale', 'yale'], ['princeton', 'princeton'], ['columbia', 'columbia'], ['barnard', 'columbia'],
+    ['brown', 'brown'], ['cornell', 'cornell'], ['dartmouth', 'dartmouth'], ['upenn', 'penn'], ['wharton', 'penn'], ['pennsylvania', 'penn']];
+  for (const [word, key] of words) if (t.includes(word)) return key;
+  return /^penn\b/.test(t) ? 'penn' : '';
+}
 const COMMITTEE_BY_LABEL = {
   "energy": 'energy',
   "materials": 'materials',
@@ -991,6 +1001,8 @@ function recordApplication(state, input) {
     if (Array.isArray(value)) value = value.map(item => String(item || '')).join(', ');
     row[applicationColumn(store, field)] = String(value || '').trim().slice(0, max);
   }
+  const schoolColumn = applicationColumn(store, 'school'), schoolKey = schoolOf(row[schoolColumn]);
+  if (schoolKey) row[schoolColumn] = SCHOOL_LABEL[schoolKey].replace(/\b\w/g, c => c.toUpperCase()).replace(' Of ', ' of ');
   const name = row[applicationColumn(store, 'name')], email = row[applicationColumn(store, 'email')];
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Missing name or email.');
   store.rows.push(row);
@@ -1003,7 +1015,7 @@ function applications(state, scope) {
     const allowed = new Set(scope.schools);
     rows = all.filter(row => {
       const column = Object.keys(row).find(key => key.trim().toLowerCase() === 'school');
-      const key = column && SCHOOL_BY_LABEL[String(row[column] || '').trim().toLowerCase()];
+      const key = column && schoolOf(row[column]);
       return key && allowed.has(key);
     });
   }

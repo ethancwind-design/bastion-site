@@ -874,6 +874,16 @@ test('the founder signs in through the same door and gets master access', () => 
 test('the old device-resume door is closed', () => {
   assert(portal.action(pmWorld(), { action: 'masterResume', deviceKey: 'x' }, '1.2.3.4').error, 'masterResume still works');
 });
+test('applications reach the right chapter, including hand-typed school names', () => closed(() => {
+  const state = pmWorld(); const cl = chapterLogin(state, 'cornell');
+  for (const school of ['Cornell University', 'cornell', 'Cornell Univ.', 'UPenn', 'Yale University'])
+    portal.action(state, { action: 'recordApplication', name: 'A ' + school, school, email: 'a@b.co', phone: '1', committees: ['Energy'], contribution: 'x' }, '1.2.3.4');
+  const data = portal.applications(state, { society: false, schools: ['cornell'] });
+  assert(data.rows.length === 3, 'Cornell should see 3, saw ' + data.rows.length);
+  const stored = state.applications.rows.map(r => r.School);
+  assert(stored.includes('University of Pennsylvania') && stored.filter(x => x === 'Cornell University').length === 3, 'school names not normalised: ' + stored);
+}));
+
 
 console.log('\napplications');
 test('anyone can record an application, and it lands in the right chapter', () => {
