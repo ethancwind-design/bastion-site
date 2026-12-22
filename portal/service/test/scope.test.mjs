@@ -503,13 +503,26 @@ test('a student removed in the portal comes off the website', () => {
   assert(removed.includes('Lela DiCrescenzo'), 'the removal was not reported, got ' + JSON.stringify(removed));
   assert(!out.people.some(p => p.slug === 'lela-dicrescenzo'), 'they are still on the website');
 });
-test('a publish never deletes someone it merely has no account for', () => {
+test('someone on the website with no account comes off it', () => {
   const state = world();
-  // Nobody was removed in the portal, so the site entry stays put even though
-  // no account matches it.
+  // The portal is the only source of truth: a site entry no account matches
+  // is dropped on the next publish for that chapter.
   const { roster: out, removed } = portal.mergeRoster(roster(siteEntry()), state, { society: false, schools: ['columbia'] });
-  assert(removed.length === 0, 'it removed somebody it was never told to');
-  assert(out.people.some(p => p.slug === 'lela-dicrescenzo'), 'an unrelated person was deleted from the website');
+  assert(removed.includes('Lela DiCrescenzo'), 'a site entry with no account stayed');
+  assert(!out.people.some(p => p.slug === 'lela-dicrescenzo'), 'the entry is still on the website');
+});
+test('a website entry with no account in another chapter is left alone', () => {
+  const state = world();
+  const harvard = siteEntry({ slug: 'yi-an', name: 'Yi An', school: 'harvard' });
+  const { roster: out } = portal.mergeRoster(roster(harvard), state, { society: false, schools: ['columbia'] });
+  assert(out.people.some(p => p.slug === 'yi-an'), 'a Columbia publish removed a Harvard entry');
+});
+test('the people only on the website are now portal accounts', () => {
+  const state = portal.migrate({ users: [], sessions: {}, deliverables: [] });
+  for (const [name, committee] of [['Angelina Xie', 'consumer-discretionary'], ['Yi An', 'health-care']]) {
+    const u = state.users.find(x => x.name === name);
+    assert(u && u.active && u.school === 'penn' && u.committee === committee, name + ' is not seeded on ' + committee);
+  }
 });
 test('a removal does not reach another chapter', () => {
   const state = world();

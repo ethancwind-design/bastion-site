@@ -717,16 +717,21 @@ const SHEET_PHONES = {
 // under a fixed id, unless a student with that name already exists or the
 // portal removed them.
 const SEEDED_STUDENTS = [
-  { id: 'seed-kevin-chen', name: 'Kevin Chen', username: 'kchen-penn', school: 'penn', committee: 'real-estate', photo: '/media/people/kevin-chen.jpg' }
+  { id: 'seed-kevin-chen', name: 'Kevin Chen', username: 'kchen-penn', school: 'penn', committee: 'real-estate', photo: '/media/people/kevin-chen.jpg' },
+  // Both were on the website but never in the portal.
+  { id: 'seed-angelina-xie', name: 'Angelina Xie', school: 'penn', committee: 'consumer-discretionary', photo: '/media/people/angelina-xie.jpg', email: 'angexie@wharton.upenn.edu', phone: '647-886-5326' },
+  { id: 'seed-yi-an', name: 'Yi An', school: 'penn', committee: 'health-care', photo: '/media/people/yi-an.jpg' }
 ];
 function seedStudents(state) {
   for (const seed of SEEDED_STUDENTS) {
     const slug = slugify(seed.name);
     if (state.users.some(u => u.id === seed.id || slugify(u.name) === slug) || (state.removed || []).includes(slug)) continue;
     const salt = randomBytes(32).toString('hex');
+    let username = seed.username || proposeUsername(seed.name) || 'student';
+    for (let n = 2, base = username; state.users.some(u => (u.username || '').toLowerCase() === username.toLowerCase()); n++) username = base + n;
     state.users.push({ id: seed.id, setupDone: true, photo: seed.photo, industry: '', target1: '', target2: '', target3: '',
-      username: seed.username, name: seed.name, school: seed.school, classYear: '', email: '', phone: '',
-      chapterRole: 'member', committee: seed.committee, investorRole: 'member', responsibilities: '', active: true,
+      username, name: seed.name, school: seed.school, classYear: '', email: seed.email || '', phone: seed.phone || '',
+      chapterRole: 'member', committee: seed.committee, investorRole: 'member', responsibilities: responsibilitiesFor('member', 'member'), active: true,
       serviceAccount: false, salt, passwordHash: passwordHash(randomBytes(24).toString('hex'), salt), visiblePassword: '', mustChangePassword: false });
   }
 }
@@ -880,14 +885,12 @@ function mergeRoster(current, state, scope) {
     bySlug.set(slug, merged);
   }
 
-  // Anyone the portal removed comes off the website as well, as long as they
-  // belong to a chapter this caller may publish for and no account has since
-  // been created under the same name.
+  // The portal is the only source of truth: anyone on the website who has no
+  // active account in a chapter this caller may publish for comes off it.
+  const members = new Set(state.users.filter(user => user.active && !user.serviceAccount).map(user => slugify(user.name)));
   const removed = [];
-  for (const slug of state.removed || []) {
-    const person = bySlug.get(slug);
-    if (!person || !scope.schools.includes(person.school)) continue;
-    if (state.users.some(user => user.active && !user.serviceAccount && slugify(user.name) === slug)) continue;
+  for (const [slug, person] of [...bySlug]) {
+    if (!scope.schools.includes(person.school) || members.has(slug)) continue;
     bySlug.delete(slug);
     removed.push(person.name || slug);
   }
