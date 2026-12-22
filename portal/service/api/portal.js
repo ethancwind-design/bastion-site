@@ -680,6 +680,8 @@ function retireQuant(state) {
 // Phone numbers from the officers' contact sheet (Dec 2026). They fill only
 // an empty phone field, so a number set in the portal always wins.
 const SHEET_PHONES = {
+  "kevin-chen": "+1 (754) 303-6599",
+  "ethan-wind": "+1 (718) 913-1190",
   "ryan-casey": "+1 (603) 406-0452",
   "adam-polzien": "+1 (704) 318-9438",
   "alana-gould": "+1 (484) 767-8781",
