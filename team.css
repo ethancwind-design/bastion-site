@@ -598,3 +598,10 @@ html{scroll-behavior:smooth}
 
 /* GICS segment under Our Research Teams */
 
+
+/* Research Teams: the white slide runs to the edges. No navy frame around
+   it, and none above it — only the stage bar underneath stays navy. */
+.rt-tl{--tl-frame:0px;padding:0 0 70px}
+.rt-tl .tl-bg{left:0;right:0;top:0}
+.rt-tl .tl-slide{padding-left:var(--pad);padding-right:var(--pad);padding-top:150px}
+.rt-tl .tl-bar{margin-top:0;padding:40px var(--pad) 0}
