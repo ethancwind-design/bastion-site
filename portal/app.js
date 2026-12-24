@@ -162,15 +162,15 @@
 
   // ------------------------------------------------------------ home
   const GOALS = [
-    ['Internal goal', 'Recruit and train analysts each spring, research ideas in teams, and publish one strong quarterly report. Ideas chosen from it go into Locust Partners, our $115K long-only fund.'],
+    ['Internal goal', 'Recruit and train analysts each spring, research ideas in teams, and publish one strong annual report. Ideas chosen from it go into Locust Partners, our $115K long-only fund.'],
     ['External goal', 'Build lasting partnerships with firms: research for partners, mentorship calls with professionals, and treks to see the work up close.'],
-    ['Community goal', 'Bring every chapter together: a spring break trip, a celebration when the Q1 report is published, and help with each other’s recruiting.']
+    ['Community goal', 'Bring every chapter together: a celebration when Outlook 2028 is published, and help with each other’s recruiting.']
   ];
   const PLAN = [
     ['Jan – Feb', 'Recruiting and the internal curriculum'],
     ['March', 'Team research on one or two ideas per analyst'],
     ['Early April', 'Quarter close: review and edit the report'],
-    ['Mid-April', 'Q1 report published'],
+    ['Mid-April', 'Outlook 2028 published'],
     ['May', 'Chosen ideas go into Locust Partners']
   ];
   const contact = t => (t.email ? '<a href="mailto:' + esc(t.email) + '">' + esc(t.email) + '</a>' : '') + (t.phone ? '<br>' + esc(t.phone) : '');
@@ -241,15 +241,14 @@
       ['Recruiting & Education', 'January – February', 'Each chapter recruits new analysts at its school through applications and interviews. New analysts then complete the internal curriculum, with sessions led by senior analysts.'],
       ['Team Research', 'March', 'Every analyst joins a research team and does deep research on one or two ideas within its coverage, using alternative data from our partnership with ARGOS ATLAS.'],
       ['Quarter Close & Review', 'Early April', 'After the quarter closes, the teams come together to review and edit one strong report. We aim for it to stand on par with Wharton Magazine, Harvard Business Review, Barron’s and J.P. Morgan’s Outlook, so every analyst’s name and best thinking reaches readers.'],
-      ['Q1 Report Published', 'Mid-April', 'Bastion publishes the quarterly report internally, and may also publish it externally.'],
+      ['Outlook 2028 Published', 'Mid-April', 'Bastion publishes Outlook 2028: Bird’s-Eye View internally, and may also publish it externally.'],
       ['Investment', 'May', 'If an analyst’s idea is chosen, it goes into Locust Partners, our $115K long-only equity fund, sized for a holding period of up to 12 months.']]],
     ['External goal', 'Build lasting partnerships so analysts learn directly from professionals.', [
       ['Partnerships', '', 'Long-lasting partnerships with outside firms and conferences. Through formal partnerships, our analysts take on deep research into investment ideas for partner firms.'],
       ['Mentorship Calls', '', 'People at other firms who want to give back hold online mentorship calls with analysts working on research, valuation and careers.'],
       ['Treks', '', 'Analysts visit partner firms in person to see the day-to-day work of investment professionals up close.']]],
     ['Community goal', 'One society across every chapter.', [
-      ['Spring Break', 'March', 'A trip or event during spring break that brings analysts from every school together.'],
-      ['Q1 Celebration', 'Mid-April', 'When the Q1 report is published, every chapter and every research team gets together for one celebration.'],
+      ['Q1 Celebration', 'Mid-April', 'When Outlook 2028 is published, every chapter and every research team gets together for one celebration.'],
       ['Recruiting', '', 'Analysts help each other through recruiting by sharing advice, practicing interviews and making introductions.']]]
   ];
   RENDER.goals = function () {
