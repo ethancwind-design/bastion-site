@@ -599,28 +599,20 @@ html{scroll-behavior:smooth}
 /* GICS segment under Our Research Teams */
 
 
-/* The chart is the background: it fills the slide edge to edge. Each
-   chart is composited onto the same 2600x1600 white canvas, sitting to
-   the right, so all three land identically and the left of the canvas is
-   clear ground for the copy. A gradient over that left side carries the
-   white type. */
-.tl-rfig{grid-template-columns:minmax(0,.38fr) minmax(0,.62fr);gap:clamp(24px,3vw,48px);align-items:center}
-.tl-rfig .tl-fcopy h2{max-width:13ch}
-.tl-rfig .tl-fcopy>p{max-width:32ch}
-.tl-rfig .tl-bg{background-color:#fff;background-size:cover;
-  background-position:center;background-repeat:no-repeat}
-/* No scrim: the canvas carries its own navy-to-white transition, so
-   laying a gradient over the white half only smeared it grey. */
-.tl-rfig .tl-bg::after{display:none}
+/* The chart is the slide's background: full bleed, cover, cropped as it
+   falls. The copy overlays it, carried by a scrim. All three charts are
+   padded to one 2600x1270 canvas so they sit identically. */
+.tl-rfig{grid-template-columns:minmax(0,.46fr) minmax(0,.54fr);gap:clamp(24px,3vw,48px);align-items:center}
+.tl-rfig .tl-fcopy h2{max-width:14ch}
+.tl-rfig .tl-fcopy>p{max-width:34ch}
+.tl-rfig .tl-bg{background-size:cover;background-position:center}
+.tl-rfig .tl-bg::after{background:
+  linear-gradient(90deg,rgba(5,13,40,.95) 0%,rgba(5,13,40,.8) 42%,rgba(5,13,40,.5) 70%,rgba(5,13,40,.42) 100%)}
 .rt-tl.tl-charts .tl-stage-area{min-height:520px}
 @media(max-width:1000px){
   .tl-rfig{grid-template-columns:1fr;gap:28px}
   .tl-rfig .tl-fcopy h2,.tl-rfig .tl-fcopy>p{max-width:none}
-  /* The canvas is built for a wide slide: navy to the left, chart to the
-     right. Stacked it either crops to its middle or shrinks the chart to
-     an illegible smudge, so the slide keeps the navy and drops the image.
-     163 sub-industries do not read at this width in any case. */
-  .tl-rfig .tl-bg{background-image:none!important;background-color:var(--deep)}
-  .tl-rfig .tl-bg::after{display:none}
+  .tl-rfig .tl-bg::after{background:
+    linear-gradient(180deg,rgba(5,13,40,.9) 0%,rgba(5,13,40,.82) 55%,rgba(5,13,40,.72) 100%)}
   .rt-tl.tl-charts .tl-stage-area{min-height:0}
 }
