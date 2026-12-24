@@ -11,6 +11,7 @@
   let access = null;     // what this account may open
   let member = null;     // the member's own dashboard, for member accounts
   let sitePhotos = {};
+  const siteLinks = {};
 
   const COURSES = [
     ['Accounting Crash Course', 'The three financial statements and how they fit together.'],
@@ -43,7 +44,7 @@
     try {
       const response = await fetch('/data/people.json', { cache: 'no-cache' });
       if (!response.ok) return;
-      for (const p of (await response.json()).people || []) if (p.slug && p.photo) sitePhotos[p.slug] = p.photo;
+      for (const p of (await response.json()).people || []) { if (p.slug && p.photo) sitePhotos[p.slug] = p.photo; if (p.slug && p.linkedin) siteLinks[p.slug] = p.linkedin; }
     } catch (error) { /* pictures are optional */ }
   }
 
@@ -60,43 +61,62 @@
   cropDialog.className = 'dialog';
   document.body.appendChild(cropDialog);
 
-  // Lets the person drag and zoom a square crop, and hands back a 500 x 500
-  // JPEG. Resolves to null if they cancel.
+  // Lets the person drag and zoom a 3:4 crop, the same frame the website's
+  // team cards use, and hands back a 900 x 1200 JPEG. Zooming out past the
+  // edges fills the frame with a soft, blurred copy of the photo. Resolves to
+  // null if they cancel.
   function cropPhoto(file) {
     return new Promise(resolve => {
       if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { alert('Choose a JPEG, PNG or WebP image.'); resolve(null); return; }
       const url = URL.createObjectURL(file), img = new Image();
       img.onerror = () => { URL.revokeObjectURL(url); alert('That image could not be read.'); resolve(null); };
       img.onload = () => {
-        const V = 300, OUT = 500, base = Math.max(V / img.width, V / img.height);
+        const VW = 300, VH = 400, OW = 900, OH = 1200, base = Math.max(VW / img.width, VH / img.height);
         let zoom = 1, x = 0, y = 0;
-        const small = Math.min(img.width, img.height) < OUT;
-        cropDialog.innerHTML = '<h2>Crop photo</h2><p class="note" style="margin:-8px 0 14px">Drag to position, zoom to fit. Saved at 500 × 500.</p>'
-          + (small ? '<p class="msg err" style="margin:0 0 12px">This picture is smaller than 500 × 500, so it may look soft.</p>' : '')
-          + '<div class="crop"><canvas width="' + V + '" height="' + V + '"></canvas></div>'
-          + '<label class="crop-zoom">Zoom <input type="range" min="1" max="4" step="0.01" value="1"></label>'
+        const small = img.width < OW / 1.5 || img.height < OH / 1.5;
+        cropDialog.innerHTML = '<h2>Crop photo</h2><p class="note" style="margin:-8px 0 14px">This frame is exactly how the photo appears on the website. Drag to position; zoom in or out.</p>'
+          + (small ? '<p class="msg err" style="margin:0 0 12px">This picture is small (' + img.width + ' × ' + img.height + '), so it may look soft. Use a larger original if you have one.</p>' : '')
+          + '<div class="crop-wrap" style="display:flex;gap:18px;align-items:flex-end"><div class="crop" style="width:' + VW + 'px;height:' + VH + 'px"><canvas width="' + VW + '" height="' + VH + '" style="width:' + VW + 'px;height:' + VH + 'px;cursor:grab;touch-action:none"></canvas></div>'
+          + '<div style="text-align:center"><canvas class="crop-av" width="96" height="96" style="width:96px;height:96px;border-radius:50%;display:block"></canvas><p class="note" style="font-size:12px;margin-top:6px">Portal</p></div></div>'
+          + '<label class="crop-zoom">Zoom <input type="range" min="0.5" max="4" step="0.01" value="1"></label>'
           + '<div class="form"><div class="buttons"><button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn" data-use>Use photo</button></div></div>';
-        const canvas = cropDialog.querySelector('canvas'), ctx = canvas.getContext('2d');
+        const canvas = cropDialog.querySelector('canvas'), ctx = canvas.getContext('2d'), av = cropDialog.querySelector('.crop-av');
         const size = () => [img.width * base * zoom, img.height * base * zoom];
-        const clamp = () => { const [w, h] = size(); x = Math.max(-(w - V) / 2, Math.min((w - V) / 2, x)); y = Math.max(-(h - V) / 2, Math.min((h - V) / 2, y)); };
-        const draw = (context, px) => {
-          const [w, h] = size(), k = px / V;
-          context.fillStyle = '#fff'; context.fillRect(0, 0, px, px);
-          context.drawImage(img, (V / 2 + x - w / 2) * k, (V / 2 + y - h / 2) * k, w * k, h * k);
+        const clamp = () => {
+          const [w, h] = size();
+          const mx = Math.abs(w - VW) / 2, my = Math.abs(h - VH) / 2;
+          x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
         };
-        const redraw = () => { clamp(); draw(ctx, V); };
+        const draw = (context, pw, ph) => {
+          const [w, h] = size(), k = pw / VW;
+          // Background: the photo scaled to cover the frame and blurred, so a
+          // zoomed-out crop never shows empty edges.
+          const cover = Math.max(pw / img.width, ph / img.height);
+          context.save(); context.filter = 'blur(' + Math.round(24 * k) + 'px)';
+          context.drawImage(img, (pw - img.width * cover) / 2 - 20 * k, (ph - img.height * cover) / 2 - 20 * k, img.width * cover + 40 * k, img.height * cover + 40 * k);
+          context.restore();
+          context.drawImage(img, (VW / 2 + x - w / 2) * k, (VH / 2 + y - h / 2) * k, w * k, h * k);
+        };
+        const redraw = () => {
+          clamp(); draw(ctx, VW, VH);
+          const a = av.getContext('2d'); a.clearRect(0, 0, 96, 96); a.drawImage(canvas, 0, (VH - VW) / 2, VW, VW, 0, 0, 96, 96);
+        };
         redraw();
         let drag = null;
-        canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+        canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
         canvas.addEventListener('pointermove', e => { if (!drag) return; x -= drag[0] - e.clientX; y -= drag[1] - e.clientY; drag = [e.clientX, e.clientY]; redraw(); });
-        canvas.addEventListener('pointerup', () => { drag = null; });
+        canvas.addEventListener('pointerup', () => { drag = null; canvas.style.cursor = 'grab'; });
         cropDialog.querySelector('input').addEventListener('input', e => { zoom = Number(e.target.value); redraw(); });
         const finish = value => { cropDialog.close(); URL.revokeObjectURL(url); resolve(value); };
         cropDialog.querySelector('[data-cancel]').addEventListener('click', () => finish(null));
         cropDialog.querySelector('[data-use]').addEventListener('click', () => {
-          const out = document.createElement('canvas'); out.width = OUT; out.height = OUT;
-          draw(out.getContext('2d'), OUT);
-          finish(out.toDataURL('image/jpeg', 0.88));
+          const out = document.createElement('canvas'); out.width = OW; out.height = OH;
+          const c = out.getContext('2d'); c.imageSmoothingQuality = 'high';
+          draw(c, OW, OH);
+          let q = 0.9, data = out.toDataURL('image/jpeg', q);
+          // The service takes up to 1.5 MB; step quality down if a busy photo runs over.
+          while (data.length * 0.75 > 1400000 && q > 0.5) { q -= 0.1; data = out.toDataURL('image/jpeg', q); }
+          finish(data);
         });
         cropDialog.oncancel = event => { event.preventDefault(); finish(null); };
         cropDialog.showModal();
@@ -109,7 +129,7 @@
   function photoPicker(root, name, current) {
     let chosen = '';
     root.innerHTML = '<div class="av">' + avatar(name, current) + '</div><div><button type="button" class="btn ghost">Choose photo</button>'
-      + '<input type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="note" style="font-size:12px;margin-top:6px">Square, at least 500 × 500. You can crop it next.</p></div>';
+      + '<input type="file" accept="image/jpeg,image/png,image/webp" hidden><p class="note" style="font-size:12px;margin-top:6px">Use a high-quality original. You can crop it next.</p></div>';
     const input = root.querySelector('input');
     root.querySelector('button').addEventListener('click', () => input.click());
     input.addEventListener('change', async () => {
@@ -365,6 +385,7 @@
       + input('classYear', 'Class year', u.classYear, { attrs: ' maxlength="30" placeholder="2028"' })
       + input('email', 'Email', u.email, { attrs: ' type="email" maxlength="200"' })
       + input('phone', 'Phone', u.phone, { attrs: ' type="tel" maxlength="60"' })
+      + input('linkedin', 'LinkedIn profile', u.linkedin || siteLinks[R.slugify(u.name || '')] || '', { full: true, attrs: ' type="url" maxlength="200" placeholder="https://www.linkedin.com/in/name/"' })
       + '<label>Chapter role<select name="chapterRole">' + options(R.CHAPTER_ROLES, u.chapterRole) + '</select><small>Presidents and vice presidents can manage the chapter.</small></label>'
       + '<label>Committee<select name="committee" required><option value="">Choose…</option>' + options(R.COMMITTEES, u.committee) + '</select></label>'
       + '<label>Committee standing<select name="investorRole">' + options(R.INVESTOR_ROLES, u.investorRole) + '</select></label>'

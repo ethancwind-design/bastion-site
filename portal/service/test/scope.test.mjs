@@ -18,7 +18,7 @@ const SOURCE = join(HERE, '../api/portal.js');
 const src = readFileSync(SOURCE, 'utf8')
   .replace(/^import \{[^}]*\} from '@vercel\/blob';$/m,
     'const get = null, put = null; class BlobPreconditionFailedError extends Error {}')
-  + '\nexport { action, applications, adminScope, adminData, migrate, responsibilitiesFor, mergeRoster, slugify, PortalError };\n';
+  + '\nexport { action, applications, adminScope, adminData, migrate, responsibilitiesFor, mergeRoster, slugify, saveUser, PortalError };\n';
 
 const dir = mkdtempSync(join(tmpdir(), 'portal-test-'));
 const file = join(dir, 'portal.mjs');
@@ -516,6 +516,19 @@ test('a website entry with no account in another chapter is left alone', () => {
   const harvard = siteEntry({ slug: 'yi-an', name: 'Yi An', school: 'harvard' });
   const { roster: out } = portal.mergeRoster(roster(harvard), state, { society: false, schools: ['columbia'] });
   assert(out.people.some(p => p.slug === 'yi-an'), 'a Columbia publish removed a Harvard entry');
+});
+test('a LinkedIn link saved in the portal reaches the website, and a bad one is refused', () => {
+  const state = world();
+  const u = state.users.find(x => !x.serviceAccount);
+  const scope = { society: true, schools: ['harvard','yale','princeton','penn','columbia','brown','dartmouth','cornell'] };
+  const base = { id: u.id, name: u.name, school: u.school, chapterRole: u.chapterRole || 'member', committee: u.committee || 'energy', investorRole: u.investorRole || 'member' };
+  let refused = false;
+  try { portal.saveUser(state, { ...base, linkedin: 'https://example.com/me' }, scope); } catch (e) { refused = true; }
+  assert(refused, 'a non-LinkedIn link was accepted');
+  portal.saveUser(state, { ...base, linkedin: 'linkedin.com/in/some-one' }, scope);
+  assert(u.linkedin === 'https://www.linkedin.com/in/some-one/', 'the link was not normalized: ' + u.linkedin);
+  const { roster: out } = portal.mergeRoster(roster(), state, scope);
+  assert(out.people.find(p => p.slug === portal.slugify(u.name)).linkedin === u.linkedin, 'the link did not reach the website');
 });
 test('the people only on the website are now portal accounts', () => {
   const state = portal.migrate({ users: [], sessions: {}, deliverables: [] });

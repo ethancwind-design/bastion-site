@@ -330,6 +330,16 @@ function saveUser(state, input, scope) {
     // still marks it required for a person filling it in by hand.
     user[key] = clean(input[key], key, length, key === 'name');
   }
+  // A LinkedIn profile link goes on the public team pages, so only a real
+  // linkedin.com/in/ address is accepted. Blank leaves the website's link alone.
+  let linkedin = String(input.linkedin ?? user.linkedin ?? '').trim();
+  if (linkedin && !/^https?:\/\//i.test(linkedin)) linkedin = 'https://' + linkedin;
+  if (linkedin) {
+    const m = /^https?:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/([\w%-]{2,100})\/?(\?.*)?$/i.exec(linkedin);
+    if (!m) fail('Enter a LinkedIn profile link, like https://www.linkedin.com/in/name/.');
+    linkedin = 'https://www.linkedin.com/in/' + m[2] + '/';
+  }
+  user.linkedin = service ? '' : linkedin;
   // A chapter login has no professional profile, so it is never sent
   // through the setup dialog the student portal opens.
   if (service) { user.classYear = ''; user.email = ''; user.phone = ''; user.setupDone = true; }
@@ -758,7 +768,22 @@ function reorganizeCommittees(state) {
 // People taken off Bastion for good (December 2026): their accounts go, work
 // assigned to them returns to the committee, and a publish cannot bring them
 // back. "Bohdan Andrashko" was a duplicate of Bo Andrashko-Kubini's account.
-const REMOVED_PEOPLE = ['vaibhav-rastogi', 'bohdan-andrashko'];
+const REMOVED_PEOPLE = ['vaibhav-rastogi', 'bohdan-andrashko', 'mikaela-gee', 'krish-bharwani'];
+// December 2026: four photos re-framed (zoomed out) and moved to the site's
+// own media folder. Only replaces the exact old upload, so a newer photo
+// uploaded in the portal is never overwritten.
+const PHOTO_FIXES = {
+  'gabriel-szajubok': ['fa76fcb6-32e9-4106-91bf-df4dae2a8118', '/media/people/gabriel-szajubok.jpg'],
+  'nevin-mattessich': ['cf156660-e0df-4bbd-acfe-0b1b657b9c26', '/media/people/nevin-mattessich.jpg'],
+  'sophie-smith': ['f4e74c7d-3c8b-4b04-a653-f7b657a2a037', '/media/people/sophie-smith.jpg'],
+  'thomas-rollhaus': ['b7519375-0308-4457-93e3-564c97e0d674', '/media/people/thomas-rollhaus.jpg']
+};
+function fixPhotos(state) {
+  for (const user of state.users) {
+    const fix = PHOTO_FIXES[slugify(user.name)];
+    if (fix && String(user.photo || '').includes(fix[0])) user.photo = fix[1];
+  }
+}
 function removePeople(state) {
   const gone = new Set(state.users.filter(u => !u.serviceAccount && REMOVED_PEOPLE.includes(slugify(u.name))).map(u => u.id));
   if (!gone.size) return;
@@ -768,6 +793,7 @@ function removePeople(state) {
 }
 function migrate(state) {
   removePeople(state);
+  fixPhotos(state);
   retireQuant(state);
   reorganizeCommittees(state);
   seedStudents(state);
@@ -878,8 +904,9 @@ function mergeRoster(current, state, scope) {
     // upload kept as a data: URL would bloat the page and replace a good photo
     // with a thumbnail.
     if (user.photo && !/^data:/i.test(user.photo)) merged.photo = user.photo;
+    if (user.linkedin) merged.linkedin = user.linkedin;
     if (!existing) added.push(user.name);
-    else if (PORTAL_OWNED.some(field => (existing[field] ?? '') !== merged[field]) || (existing.photo ?? '') !== merged.photo) updated.push(user.name);
+    else if (PORTAL_OWNED.some(field => (existing[field] ?? '') !== merged[field]) || (existing.photo ?? '') !== merged.photo || (existing.linkedin ?? '') !== merged.linkedin) updated.push(user.name);
     // Repair a data: photo that an earlier publish let through.
     if (/^data:/i.test(merged.photo || '')) { merged.photo = ''; if (existing && !updated.includes(user.name)) updated.push(user.name); }
     bySlug.set(slug, merged);
