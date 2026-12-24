@@ -616,17 +616,33 @@ html{scroll-behavior:smooth}
   .rs-copy{margin-top:22px}
 }
 
-/* Research slides carry the Global Macro treatment: a photograph behind,
-   the copy large and overlaid on the left. The chart rides on top of the
-   photograph rather than sitting in a white box of its own, so the three
-   slides read as one piece. */
-.tl-rfig{grid-template-columns:.88fr 1.12fr;gap:clamp(30px,3.6vw,60px);align-items:center}
-.tl-rfig .tl-bg::after{background:
-  linear-gradient(90deg,rgba(4,11,34,.86) 0%,rgba(4,11,34,.62) 42%,rgba(4,11,34,.42) 100%),
-  linear-gradient(180deg,rgba(7,20,60,.18) 0%,rgba(5,12,35,.6) 100%)}
-.tl-fig{display:block;background:#fff;padding:clamp(10px,1vw,16px);border-radius:3px;
-  box-shadow:0 26px 64px rgba(3,10,30,.5);transition:transform .5s var(--ease)}
-.tl-fig img{display:block;width:100%;height:auto}
-.tl-fig:hover{transform:translateY(-4px)}
-.tl-fig:focus-visible{outline:2px solid var(--sky);outline-offset:4px}
-@media(max-width:1000px){.tl-rfig{grid-template-columns:1fr;gap:32px}}
+/* Research bands: a heading beside its lead, then the chart full width
+   underneath. Grey for AI exposure, white for the research teams, so the
+   page runs grey, white, white, then grey again at the sector panel. */
+.rband{padding:clamp(74px,7vw,112px) var(--pad) clamp(62px,6vw,96px)}
+.rband-gray{background:var(--soft)}
+.rband-white{background:#fff}
+.rband-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:var(--column-gap,80px);align-items:start}
+.rband-eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:#b8912a;margin-bottom:18px}
+.rband-head h2{font:400 clamp(40px,4.2vw,64px)/1.08 Newsreader,Georgia,serif;color:var(--navy)}
+.rband-head h2 em{font-style:normal;display:block;color:var(--blue)}
+.rband-lead{color:var(--mute);font-size:clamp(17px,1.3vw,19px);line-height:1.7;
+  max-width:560px;padding-top:12px}
+.rband-figure{display:block;margin-top:clamp(40px,4vw,64px);background:#fff;
+  border:1px solid #e3e7ef;border-radius:3px;overflow:hidden;
+  transition:border-color .35s var(--ease)}
+.rband-figure img{display:block;width:100%;height:auto}
+.rband-figure:hover{border-color:#c6cfe0}
+.rband-figure:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+
+/* The picker stays white; the sector it opens sits on grey beneath it. */
+.rtabs{background:#fff;padding:0 0 clamp(70px,6vw,100px)}
+.rt-body{background:var(--soft)}
+
+@media(max-width:860px){
+  .rband{padding:58px var(--pad) 50px}
+  .rband-head{grid-template-columns:1fr;gap:18px}
+  .rband-lead{padding-top:0}
+}
