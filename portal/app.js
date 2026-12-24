@@ -86,6 +86,9 @@
           const [w, h] = size();
           const mx = Math.abs(w - VW) / 2, my = Math.abs(h - VH) / 2;
           x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+          // Zoomed out past the frame: keep the photo on the bottom edge so
+          // shoulders never float above the card.
+          if (h < VH) y = my;
         };
         const draw = (context, pw, ph) => {
           const [w, h] = size(), k = pw / VW;
