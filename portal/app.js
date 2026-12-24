@@ -74,13 +74,13 @@
         const VW = 300, VH = 400, OW = 900, OH = 1200, base = Math.max(VW / img.width, VH / img.height);
         let zoom = 1, x = 0, y = 0;
         const small = img.width < OW / 1.5 || img.height < OH / 1.5;
-        cropDialog.innerHTML = '<h2>Crop photo</h2><p class="note" style="margin:-8px 0 14px">This frame is exactly how the photo appears on the website. Drag to position; zoom in or out.</p>'
+        cropDialog.innerHTML = '<h2>Crop photo</h2><p class="note" style="margin:-8px 0 14px">This frame is exactly how the photo appears on the website and in the portal. Drag to position; zoom in or out.</p>'
           + (small ? '<p class="msg err" style="margin:0 0 12px">This picture is small (' + img.width + ' × ' + img.height + '), so it may look soft. Use a larger original if you have one.</p>' : '')
-          + '<div class="crop-wrap" style="display:flex;gap:18px;align-items:flex-end"><div class="crop" style="width:' + VW + 'px;height:' + VH + 'px"><canvas width="' + VW + '" height="' + VH + '" style="width:' + VW + 'px;height:' + VH + 'px;cursor:grab;touch-action:none"></canvas></div>'
-          + '<div style="text-align:center"><canvas class="crop-av" width="96" height="96" style="width:96px;height:96px;border-radius:50%;display:block"></canvas><p class="note" style="font-size:12px;margin-top:6px">Portal</p></div></div>'
+          + '<div class="crop-wrap" style="display:flex;justify-content:center"><div class="crop" style="width:' + VW + 'px;height:' + VH + 'px"><canvas width="' + VW + '" height="' + VH + '" style="width:' + VW + 'px;height:' + VH + 'px;cursor:grab;touch-action:none"></canvas></div>'
++ '</div>'
           + '<label class="crop-zoom">Zoom <input type="range" min="0.5" max="4" step="0.01" value="1"></label>'
           + '<div class="form"><div class="buttons"><button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn" data-use>Use photo</button></div></div>';
-        const canvas = cropDialog.querySelector('canvas'), ctx = canvas.getContext('2d'), av = cropDialog.querySelector('.crop-av');
+        const canvas = cropDialog.querySelector('canvas'), ctx = canvas.getContext('2d');
         const size = () => [img.width * base * zoom, img.height * base * zoom];
         const clamp = () => {
           const [w, h] = size();
@@ -102,7 +102,6 @@
         };
         const redraw = () => {
           clamp(); draw(ctx, VW, VH);
-          const a = av.getContext('2d'); a.clearRect(0, 0, 96, 96); a.drawImage(canvas, 0, (VH - VW) / 2, VW, VW, 0, 0, 96, 96);
         };
         redraw();
         let drag = null;
