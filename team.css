@@ -576,8 +576,7 @@ html{scroll-behavior:smooth}
 .portal-admin-link{display:inline-block;padding:12px 20px;background:var(--navy);color:#fff;text-decoration:none;font-size:14px;font-weight:600}.portal-admin-link:hover{background:var(--blue)}
 
 /* GICS segment under Our Research Teams */
-.gics{display:grid;grid-template-columns:1fr;gap:28px;padding:24px var(--pad) 72px}
-.gics-txt{order:-1;max-width:760px}
+.gics{display:grid;grid-template-columns:1.6fr 1fr;gap:clamp(32px,5vw,90px);align-items:center;padding:24px var(--pad) 72px}
 .gics-img a{display:block;cursor:zoom-in}
 .gics-img{margin:0}
 .gics-img img{display:block;width:100%;height:auto}
@@ -586,4 +585,5 @@ html{scroll-behavior:smooth}
 .gics-txt h2 em{font-style:normal;color:var(--blue);display:block}
 .gics-txt p{color:var(--mute);font-size:15px;line-height:1.7;margin:0 0 14px}
 .gics-txt .btn{margin-top:14px;padding:13px 24px;font-size:14px}
+@media (max-width:980px){.gics{grid-template-columns:1fr}}
 
