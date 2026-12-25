@@ -79,6 +79,20 @@
   },
   "people": [
     {
+      "slug": "aaliyah-amini",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "",
+      "photo": "",
+      "committeeOrder": 0,
+      "name": "Aaliyah Amini",
+      "school": "cornell",
+      "committee": "communication-services",
+      "chapterRole": "member",
+      "investorRole": "member",
+      "classYear": ""
+    },
+    {
       "slug": "adam-polzien",
       "suffix": "",
       "societyRole": "",
@@ -299,6 +313,20 @@
       "classYear": ""
     },
     {
+      "slug": "emma-dang",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/emma-dang-597089322/",
+      "photo": "/api/portal?photo=ddac4cf9-93e7-469e-a654-03beeff008d8.jpg",
+      "committeeOrder": 0,
+      "name": "Emma Dang",
+      "school": "cornell",
+      "committee": "information-technology",
+      "chapterRole": "vp-external",
+      "investorRole": "member",
+      "classYear": ""
+    },
+    {
       "slug": "ethan-wind",
       "suffix": "",
       "societyRole": "",
@@ -329,6 +357,20 @@
       "email": "",
       "phone": "",
       "classYear": "2030"
+    },
+    {
+      "slug": "freya-lai",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "",
+      "photo": "/api/portal?photo=586eb688-cb6c-4c9c-a949-2a0a94141472.jpg",
+      "committeeOrder": 0,
+      "name": "Freya Lai",
+      "school": "cornell",
+      "committee": "financials",
+      "chapterRole": "vp-internal",
+      "investorRole": "member",
+      "classYear": ""
     },
     {
       "slug": "gabriel-szajubok",
@@ -375,6 +417,20 @@
       "email": "",
       "phone": "",
       "classYear": "2030"
+    },
+    {
+      "slug": "ivy-wu",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "",
+      "photo": "/api/portal?photo=0a39bf68-ba33-4ead-9678-273867617446.jpg",
+      "committeeOrder": 0,
+      "name": "Ivy Wu",
+      "school": "cornell",
+      "committee": "communication-services",
+      "chapterRole": "vp-outreach",
+      "investorRole": "member",
+      "classYear": ""
     },
     {
       "slug": "james-horangic",
@@ -686,6 +742,20 @@
       "classYear": ""
     },
     {
+      "slug": "rethin-pranav",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/rethin-pranav/",
+      "photo": "/api/portal?photo=ff88feea-c5fa-4abc-af18-99c7afb026b6.jpg",
+      "committeeOrder": 0,
+      "name": "Rethin Pranav",
+      "school": "cornell",
+      "committee": "real-estate",
+      "chapterRole": "member",
+      "investorRole": "member",
+      "classYear": ""
+    },
+    {
       "slug": "ryan-casey",
       "suffix": "",
       "societyRole": "",
@@ -777,6 +847,20 @@
       "chapterRole": "member",
       "email": "",
       "phone": "",
+      "classYear": ""
+    },
+    {
+      "slug": "sunny-zhang",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/sunny-zhang-a3799842b/",
+      "photo": "/api/portal?photo=cb752b47-fc13-4879-ab28-53c91a89418c.jpg",
+      "committeeOrder": 0,
+      "name": "Sunny Zhang",
+      "school": "cornell",
+      "committee": "energy",
+      "chapterRole": "member",
+      "investorRole": "pm",
       "classYear": ""
     },
     {
