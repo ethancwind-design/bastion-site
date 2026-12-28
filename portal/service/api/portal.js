@@ -672,7 +672,7 @@ const RETIRED_COMMITTEE = 'quantitative-strategies';
 const QUANT_MOVES = {
   'andrew-watcharananan': ['equities-tech', 'pm'], 'ryan-casey': ['fixed-income', 'apm'],
   'johnny-guo': ['equities-financials', 'apm'], 'dean-karuhadej': ['equities-industrials', 'apm'],
-  'mikaela-gee': ['equities-retail', 'member'], 'alana-gould': ['equities-industrials', 'member'],
+  'mikaela-gee': ['equities-retail', 'member'],
   'giacomo-maffre': ['venture-capital', 'member'], 'jose-galindo': ['equities-financials', 'member'],
   'noman-ibrahimi': ['fixed-income', 'member']
 };
@@ -694,7 +694,6 @@ const SHEET_PHONES = {
   "ethan-wind": "+1 (718) 913-1190",
   "ryan-casey": "+1 (603) 406-0452",
   "adam-polzien": "+1 (704) 318-9438",
-  "alana-gould": "+1 (484) 767-8781",
   "andrew-watcharananan": "+1 (475) 223-8661",
   "arna-rakhimbergenova": "+1 (267) 694-9629",
   "bohdan-bo-andrashko-kubini": "+1 (347) 886-5327",
@@ -707,7 +706,6 @@ const SHEET_PHONES = {
   "josephine-lombardi": "+1 (832) 454-7606",
   "joshua-king": "+1 (803) 818-7127",
   "karen-park": "+1 (617) 852-1945",
-  "kristin-chen": "+1 (628) 233-0500",
   "manuel-trelles": "+1 (312) 927-8531",
   "maura-oscannlain": "+1 (503) 250-1192",
   "mikaela-gee": "+1 (929) 426-2226",
