@@ -433,6 +433,20 @@
       "classYear": ""
     },
     {
+      "slug": "john-doe",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "",
+      "photo": "",
+      "committeeOrder": 0,
+      "name": "John Doe",
+      "school": "princeton",
+      "committee": "real-estate",
+      "chapterRole": "vp-internal",
+      "investorRole": "member",
+      "classYear": "2030"
+    },
+    {
       "slug": "johnny-guo",
       "suffix": "",
       "societyRole": "",
