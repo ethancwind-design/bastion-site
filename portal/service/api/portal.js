@@ -689,45 +689,22 @@ function retireQuant(state) {
 }
 // Phone numbers from the officers' contact sheet (Dec 2026). They fill only
 // an empty phone field, so a number set in the portal always wins.
-const SHEET_PHONES = {
-  "kevin-chen": "+1 (754) 303-6599",
-  "ethan-wind": "+1 (718) 913-1190",
-  "ryan-casey": "+1 (603) 406-0452",
-  "adam-polzien": "+1 (704) 318-9438",
-  "andrew-watcharananan": "+1 (475) 223-8661",
-  "arna-rakhimbergenova": "+1 (267) 694-9629",
-  "bohdan-bo-andrashko-kubini": "+1 (347) 886-5327",
-  "buhlebenkosi-mhlongo": "+1 (857) 756-3345",
-  "david-bratucu": "+1 (267) 670-1735",
-  "fateh-arif-kerimli": "+1 (646) 881-2662",
-  "giacomo-maffre": "+1 (215) 768-0361",
-  "hugo-eechaute": "+1 (917) 952-8643",
-  "james-horangic": "+1 (603) 545-9752",
-  "josephine-lombardi": "+1 (832) 454-7606",
-  "joshua-king": "+1 (803) 818-7127",
-  "karen-park": "+1 (617) 852-1945",
-  "manuel-trelles": "+1 (312) 927-8531",
-  "maura-oscannlain": "+1 (503) 250-1192",
-  "mikaela-gee": "+1 (929) 426-2226",
-  "noah-saphier": "+1 (201) 647-1391",
-  "pavani-rhoads": "+1 (561) 657-6708",
-  "rasmus-suonio": "+358 44 963 7022",
-  "ryan-watach": "+1 (561) 334-6433",
-  "sisi-xu": "+1 (610) 235-1418",
-  "sophia-kalochoritis": "+1 (646) 357-0460",
-  "stanley-yang": "+1 (484) 587-6944",
-  "albert-armin": "+1 (440) 390-2315",
-  "alessandro-cecchini": "+1 (215) 240-9100",
-  "asher-wan": "+1 (484) 401-1867",
-  "lela-dicrescenzo": "+1 (224) 714-8041"
- };
+// Contact details for members whose portal record has none yet. They are real
+// students' numbers, so they are NOT in this repository: set SHEET_CONTACTS on
+// the service as JSON, {"first-last": {"phone": "...", "email": "..."}}. They
+// fill only an empty field, so anything set in the portal always wins. With the
+// variable unset the backfill simply does nothing.
+const SHEET_CONTACTS = (() => {
+  try { return JSON.parse(process.env.SHEET_CONTACTS || '{}'); }
+  catch { return {}; }
+})();
 // People added for the officers outside the portal form. Each is created once,
 // under a fixed id, unless a student with that name already exists or the
 // portal removed them.
 const SEEDED_STUDENTS = [
   { id: 'seed-kevin-chen', name: 'Kevin Chen', username: 'kchen-penn', school: 'penn', committee: 'real-estate', photo: '/media/people/kevin-chen.jpg' },
   // Both were on the website but never in the portal.
-  { id: 'seed-angelina-xie', name: 'Angelina Xie', school: 'penn', committee: 'consumer-discretionary', photo: '/media/people/angelina-xie.jpg', email: 'angexie@wharton.upenn.edu', phone: '647-886-5326' },
+  { id: 'seed-angelina-xie', name: 'Angelina Xie', school: 'penn', committee: 'consumer-discretionary', photo: '/media/people/angelina-xie.jpg' },
   { id: 'seed-yi-an', name: 'Yi An', school: 'penn', committee: 'health-care', photo: '/media/people/yi-an.jpg' }
 ];
 function seedStudents(state) {
@@ -795,7 +772,13 @@ function migrate(state) {
   retireQuant(state);
   reorganizeCommittees(state);
   seedStudents(state);
-  for (const user of state.users) if (!user.serviceAccount && !user.phone && SHEET_PHONES[slugify(user.name)]) user.phone = SHEET_PHONES[slugify(user.name)];
+  for (const user of state.users) {
+    if (user.serviceAccount) continue;
+    const contact = SHEET_CONTACTS[slugify(user.name)];
+    if (!contact) continue;
+    if (!user.phone && contact.phone) user.phone = contact.phone;
+    if (!user.email && contact.email) user.email = contact.email;
+  }
   state.events ||= [];
   // The portal had direct messages and a publish log once; drop both.
   delete state.messages;

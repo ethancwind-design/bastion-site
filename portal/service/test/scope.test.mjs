@@ -15,6 +15,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SOURCE = join(HERE, '../api/portal.js');
 
+// The contact backfill reads this once, when the module loads. Invented
+// numbers: no real student's details belong in a test in a public repository.
+process.env.SHEET_CONTACTS = JSON.stringify({
+  'adam-polzien': { phone: '+1 (555) 014-0001', email: 'adam@example.edu' }
+});
+
 const src = readFileSync(SOURCE, 'utf8')
   .replace(/^import \{[^}]*\} from '@vercel\/blob';$/m,
     'const get = null, put = null; class BlobPreconditionFailedError extends Error {}')
@@ -814,12 +820,13 @@ test('quant members move to their new teams with their standing, and their work 
   assert(!state.users.some(u => /quant/i.test(u.committee || '')), 'quant left over');
 });
 
-test('phone numbers from the contact sheet fill empty phones only', () => {
+test('contact details from the sheet fill empty fields only', () => {
   const state = pmWorld();
-  state.users.push(user({ id: 'ap', username: 'apolzien', name: 'Adam Polzien', school: 'penn', phone: '' }));
-  state.users.push(user({ id: 'aw2', username: 'aw2', name: 'Arna Rakhimbergenova', school: 'penn', phone: '+1 555 000 0000' }));
+  state.users.push(user({ id: 'ap', username: 'apolzien', name: 'Adam Polzien', school: 'penn', phone: '', email: '' }));
+  state.users.push(user({ id: 'aw2', username: 'aw2', name: 'Adam Polzien', school: 'penn', phone: '+1 555 000 0000' }));
   portal.migrate(state);
-  assert(state.users.find(u => u.id === 'ap').phone === '+1 (704) 318-9438', 'sheet phone not filled');
+  assert(state.users.find(u => u.id === 'ap').phone === '+1 (555) 014-0001', 'sheet phone not filled');
+  assert(state.users.find(u => u.id === 'ap').email === 'adam@example.edu', 'sheet email not filled');
   assert(state.users.find(u => u.id === 'aw2').phone === '+1 555 000 0000', 'existing phone overwritten');
 });
 
