@@ -235,6 +235,20 @@
       "classYear": ""
     },
     {
+      "slug": "chris-fu",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/christopher-fu-bab5b6337/",
+      "photo": "/api/portal?photo=631e36d9-addd-4ecc-b689-e393b551e658.jpg",
+      "committeeOrder": 0,
+      "name": "Chris Fu",
+      "school": "princeton",
+      "committee": "energy",
+      "chapterRole": "member",
+      "investorRole": "member",
+      "classYear": "2030"
+    },
+    {
       "slug": "daniel-adibi",
       "suffix": "",
       "societyRole": "",
@@ -249,6 +263,20 @@
       "email": "",
       "phone": "",
       "classYear": ""
+    },
+    {
+      "slug": "daniel-holz",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/daniel-holz/",
+      "photo": "/api/portal?photo=461d6ad0-a70f-468f-9692-6bf9c20036bf.jpg",
+      "committeeOrder": 0,
+      "name": "Daniel Holz",
+      "school": "princeton",
+      "committee": "consumer-discretionary",
+      "chapterRole": "member",
+      "investorRole": "member",
+      "classYear": "2030"
     },
     {
       "slug": "daoud-mirza",
@@ -295,6 +323,20 @@
       "email": "",
       "phone": "",
       "classYear": ""
+    },
+    {
+      "slug": "emilio-hernandez",
+      "suffix": "",
+      "societyRole": "",
+      "linkedin": "https://www.linkedin.com/in/emilio-hernandez-59a898404/",
+      "photo": "/api/portal?photo=7c61ca05-f2f1-46b9-97b3-fb1c93f2813e.jpg",
+      "committeeOrder": 0,
+      "name": "Emilio Hernandez",
+      "school": "princeton",
+      "committee": "utilities",
+      "chapterRole": "member",
+      "investorRole": "member",
+      "classYear": "2030"
     },
     {
       "slug": "emma-dang",
